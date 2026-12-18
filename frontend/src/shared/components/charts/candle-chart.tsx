@@ -73,12 +73,15 @@ export function CandleChart({
   candles: all,
   indicators: allIndicators,
   initialBars = Infinity,
+  dateOptions,
   locale,
   ariaLabel,
 }: {
   candles: CandlePoint[];
   indicators: IndicatorData;
   initialBars?: number;
+  /** How a bar is dated (axis and tooltip) when it stands for a month or a year. */
+  dateOptions?: Intl.DateTimeFormatOptions;
   locale: string;
   ariaLabel: string;
 }) {
@@ -163,7 +166,7 @@ export function CandleChart({
   const ticks = ready ? niceTicks(yMin, yMax, 5) : [];
   const spanDays = n > 1 ? (candles[n - 1].time - candles[0].time) / 86400 : 0;
   const xOpts: Intl.DateTimeFormatOptions =
-    spanDays > 200 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' };
+    dateOptions ?? (spanDays > 200 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' });
   const xLabels = ready ? labelIndexes(n, width < 520 ? 3 : 6) : [];
 
   const hasMacd = macd ? macd.macd.some((v) => v !== null) : false;
@@ -586,7 +589,7 @@ export function CandleChart({
             className="pointer-events-none absolute top-1 z-10 w-48 rounded-lg border border-hairline bg-surface-2 px-3 py-2 text-xs shadow-lg"
             style={{ left: tipLeft }}
           >
-            <p className="text-text-muted">{formatDate(locale, c.time)}</p>
+            <p className="text-text-muted">{formatDate(locale, c.time, dateOptions)}</p>
             <dl className="num mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
               <dt className="text-text-muted">O</dt>
               <dd className="text-right">{f2(c.open)}</dd>

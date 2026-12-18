@@ -67,6 +67,8 @@ func RunWorker(ctx context.Context, cfg config.WorkerConfig, log *slog.Logger) e
 
 	go runStocks(ctx, cfg, client, cal, streamer, rdb, log)
 	go runEOD(ctx, cfg, client, cal, rdb, log)
+	go runLong(ctx, client, cal, rdb, log)
+	go runCorporate(ctx, cfg, client, rdb, log)
 
 	syncIndices := func() {
 		for _, name := range cfg.MarketIndices {

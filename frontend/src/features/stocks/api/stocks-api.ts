@@ -2,6 +2,7 @@ import { apiFetch } from '@/shared/lib/http-client';
 import {
   boardPageSchema,
   catalogPageSchema,
+  eventsSchema,
   seriesSchema,
   streamingSchema,
   stockSchema,
@@ -68,4 +69,9 @@ export function getBoard(
 export async function getStreamingSymbols(signal?: AbortSignal): Promise<string[]> {
   const r = await apiFetch('/market/streaming', { schema: streamingSchema, auth: false, signal });
   return r.symbols;
+}
+
+/** Upcoming dividends, rights and meetings (no past ones). */
+export function getStockEvents(symbol: string, signal?: AbortSignal) {
+  return apiFetch(`/market/stocks/${encodeURIComponent(symbol)}/events`, { schema: eventsSchema, auth: false, signal });
 }

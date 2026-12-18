@@ -1,7 +1,7 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getBoard, getStock, getStocks, getStockSeries, getStreamingSymbols, searchCatalog } from '../api/stocks-api';
+import { getBoard, getStock, getStockEvents, getStocks, getStockSeries, getStreamingSymbols, searchCatalog } from '../api/stocks-api';
 import type { BoardCriteria, CatalogParams, Sort } from '../types';
 
 export function useStock(symbol: string) {
@@ -25,7 +25,8 @@ export function useStockSeries(symbol: string, resolution = '1D') {
   return useQuery({
     queryKey: ['market', 'ohlc', 'STOCK', symbol, resolution],
     queryFn: ({ signal }) => getStockSeries(symbol, resolution, signal),
-    refetchInterval: 5 * 60_000,
+    // A newly opened symbol has no month bars until the worker has read its history.
+    refetchInterval: (q) => (q.state.status === 'error' ? 20_000 : 5 * 60_000),
   });
 }
 
@@ -54,5 +55,13 @@ export function useStreamingSymbols() {
     queryFn: ({ signal }) => getStreamingSymbols(signal),
     // The worker moves symbols in and out of the realtime set within seconds of a watchlist change.
     refetchInterval: 15_000,
+  });
+}
+
+export function useStockEvents(symbol: string) {
+  return useQuery({
+    queryKey: ['stock-events', symbol],
+    queryFn: ({ signal }) => getStockEvents(symbol, signal),
+    staleTime: 30 * 60_000, // the worker reads them a few times a day
   });
 }

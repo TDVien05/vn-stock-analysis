@@ -70,6 +70,9 @@ func (i *Ingestor) Handle(ctx context.Context, e market.Event) error {
 // upsertCandle merges a live candle into the cached history. Without cached history it does
 // nothing: the REST sync creates the series, and the live candle is still broadcast.
 func (i *Ingestor) upsertCandle(ctx context.Context, u market.CandleUpdate) error {
+	if !market.DNSEResolution(u.Resolution) { // never touch locally aggregated series
+		return nil
+	}
 	s, err := i.cache.GetSeries(ctx, u.Type, u.Symbol, u.Resolution)
 	if errors.Is(err, market.ErrNoData) {
 		return nil

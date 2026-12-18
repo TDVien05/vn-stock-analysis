@@ -102,6 +102,20 @@ export const seriesSchema = z.object({
 });
 export type Series = z.infer<typeof seriesSchema>;
 
+export const eventsSchema = z.object({
+  symbol: z.string(),
+  fetchedAt: z.string(),
+  events: z.array(
+    z.object({
+      name: z.string(),
+      exDate: z.string(),
+      recordDate: z.string().nullable(),
+      processDate: z.string().nullable(),
+      description: z.string(),
+    }),
+  ),
+});
+
 export const catalogItemSchema = z.object({
   symbol: z.string(),
   name: z.string(),

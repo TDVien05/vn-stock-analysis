@@ -57,6 +57,9 @@ type WorkerConfig struct {
 	// End-of-day sweep: one daily-OHLC call per listed symbol, only outside trading hours, at most this many
 	// calls per hour (shared DNSE rate limiter). 0 turns it off.
 	EODPerHour int `envconfig:"MARKET_EOD_PER_HOUR" default:"600"`
+
+	// Upcoming dividend and shareholder-meeting events (GET /market/corporate-actions), one cheap call.
+	CorporatePoll time.Duration `envconfig:"MARKET_CORPORATE_POLL" default:"6h"`
 }
 
 // LoadWorker reads the worker configuration.
@@ -87,6 +90,9 @@ func LoadWorker() (WorkerConfig, error) {
 	}
 	if c.EODPerHour < 0 || c.EODPerHour > 3000 {
 		return c, fmt.Errorf("MARKET_EOD_PER_HOUR must be 0-3000")
+	}
+	if c.CorporatePoll < time.Hour {
+		return c, fmt.Errorf("MARKET_CORPORATE_POLL must be >= 1h")
 	}
 	return c, nil
 }

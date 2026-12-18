@@ -21,6 +21,8 @@ type Deps struct {
 	Streaming in.StreamingQuery
 	// Status says whether the market is open (optional).
 	Status in.MarketStatusQuery
+	// Corporate serves upcoming dividend and meeting events per symbol (optional).
+	Corporate in.CorporateQuery
 }
 
 // Routes registers /market on the API group.
@@ -36,6 +38,9 @@ func Routes(v1 *gin.RouterGroup, d Deps) {
 		stockH := NewStockHandler(d.Stocks, d.Log)
 		m.GET("/stocks", stockH.List)
 		m.GET("/stocks/:symbol", stockH.Get)
+	}
+	if d.Corporate != nil {
+		m.GET("/stocks/:symbol/events", NewCorporateHandler(d.Corporate, d.Log).Events)
 	}
 	if d.Catalog != nil {
 		m.GET("/catalog", NewCatalogHandler(d.Catalog, d.Log).Search)

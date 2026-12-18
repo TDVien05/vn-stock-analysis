@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { AlertLink } from '@/features/alerts';
 import { AnalysisLink } from '@/features/insight';
 import { NewsPanel } from '@/features/news';
-import { StockView } from '@/features/stocks';
+import { EventsPanel, StockView } from '@/features/stocks';
 import { WatchButton } from '@/features/watchlist';
 
 type Props = { params: Promise<{ locale: string; symbol: string }> };
@@ -32,6 +32,7 @@ export default async function StockPage({ params }: Props) {
             <WatchButton symbol={upper} />
           </div>
         } />
+      <EventsPanel symbol={upper} />
       <NewsPanel symbol={upper} />
     </div>
   );

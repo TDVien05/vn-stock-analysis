@@ -23,6 +23,7 @@ export function AreaChart({
   ariaLabel,
   locale,
   intraday,
+  dateOptions,
   volumeLabel,
 }: {
   data: AreaPoint[];
@@ -31,6 +32,8 @@ export function AreaChart({
   locale: string;
   /** Points are bars within a day: the tooltip shows the time as well as the date. */
   intraday?: boolean;
+  /** How a point is dated (axis and tooltip) when it stands for a month or a year. */
+  dateOptions?: Intl.DateTimeFormatOptions;
   /** When set, volume is drawn as faint bars along the bottom and listed in the tooltip. */
   volumeLabel?: string;
 }) {
@@ -71,7 +74,7 @@ export function AreaChart({
   const ticks = ready ? niceTicks(yMin, yMax, 4) : [];
   const spanDays = n > 1 ? (data[n - 1].time - data[0].time) / 86400 : 0;
   const xLabelOpts: Intl.DateTimeFormatOptions =
-    spanDays > 200 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' };
+    dateOptions ?? (spanDays > 200 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' });
   const xLabels = ready ? labelIndexes(n, width < 480 ? 3 : 5) : [];
 
   const point = hover !== null ? data[hover] : null;
@@ -93,7 +96,7 @@ export function AreaChart({
   const barW = n > 1 ? Math.max(1, (plotW / (n - 1)) * 0.6) : 1;
   const tipTime: Intl.DateTimeFormatOptions = intraday
     ? { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }
-    : { dateStyle: 'medium' };
+    : (dateOptions ?? { dateStyle: 'medium' });
 
   const tipLeft = point ? Math.min(Math.max(x(hover!) - 88, 0), Math.max(0, width - 176)) : 0;
 

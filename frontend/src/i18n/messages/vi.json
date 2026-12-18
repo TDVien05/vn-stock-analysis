@@ -396,7 +396,11 @@
       "indicators": "Chỉ báo",
       "candleAria": "Biểu đồ nến {symbol}, {count} nến",
       "terms": "Giải thích:",
-      "legend": "Nến: xanh tăng, đỏ giảm, vàng không đổi trong nến. Đường liền: MA20, nét đứt: MA50. Dải: Bollinger (20 phiên, 2 độ lệch chuẩn). Nét chấm S: đường hỗ trợ chạy dưới giá, nối từ hai đáy trở lên; nét gạch dài R: đường kháng cự chạy trên giá, nối từ hai đỉnh trở lên. Đường có thể dốc lên, xuống hoặc đi ngang, không cắt qua nến, và không hiện nếu không có đường nào hợp lệ (theo giá quá khứ, không phải dự báo). RSI 14 có mốc 30 / 70; MACD 12, 26, 9 gồm đường MACD, đường tín hiệu (nét đứt) và biểu đồ cột. DNSE không cung cấp nến tháng và năm."
+      "legend": "Nến: xanh tăng, đỏ giảm, vàng không đổi trong nến. Đường liền: MA20, nét đứt: MA50. Dải: Bollinger (20 phiên, 2 độ lệch chuẩn). Nét chấm S: đường hỗ trợ chạy dưới giá, nối từ hai đáy trở lên; nét gạch dài R: đường kháng cự chạy trên giá, nối từ hai đỉnh trở lên. Đường có thể dốc lên, xuống hoặc đi ngang, không cắt qua nến, và không hiện nếu không có đường nào hợp lệ (theo giá quá khứ, không phải dự báo). RSI 14 có mốc 30 / 70; MACD 12, 26, 9 gồm đường MACD, đường tín hiệu (nét đứt) và biểu đồ cột. Nến tháng và năm gộp từ nến ngày của khoảng mười năm gần nhất; nến cuối là của tháng hoặc năm đang diễn ra.",
+      "month": "Tháng",
+      "year": "Năm",
+      "since": "từ {date}",
+      "longPending": "Đang lấy lịch sử nhiều năm của mã này. Thường mất vài phút, biểu đồ sẽ tự hiện."
     },
     "trackedTitle": "Đang theo dõi",
     "pending": "Đang bắt đầu theo dõi mã này, dữ liệu sẽ có sau vài giây đến một phút.",
@@ -429,7 +433,18 @@
     "colReference": "TC",
     "colValue": "GTGD TB 20 phiên",
     "colDay": "Ngày",
-    "coverage": "có giá {count}/{total} mã, phần còn lại cập nhật dần sau giờ đóng cửa"
+    "coverage": "có giá {count}/{total} mã, phần còn lại cập nhật dần sau giờ đóng cửa",
+    "events": {
+      "title": "Sự kiện sắp tới",
+      "exDate": "Ngày không hưởng quyền",
+      "recordDate": "Ngày chốt danh sách",
+      "processDate": "Ngày thực hiện",
+      "unnamed": "Sự kiện",
+      "empty": "Không có lịch cổ tức, phát hành hay đại hội nào sắp tới.",
+      "noData": "Chưa có dữ liệu sự kiện.",
+      "error": "Không tải được sự kiện. Thử lại sau.",
+      "source": "Nguồn: DNSE. Chỉ gồm sự kiện sắp hoặc đang diễn ra."
+    }
   },
   "watchlist": {
     "metaTitle": "Danh sách theo dõi",

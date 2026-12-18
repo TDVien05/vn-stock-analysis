@@ -350,6 +350,40 @@ paths:
               schema: { $ref: '#/components/schemas/Stock' }
         '400': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+  /market/stocks/{symbol}/events:
+    get:
+      tags: [market]
+      summary: Upcoming dividend and shareholder-meeting events of one symbol
+      description: |
+        Public. From the worker's copy of DNSE `GET /market/corporate-actions` (upcoming or ongoing rights events). Sorted by `exDate`
+        ascending, exact duplicates removed; events whose dates are all before today (Vietnam date) are dropped.
+        An empty `events` list is a normal answer. 404 `no_data` only before the worker has stored anything.
+      parameters:
+        - { name: symbol, in: path, required: true, schema: { type: string, example: ACG } }
+      responses:
+        '200':
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [symbol, events, fetchedAt]
+                properties:
+                  symbol: { type: string }
+                  fetchedAt: { type: string, format: date-time }
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, exDate, description]
+                      properties:
+                        name: { type: string, example: Dividend }
+                        exDate: { type: string, example: '2026-10-15' }
+                        recordDate: { type: string, nullable: true, example: '2026-10-16' }
+                        processDate: { type: string, nullable: true }
+                        description: { type: string, example: Payment }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /market/stream:
     get:
       tags: [market]
@@ -373,7 +407,7 @@ paths:
       parameters:
         - { name: type, in: query, schema: { type: string, enum: [STOCK, DERIVATIVE, INDEX], default: STOCK } }
         - { name: symbol, in: query, required: true, schema: { type: string, example: VNINDEX } }
-        - { name: resolution, in: query, schema: { type: string, enum: ['1', '3', '5', '15', '30', 1H, 1D, 1W], default: 1D } }
+        - { name: resolution, in: query, schema: { type: string, enum: ['1', '3', '5', '15', '30', 1H, 1D, 1W, 1M, 1Y], default: 1D, description: '1M and 1Y are built from daily bars (404 no_data until the worker has stored the monthly history)' } }
       responses:
         '200':
           description: Candles

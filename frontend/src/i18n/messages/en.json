@@ -396,7 +396,11 @@
       "indicators": "Indicators",
       "candleAria": "Candlestick chart of {symbol}, {count} bars",
       "terms": "Explain:",
-      "legend": "Candles: green up, red down, yellow unchanged within the bar. Solid line: MA20, dashed: MA50. Bands: Bollinger (20 sessions, 2 deviations). Dotted line S: support under price through two or more swing lows; long-dashed line R: resistance over price through two or more swing highs. A line can slope up, down or sideways, never cuts through candles, and is omitted when no valid line exists (past prices, not a forecast). RSI 14 marks 30 / 70; MACD 12, 26, 9 shows the line, signal (dashed) and histogram. Month and year bars are not available from DNSE."
+      "legend": "Candles: green up, red down, yellow unchanged within the bar. Solid line: MA20, dashed: MA50. Bands: Bollinger (20 sessions, 2 deviations). Dotted line S: support under price through two or more swing lows; long-dashed line R: resistance over price through two or more swing highs. A line can slope up, down or sideways, never cuts through candles, and is omitted when no valid line exists (past prices, not a forecast). RSI 14 marks 30 / 70; MACD 12, 26, 9 shows the line, signal (dashed) and histogram. Month and year bars are built from the daily bars of about the last ten years; the last bar is the month or year in progress.",
+      "month": "Month",
+      "year": "Year",
+      "since": "since {date}",
+      "longPending": "Loading several years of history for this symbol. This usually takes a few minutes; the chart will appear by itself."
     },
     "trackedTitle": "Tracked",
     "pending": "Starting to track this symbol. Data will appear within a few seconds to a minute.",
@@ -429,7 +433,18 @@
     "colReference": "Ref.",
     "colValue": "Avg. value, 20 sessions",
     "colDay": "Day",
-    "coverage": "prices for {count} of {total} symbols, the rest fill in after the close"
+    "coverage": "prices for {count} of {total} symbols, the rest fill in after the close",
+    "events": {
+      "title": "Upcoming events",
+      "exDate": "Ex-date",
+      "recordDate": "Record date",
+      "processDate": "Process date",
+      "unnamed": "Event",
+      "empty": "No upcoming dividend, rights issue or meeting.",
+      "noData": "No event data yet.",
+      "error": "Events could not be loaded. Try again later.",
+      "source": "Source: DNSE. Only upcoming or ongoing events."
+    }
   },
   "watchlist": {
     "metaTitle": "Watchlist",

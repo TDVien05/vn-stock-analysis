@@ -8,3 +8,4 @@ export { useStock, useStreamingSymbols, useCatalog } from './hooks/use-stocks';
 export { useStocksStream } from './hooks/use-stocks-stream';
 export { STATE_CLASS, STATE_GLYPH, basisOf, changeOf, priceState } from './lib/price-state';
 export type { BoardCriteria, Stock } from './types';
+export { EventsPanel } from './components/events-panel';

@@ -137,6 +137,7 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Streaming: streamingQuery,
 		Board:     marketapp.NewBoardService(catalogSvc, marketredis.NewEODStore(rdb), stockQuery, streamingQuery),
 		Status:    marketStatus,
+		Corporate: marketapp.NewCorporateQuery(marketredis.NewCorporateCache(rdb)),
 	})
 
 	watchSvc := watchlist.NewService(

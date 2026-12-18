@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	market "stock-analysis/backend/internal/market/domain"
 )
 
 // OHLCQuery is GET /price/ohlc. Type is STOCK, DERIVATIVE or INDEX. Resolution: 1, 3, 5, 15, 30, 1H, 1D, 1W.
@@ -22,6 +24,9 @@ type OHLCQuery struct {
 func (c *Client) GetOHLC(ctx context.Context, q OHLCQuery) (json.RawMessage, error) {
 	if q.Type == "" || q.Symbol == "" || q.Resolution == "" || !q.To.After(q.From) {
 		return nil, fmt.Errorf("dnse: ohlc needs type, symbol, resolution and from < to")
+	}
+	if !market.DNSEResolution(q.Resolution) { // 1M and 1Y are aggregated locally, DNSE has no such resolution
+		return nil, fmt.Errorf("dnse: resolution %q is not served by /price/ohlc", q.Resolution)
 	}
 	v := url.Values{}
 	v.Set("type", q.Type)
