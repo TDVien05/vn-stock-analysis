@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Term, type GlossaryId } from '@/shared/components/ui';
 import { formatDate } from '@/shared/utils/format';
-import { formatNumber, formatPct, formatPrice, formatSignedPct } from '../lib/format';
+import { formatNumber, formatPct, formatPrice, formatSigned, formatSignedPct } from '../lib/format';
 import type { Technical } from '../types';
 
 /** Where a value sits on a 0 to 100 scale, with tick marks (for example RSI 30 and 70). */
@@ -59,6 +59,15 @@ const TERMS: Record<string, GlossaryId> = {
   change60: 'priceChange',
   change120: 'priceChange',
   change250: 'priceChange',
+  avgValue: 'avgValue',
+  support: 'trendline',
+  resistance: 'trendline',
+  vsIndex20: 'vsIndex',
+  vsIndex60: 'vsIndex',
+  vsIndex120: 'vsIndex',
+  vsIndex250: 'vsIndex',
+  drawdownMax: 'drawdown',
+  drawdownNow: 'drawdown',
 };
 
 /**
@@ -70,6 +79,8 @@ export function TechnicalTable({ t: x }: { t: Technical }) {
   const locale = useLocale();
   const price = (v: number | null) => formatPrice(locale, v);
   const vs = (v: number | null) => formatSignedPct(locale, v);
+  const points = (v: number | null) => (v === null ? '—' : t('points', { value: formatSigned(locale, v) }));
+  const line = (v: number | null) => (v === null ? undefined : vs(v));
 
   const groups: { title: string; rows: Row[] }[] = [
     {
@@ -110,6 +121,10 @@ export function TechnicalTable({ t: x }: { t: Technical }) {
           value: x.volumeRatio20 === null ? '—' : `${formatNumber(locale, x.volumeRatio20)}×`,
         },
         { key: 'avgVolume', value: formatNumber(locale, x.avgVolume20, 0) },
+        {
+          key: 'avgValue',
+          value: x.avgValue20 === null ? '—' : t('billion', { value: formatNumber(locale, x.avgValue20, 1) }),
+        },
       ],
     },
     {
@@ -119,6 +134,17 @@ export function TechnicalTable({ t: x }: { t: Technical }) {
         { key: 'low20', value: price(x.low20), note: vs(x.vsLow20) },
         { key: 'high60', value: price(x.high60), note: vs(x.vsHigh60) },
         { key: 'low60', value: price(x.low60), note: vs(x.vsLow60) },
+        // No line is a finding, not missing data.
+        {
+          key: 'support',
+          value: x.support === null ? t('noLine') : price(x.support),
+          note: line(x.vsSupport),
+        },
+        {
+          key: 'resistance',
+          value: x.resistance === null ? t('noLine') : price(x.resistance),
+          note: line(x.vsResistance),
+        },
         {
           key: 'pos20',
           value: formatPct(locale, position(x.lastClose, x.low20, x.high20)),
@@ -138,6 +164,17 @@ export function TechnicalTable({ t: x }: { t: Technical }) {
         { key: 'change60', value: vs(x.change60) },
         { key: 'change120', value: vs(x.change120) },
         { key: 'change250', value: vs(x.change250) },
+        { key: 'drawdownMax', value: vs(x.drawdownMaxPct) },
+        { key: 'drawdownNow', value: vs(x.drawdownNowPct) },
+      ],
+    },
+    {
+      title: t('vsIndex'),
+      rows: [
+        { key: 'vsIndex20', value: points(x.vsIndex20) },
+        { key: 'vsIndex60', value: points(x.vsIndex60) },
+        { key: 'vsIndex120', value: points(x.vsIndex120) },
+        { key: 'vsIndex250', value: points(x.vsIndex250) },
       ],
     },
   ];
@@ -160,7 +197,7 @@ export function TechnicalTable({ t: x }: { t: Technical }) {
                       )}
                     </dt>
                     <dd className="text-right">
-                      <span className="text-base font-semibold">{r.value}</span>
+                      <span className="whitespace-nowrap text-base font-semibold">{r.value}</span>
                       {r.note && <span className="ml-2 text-xs text-text-muted">{r.note}</span>}
                     </dd>
                   </div>

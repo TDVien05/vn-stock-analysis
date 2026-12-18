@@ -112,7 +112,7 @@ export function Term({
         onBlur={() => show(false)}
         onClick={() => show(true)}
         className={cn(
-          'cursor-help rounded-sm underline decoration-text-muted/50 decoration-dotted underline-offset-4 transition-colors hover:text-text hover:decoration-text focus-visible:outline-2 focus-visible:outline-focus',
+          'cursor-help text-left rounded-sm underline decoration-text-muted/50 decoration-dotted underline-offset-4 transition-colors hover:text-text hover:decoration-text focus-visible:outline-2 focus-visible:outline-focus',
           className,
         )}
       >

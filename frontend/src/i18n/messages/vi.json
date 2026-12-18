@@ -545,7 +545,8 @@
       "loginRequired": "Đăng nhập để dùng nhận định AI.",
       "meta": "Mô hình {model} · {date}",
       "scope": "Nhận định chỉ diễn giải số liệu ở trên theo tiêu chí của phong cách đã chọn; không cho biết có nên mua, bán hay mua ở giá nào.",
-      "scopeVerdict": "Nhận định diễn giải số liệu ở trên theo tiêu chí của phong cách đã chọn. Mục Kết luận (chỉ tài khoản admin) chỉ nói nên mua hay chưa khi có ít nhất 2 số liệu trong dữ liệu đầu vào làm dẫn chứng; không đưa giá mục tiêu, giá vào lệnh hay mức cắt lỗ."
+      "scopeVerdict": "Nhận định diễn giải số liệu ở trên theo tiêu chí của phong cách đã chọn. Mục Kết luận (chỉ tài khoản admin) chỉ nói nên mua hay chưa khi có ít nhất 2 số liệu trong dữ liệu đầu vào làm dẫn chứng; không đưa giá mục tiêu, giá vào lệnh hay mức cắt lỗ.",
+      "dropped": "Đã bỏ {count} ý của AI vì số liệu không khớp với dữ liệu ở trên."
     },
     "technical": {
       "trend": "Xu hướng (nghìn đồng)",
@@ -582,8 +583,21 @@
         "bbUpper": "Bollinger trên (20, 2)",
         "bbLower": "Bollinger dưới (20, 2)",
         "bbWidth": "Độ rộng Bollinger",
-        "obv20": "KL ròng 20 phiên"
-      }
+        "obv20": "KL ròng 20 phiên",
+        "avgValue": "GTGD trung bình 20 phiên",
+        "support": "Đường hỗ trợ",
+        "resistance": "Đường kháng cự",
+        "drawdownMax": "Sụt giảm lớn nhất từ đỉnh",
+        "drawdownNow": "Hiện tại so với đỉnh",
+        "vsIndex20": "20 phiên",
+        "vsIndex60": "60 phiên",
+        "vsIndex120": "120 phiên",
+        "vsIndex250": "250 phiên"
+      },
+      "vsIndex": "So với VN-Index",
+      "points": "{value} điểm %",
+      "billion": "{value} tỷ đồng",
+      "noLine": "Không có"
     },
     "errors": {
       "generic": "Có lỗi xảy ra, thử lại sau.",
@@ -593,7 +607,8 @@
       "advice_blocked": "AI viết nội dung không được phép (giá vào/ra lệnh hoặc khuyến nghị) nên câu trả lời đã bị chặn. Bạn có thể thử lại.",
       "rate_limited": "Thao tác quá nhanh, thử lại sau ít phút.",
       "validation_error": "Mã hoặc phong cách không hợp lệ.",
-      "unauthorized": "Hãy đăng nhập lại."
+      "unauthorized": "Hãy đăng nhập lại.",
+      "answer_unverified": "Câu trả lời của AI không khớp với dữ liệu nên không hiển thị. Hãy thử hỏi lại theo cách khác."
     },
     "signals": {
       "title": "Nhận định tham khảo theo từng nhóm",
@@ -632,6 +647,20 @@
         "squeeze": "Dải Bollinger đang hẹp, chỉ rộng hơn {rank} số phiên trong 120 phiên trước. Không cho biết hướng.",
         "expanded": "Dải Bollinger đang rộng, hơn {rank} số phiên trong 120 phiên trước. Không cho biết hướng.",
         "normal_volatility": "Dải Bollinger rộng hơn {rank} số phiên trong 120 phiên trước: mức bình thường."
+      }
+    },
+    "ask": {
+      "title": "Hỏi AI về {symbol}",
+      "hint": "Câu trả lời chỉ dựa trên các chỉ báo ở trang này, không có tin tức, mã khác hay dự báo. Mỗi câu hỏi độc lập với câu trước và không được lưu lại.",
+      "label": "Câu hỏi của bạn",
+      "placeholder": "VD: Xu hướng của {symbol} đang thế nào?",
+      "send": "Hỏi",
+      "sending": "Đang trả lời…",
+      "loginRequired": "Đăng nhập để hỏi AI.",
+      "examples": {
+        "trend": "Xu hướng của {symbol} đang thế nào?",
+        "index": "{symbol} mạnh hay yếu hơn VN-Index?",
+        "risk": "Điểm rủi ro nào đáng chú ý ở {symbol}?"
       }
     }
   },
@@ -1058,6 +1087,25 @@
     "upcomindex": {
       "title": "UPCOM-Index",
       "body": "Chỉ số của cổ phiếu đăng ký giao dịch trên UPCOM, thị trường cho công ty đại chúng chưa niêm yết."
+    },
+    "avgValue": {
+      "title": "Giá trị giao dịch trung bình 20 phiên",
+      "body": "Số tiền giao dịch trung bình mỗi phiên, tính trên 20 phiên trước phiên cuối. Đây là số gần đúng vì dùng giá đóng cửa thay cho giá của từng lệnh khớp.",
+      "formula": "Trung bình (khối lượng × giá đóng cửa)"
+    },
+    "drawdown": {
+      "title": "Sụt giảm từ đỉnh",
+      "body": "Mức giảm của giá đóng cửa so với đỉnh trước đó, tính trên các phiên đã lưu. Số lớn nhất cho biết người mua đúng đỉnh từng lỗ tới đâu; số hiện tại là khoảng cách tới giá đóng cửa cao nhất.",
+      "formula": "Giá đóng cửa ÷ Đỉnh trước đó − 1"
+    },
+    "vsIndex": {
+      "title": "So với VN-Index",
+      "body": "Thay đổi giá của mã trừ thay đổi của VN-Index giữa cùng hai ngày, tính bằng điểm phần trăm. Số dương là mã tăng nhiều hơn hoặc giảm ít hơn chỉ số.",
+      "formula": "% thay đổi của mã − % thay đổi của VN-Index"
+    },
+    "trendline": {
+      "title": "Đường hỗ trợ, kháng cự",
+      "body": "Đường nối các đáy (hỗ trợ) hoặc các đỉnh (kháng cự) gần đây mà giá chưa cắt qua, lấy giá trị tại phiên cuối. Giống đường vẽ trên biểu đồ ngày. Không có đường nào hợp lệ thì ghi là không có. Đây là mô tả giá đã qua, không phải mức để vào hay ra lệnh."
     }
   },
   "alerts": {

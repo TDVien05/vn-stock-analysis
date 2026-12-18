@@ -110,6 +110,7 @@ export interface TrendLine {
  * (beyond `tol`), so it never cuts through candles. Among the valid lines through pairs of the last `maxSwings`
  * swings, the one with the most touches wins, then the most recent. None valid means no line is drawn.
  * Only a heuristic from past prices, not a forecast.
+ * Keep in step with backend/internal/insight/domain/trendline.go (same lines, same parameters).
  */
 export function trendlines(
   bars: { high: number; low: number }[],

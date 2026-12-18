@@ -33,11 +33,17 @@ export function formatNumber(locale: string, v: N, digits = 2): string {
   return ok(v) ? new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(v) : '—';
 }
 
+/** A signed plain number: 5.2 -> "+5,2". */
+export function formatSigned(locale: string, v: number): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(v);
+}
+
 const KNOWN = new Set([
   'no_data',
   'llm_not_configured',
   'llm_failed',
   'advice_blocked',
+  'answer_unverified',
   'rate_limited',
   'validation_error',
   'unauthorized',

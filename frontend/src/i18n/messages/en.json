@@ -545,7 +545,8 @@
       "loginRequired": "Sign in to use the AI reading.",
       "meta": "Model {model} · {date}",
       "scope": "The reading only interprets the data above against the chosen style's criteria; it does not say whether to buy, sell or at what price.",
-      "scopeVerdict": "The reading interprets the data above against the chosen style's criteria. The Conclusion (admin account only) says buy or not yet only when at least 2 values from the input data back it; it gives no price target, entry price or stop level."
+      "scopeVerdict": "The reading interprets the data above against the chosen style's criteria. The Conclusion (admin account only) says buy or not yet only when at least 2 values from the input data back it; it gives no price target, entry price or stop level.",
+      "dropped": "{count, plural, one {# point} other {# points}} from the AI removed because the figures did not match the data above."
     },
     "technical": {
       "trend": "Trend (thousand VND)",
@@ -582,8 +583,21 @@
         "bbUpper": "Upper Bollinger (20, 2)",
         "bbLower": "Lower Bollinger (20, 2)",
         "bbWidth": "Bollinger width",
-        "obv20": "20-bar net volume"
-      }
+        "obv20": "20-bar net volume",
+        "avgValue": "20-bar average trading value",
+        "support": "Support line",
+        "resistance": "Resistance line",
+        "drawdownMax": "Largest fall from a peak",
+        "drawdownNow": "Now against the peak",
+        "vsIndex20": "20 bars",
+        "vsIndex60": "60 bars",
+        "vsIndex120": "120 bars",
+        "vsIndex250": "250 bars"
+      },
+      "vsIndex": "Against VN-Index",
+      "points": "{value} pts",
+      "billion": "{value}bn VND",
+      "noLine": "None"
     },
     "errors": {
       "generic": "Something went wrong, try again later.",
@@ -593,7 +607,8 @@
       "advice_blocked": "The AI wrote content that is not allowed (entry/exit prices or recommendations), so the answer was blocked. You can try again.",
       "rate_limited": "Too many requests, try again in a few minutes.",
       "validation_error": "Invalid symbol or style.",
-      "unauthorized": "Please sign in again."
+      "unauthorized": "Please sign in again.",
+      "answer_unverified": "The AI answer did not match the data, so it is not shown. Try asking in another way."
     },
     "signals": {
       "title": "Reference reading by group",
@@ -632,6 +647,20 @@
         "squeeze": "The Bollinger band is narrow, wider than only {rank} of the 120 earlier bars. It does not tell a direction.",
         "expanded": "The Bollinger band is wide, wider than {rank} of the 120 earlier bars. It does not tell a direction.",
         "normal_volatility": "The Bollinger band is wider than {rank} of the 120 earlier bars, which is normal."
+      }
+    },
+    "ask": {
+      "title": "Ask the AI about {symbol}",
+      "hint": "Answers use only the indicators on this page: no news, other symbols or forecasts. Each question stands alone and nothing is saved.",
+      "label": "Your question",
+      "placeholder": "e.g. How is the trend of {symbol}?",
+      "send": "Ask",
+      "sending": "Answering…",
+      "loginRequired": "Sign in to ask the AI.",
+      "examples": {
+        "trend": "How is the trend of {symbol}?",
+        "index": "Is {symbol} stronger or weaker than VN-Index?",
+        "risk": "What risks stand out for {symbol}?"
       }
     }
   },
@@ -1058,6 +1087,25 @@
     "upcomindex": {
       "title": "UPCOM-Index",
       "body": "An index of the stocks traded on UPCOM, the market for public companies that are not listed."
+    },
+    "avgValue": {
+      "title": "Average trading value, 20 sessions",
+      "body": "Average money traded per session over the 20 sessions before the latest one. It is approximate: it uses the close instead of the price of each matched order.",
+      "formula": "Average of (volume × close)"
+    },
+    "drawdown": {
+      "title": "Fall from a peak",
+      "body": "How far the close fell from an earlier peak, over the stored sessions. The largest figure is the worst loss of someone who bought at a peak; the current one is the distance to the highest close.",
+      "formula": "Close ÷ Earlier peak − 1"
+    },
+    "vsIndex": {
+      "title": "Against VN-Index",
+      "body": "The symbol's price change minus the VN-Index change between the same two dates, in percentage points. Positive means it rose more or fell less than the index.",
+      "formula": "Symbol change % − VN-Index change %"
+    },
+    "trendline": {
+      "title": "Support and resistance lines",
+      "body": "Lines through recent lows (support) or highs (resistance) that price has not crossed, valued at the latest session. The same lines as on the daily chart. When no line is valid, none is shown. They describe past prices and are not levels to enter or exit at."
     }
   },
   "alerts": {
