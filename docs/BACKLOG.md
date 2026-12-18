@@ -8,9 +8,9 @@
 
 | ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
-| B1 | Nhãn cột lỗ đè tên tháng ở biểu đồ nhật ký | P0 | chưa làm | `FE/shared/components/charts/bar-chart.tsx:116` (nhãn ở `top + h + 11`, vùng vẽ chạm sát trục tháng) |
-| B2 | `/stocks/{mã}` sau giờ đóng cửa: ô Tham chiếu là của phiên sau, còn mức thay đổi tính theo phiên vừa đóng | P0 | chưa làm | `FE/features/stocks/components/stock-view.tsx:132` đọc `limits`, dòng thay đổi dùng `basisOf` |
-| B3 | Màn hình nhỏ không có menu điều hướng (sidebar ẩn, không có nút mở) | P0 | chưa làm | `FE/app/[locale]/(main)/layout.tsx:25` và `:44` |
+| B1 | Nhãn cột lỗ đè tên tháng ở biểu đồ nhật ký | P0 | xong | `FE/shared/components/charts/bar-chart.tsx:12`, test `bar-chart.test.tsx` |
+| B2 | `/stocks/{mã}` sau giờ đóng cửa: ô Tham chiếu là của phiên sau, còn mức thay đổi tính theo phiên vừa đóng | P0 | xong | `FE/features/stocks/components/stock-view.tsx:117`, test `stock-view.test.tsx` |
+| B3 | Màn hình nhỏ không có menu điều hướng (sidebar ẩn, không có nút mở) | P0 | xong | `FE/features/dashboard/components/mobile-nav.tsx:9`, test `mobile-nav.test.tsx` |
 
 ## §1 Tài khoản
 
@@ -135,3 +135,4 @@ Chưa có.
 
 | Vòng | Ngày | Nội dung | Lỗi tìm thấy khi rà soát |
 |---|---|---|---|
+| 1 | 19/12/2026 | Sửa B1, B2, B3 | Không có lỗi mới ngoài B3 (tìm thấy khi lập backlog) |

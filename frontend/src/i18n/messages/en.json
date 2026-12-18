@@ -70,7 +70,9 @@
     "stocks": "Stocks",
     "analysis": "Analysis",
     "news": "News",
-    "paper": "Paper trading"
+    "paper": "Paper trading",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "dashboard": {
     "metaTitle": "Dashboard",
@@ -370,7 +372,8 @@
       "advancers": "Advancing",
       "unchanged": "Unchanged",
       "decliners": "Declining"
-    }
+    },
+    "nextSession": "Limits for the next session"
   },
   "watchlist": {
     "metaTitle": "Watchlist",

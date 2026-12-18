@@ -70,7 +70,9 @@
     "stocks": "Cổ phiếu",
     "analysis": "Phân tích",
     "news": "Tin tức",
-    "paper": "Chơi ảo"
+    "paper": "Chơi ảo",
+    "openMenu": "Mở menu",
+    "closeMenu": "Đóng menu"
   },
   "dashboard": {
     "metaTitle": "Tổng quan",
@@ -370,7 +372,8 @@
       "advancers": "Tăng",
       "unchanged": "Đứng giá",
       "decliners": "Giảm"
-    }
+    },
+    "nextSession": "Giá áp dụng cho phiên kế tiếp"
   },
   "watchlist": {
     "metaTitle": "Danh sách theo dõi",

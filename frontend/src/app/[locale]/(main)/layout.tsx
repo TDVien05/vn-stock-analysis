@@ -2,7 +2,7 @@ import { CandlestickChart } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Suspense, type ReactNode } from 'react';
 import { AccountMenu } from '@/features/auth';
-import { Sidebar } from '@/features/dashboard';
+import { MobileNav, Sidebar } from '@/features/dashboard';
 import { Link } from '@/i18n/navigation';
 import { ThemeToggle } from '@/shared/components/theme-toggle';
 
@@ -42,7 +42,10 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
 
       <div className="min-w-0">
         <header className="glass sticky top-0 z-10 flex h-14 items-center justify-between border-b border-hairline px-4 md:hidden">
-          {brand}
+          <div className="flex items-center gap-1">
+            <MobileNav />
+            {brand}
+          </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Suspense>
