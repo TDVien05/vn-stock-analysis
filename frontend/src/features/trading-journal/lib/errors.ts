@@ -14,6 +14,9 @@ const KNOWN = new Set([
   'llm_not_configured',
   'llm_failed',
   'rate_limited',
+  'import_invalid',
+  'import_header',
+  'import_unreadable',
 ]);
 
 /** Maps a backend error to a key under the `journal.errors` i18n namespace. */

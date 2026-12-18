@@ -6,7 +6,7 @@ let inflight: Promise<string | null> | null = null;
 
 /**
  * Refreshes the session using the refresh cookie. Concurrent callers share one request,
- * because the backend rotates the refresh token and a second parallel call would fail.
+ * because the backend rotates the refresh token (the old one works only a few seconds longer).
  */
 export function refreshSession(): Promise<string | null> {
   inflight ??= authApi

@@ -86,3 +86,10 @@ export interface TradeInput {
   tags: string[];
   review: string;
 }
+
+export const importResultSchema = z.object({ rows: z.number(), added: z.number(), duplicates: z.number() });
+
+export const importErrorSchema = z.object({
+  rows: z.array(z.object({ line: z.number(), code: z.string() })),
+  errorCount: z.number(),
+});

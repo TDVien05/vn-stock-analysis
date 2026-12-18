@@ -1,14 +1,17 @@
 'use client';
 
-import { Plus } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useMutation } from '@tanstack/react-query';
+import { Download, Plus, Upload } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useSession } from '@/features/auth';
 import { useStreamingSymbols } from '@/features/stocks';
 import { Button, Input, Label, Panel, Select, Skeleton } from '@/shared/components/ui';
+import { exportCsv } from '../api/journal-api';
 import { useJournal, useJournalActions } from '../hooks/use-journal';
 import { errorKey } from '../lib/errors';
 import type { Filters, Trade } from '../types';
+import { CsvImport } from './csv-import';
 import { Holdings, Statistics } from './overview';
 import { ReviewPanel } from './review-panel';
 import { TradeForm } from './trade-form';
@@ -22,6 +25,8 @@ export function JournalView() {
   const [filters, setFilters] = useState<Filters>(NO_FILTER);
   // undefined: form closed; null: adding
   const [editing, setEditing] = useState<Trade | null | undefined>(undefined);
+  const [importing, setImporting] = useState(false);
+  const locale = useLocale();
   const journal = useJournal(filters);
   const actions = useJournalActions();
   const tracked = useStreamingSymbols();
@@ -29,7 +34,17 @@ export function JournalView() {
   const set = (k: keyof Filters) => (e: { target: { value: string } }) =>
     setFilters((f) => ({ ...f, [k]: e.target.value }));
   const filtered = Object.values(filters).some(Boolean);
-  const error = journal.error ?? actions.remove.error;
+  const download = useMutation({
+    mutationFn: () => exportCsv(locale),
+    onSuccess: (blob) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = t('csv.fileName');
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    },
+  });
+  const error = journal.error ?? actions.remove.error ?? download.error;
 
   const open = (trade: Trade | null) => {
     actions.save.reset();
@@ -57,12 +72,26 @@ export function JournalView() {
           <p className="mt-1 text-sm text-text-muted">{t('subtitle')}</p>
         </div>
         {editing === undefined && (
-          <Button onClick={() => open(null)}>
-            <Plus aria-hidden className="size-4" />
-            {t('add')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={download.isPending} onClick={() => download.mutate()}>
+              <Download aria-hidden className="size-4" />
+              {t('csv.export')}
+            </Button>
+            <Button variant="secondary" aria-expanded={importing} onClick={() => setImporting((v) => !v)}>
+              <Upload aria-hidden className="size-4" />
+              {t('csv.import')}
+            </Button>
+            <Button onClick={() => open(null)}>
+              <Plus aria-hidden className="size-4" />
+              {t('add')}
+            </Button>
+          </div>
         )}
       </header>
+
+      {importing && editing === undefined && (
+        <CsvImport onImported={actions.refresh} onClose={() => setImporting(false)} />
+      )}
 
       {editing !== undefined && (
         <TradeForm

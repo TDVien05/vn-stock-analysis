@@ -9,11 +9,17 @@ import { useAuthStore } from '../store/auth-store';
 import { LoginForm } from './login-form';
 
 const replace = vi.fn();
-vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ replace }) }));
+vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => ({ replace }),
+  Link: (props: { href: string; children: React.ReactNode }) => <a {...props} />,
+}));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('next=/journal') }));
 
 const loginMock = vi.fn();
-vi.mock('../api/auth-api', () => ({ login: (...args: unknown[]) => loginMock(...args) }));
+vi.mock('../api/auth-api', () => ({ 
+  login: (...args: unknown[]) => loginMock(...args),
+  authOptions: () => Promise.resolve({ registration: true, passwordReset: true }),
+}));
 
 function renderForm() {
   return render(

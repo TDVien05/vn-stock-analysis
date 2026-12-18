@@ -33,27 +33,76 @@
       "hidePassword": "Ẩn mật khẩu",
       "submit": "Đăng nhập",
       "submitting": "Đang đăng nhập…",
-      "guestHint": "Chưa có tài khoản? Bạn vẫn xem được bảng điện mà không cần đăng nhập.",
+      "guestHint": "Chưa muốn đăng nhập? Bạn vẫn xem được bảng điện.",
       "backToBoard": "Vào trang tổng quan"
     },
     "validation": {
       "emailRequired": "Vui lòng nhập email.",
       "emailInvalid": "Email không hợp lệ.",
-      "passwordRequired": "Vui lòng nhập mật khẩu."
+      "passwordRequired": "Vui lòng nhập mật khẩu.",
+      "passwordShort": "Mật khẩu cần ít nhất 8 ký tự.",
+      "passwordLong": "Mật khẩu quá dài.",
+      "passwordSame": "Mật khẩu mới phải khác mật khẩu hiện tại.",
+      "nameRequired": "Vui lòng nhập họ tên.",
+      "nameLong": "Họ tên tối đa 80 ký tự."
     },
     "errors": {
       "invalid_credentials": "Email hoặc mật khẩu không đúng.",
       "rate_limited": "Bạn thử quá nhiều lần. Vui lòng đợi một phút rồi thử lại.",
-      "validation_error": "Thông tin đăng nhập không hợp lệ.",
+      "validation_error": "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.",
       "network": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
-      "unknown": "Có lỗi xảy ra. Vui lòng thử lại."
+      "unknown": "Có lỗi xảy ra. Vui lòng thử lại.",
+      "email_taken": "Email này đã có tài khoản.",
+      "wrong_password": "Mật khẩu hiện tại không đúng.",
+      "registration_disabled": "Hiện không nhận đăng ký tài khoản mới.",
+      "invalid_reset_token": "Liên kết không đúng, đã dùng hoặc đã hết hạn. Hãy gửi lại liên kết.",
+      "email_not_configured": "Chưa cài đặt máy chủ gửi email nên chưa đặt lại mật khẩu được. Hãy liên hệ quản trị viên."
     },
     "session": {
       "signedInAs": "Đang đăng nhập: {name}",
       "logout": "Đăng xuất",
       "login": "Đăng nhập",
       "guest": "Khách",
-      "menu": "Tài khoản và cài đặt"
+      "menu": "Tài khoản và cài đặt",
+      "account": "Tài khoản"
+    },
+    "register": {
+      "title": "Tạo tài khoản",
+      "subtitle": "Dùng cho danh sách theo dõi, cảnh báo, nhật ký và chơi ảo.",
+      "submit": "Tạo tài khoản",
+      "link": "Tạo tài khoản",
+      "haveAccount": "Đã có tài khoản?"
+    },
+    "forgot": {
+      "title": "Quên mật khẩu",
+      "subtitle": "Nhập email của tài khoản để nhận liên kết đặt mật khẩu mới.",
+      "link": "Quên mật khẩu?",
+      "submit": "Gửi liên kết",
+      "sent": "Nếu email này có tài khoản, bạn sẽ nhận được liên kết trong vài phút. Liên kết có hiệu lực 30 phút. Nhớ kiểm tra thư rác.",
+      "back": "Về trang đăng nhập"
+    },
+    "reset": {
+      "title": "Đặt mật khẩu mới",
+      "subtitle": "Sau khi đổi, mọi thiết bị đang đăng nhập sẽ bị đăng xuất.",
+      "submit": "Đặt mật khẩu",
+      "again": "Gửi lại liên kết",
+      "done": "Đã đặt mật khẩu mới. Hãy đăng nhập lại."
+    },
+    "account": {
+      "title": "Tài khoản",
+      "subtitle": "Tên hiển thị và mật khẩu của bạn.",
+      "profile": "Hồ sơ",
+      "email": "Email",
+      "emailHint": "Dùng để đăng nhập và nhận cảnh báo, không đổi được.",
+      "fullName": "Họ tên",
+      "saveProfile": "Lưu hồ sơ",
+      "profileSaved": "Đã lưu hồ sơ.",
+      "password": "Mật khẩu",
+      "currentPassword": "Mật khẩu hiện tại",
+      "newPassword": "Mật khẩu mới",
+      "passwordHint": "Ít nhất 8 ký tự.",
+      "savePassword": "Đổi mật khẩu",
+      "passwordSaved": "Đã đổi mật khẩu. Các thiết bị khác sẽ bị đăng xuất."
     }
   },
   "nav": {
@@ -719,7 +768,41 @@
       "llm_not_configured": "Chưa cấu hình mô hình AI.",
       "llm_failed": "AI không trả lời được. Thử lại sau.",
       "rate_limited": "Bạn thao tác quá nhanh. Đợi một lát.",
-      "generic": "Có lỗi xảy ra. Thử lại."
+      "generic": "Có lỗi xảy ra. Thử lại.",
+      "import_invalid": "Tệp có dòng không hợp lệ nên chưa nhập gì.",
+      "import_header": "Dòng đầu của tệp thiếu cột bắt buộc hoặc trùng tên cột.",
+      "import_unreadable": "Không đọc được tệp. Cần tệp CSV mã UTF-8, tối đa 1 MB."
+    },
+    "csv": {
+      "export": "Xuất CSV",
+      "import": "Nhập CSV",
+      "fileName": "nhat-ky-giao-dich.csv",
+      "importTitle": "Nhập giao dịch từ CSV",
+      "close": "Đóng",
+      "choose": "Chọn tệp CSV",
+      "checking": "Đang kiểm tra…",
+      "help": "Dòng đầu là tên cột; cần có date, symbol, side, price, quantity. Ngày dạng 2026-12-31 hoặc 31/12/2026, side là mua hoặc bán, giá và phí theo đồng. Tệp tối đa 1 MB. Muốn có mẫu, hãy bấm Xuất CSV.",
+      "preview": "Tệp hợp lệ: {added} giao dịch mới, {duplicates} giao dịch đã có sẵn sẽ được bỏ qua.",
+      "confirm": "Nhập {added} giao dịch",
+      "importing": "Đang nhập…",
+      "done": "Đã thêm {added} giao dịch.",
+      "rejected": "Có {count} dòng lỗi nên chưa nhập gì. Sửa tệp rồi chọn lại.",
+      "line": "Dòng {line}:",
+      "more": "và {count} dòng khác",
+      "rowErrors": {
+        "invalid_date": "ngày không đúng dạng.",
+        "future_date": "ngày ở tương lai.",
+        "invalid_symbol": "mã không hợp lệ.",
+        "unknown_symbol": "mã không có trong danh mục niêm yết.",
+        "invalid_side": "side phải là mua hoặc bán.",
+        "invalid_price": "giá không hợp lệ (theo đồng, từ 100).",
+        "invalid_quantity": "khối lượng không hợp lệ.",
+        "invalid_number": "phí, thuế, chốt lời hoặc cắt lỗ không hợp lệ.",
+        "invalid_emotion": "cảm xúc phải là calm, confident, fomo, fear, greed hoặc impatient.",
+        "too_long": "ghi chú hoặc nhãn quá dài.",
+        "oversell": "bán nhiều hơn số đang có.",
+        "other": "dữ liệu không hợp lệ."
+      }
     }
   },
   "paper": {

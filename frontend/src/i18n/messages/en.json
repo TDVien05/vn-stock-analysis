@@ -33,27 +33,76 @@
       "hidePassword": "Hide password",
       "submit": "Sign in",
       "submitting": "Signing in…",
-      "guestHint": "No account yet? You can still view the price board without signing in.",
+      "guestHint": "Not ready to sign in? You can still view the board.",
       "backToBoard": "Go to dashboard"
     },
     "validation": {
       "emailRequired": "Please enter your email.",
       "emailInvalid": "This email is not valid.",
-      "passwordRequired": "Please enter your password."
+      "passwordRequired": "Please enter your password.",
+      "passwordShort": "The password needs at least 8 characters.",
+      "passwordLong": "The password is too long.",
+      "passwordSame": "The new password must differ from the current one.",
+      "nameRequired": "Please enter your name.",
+      "nameLong": "The name can have at most 80 characters."
     },
     "errors": {
       "invalid_credentials": "Incorrect email or password.",
       "rate_limited": "Too many attempts. Please wait a minute and try again.",
-      "validation_error": "The sign-in details are not valid.",
+      "validation_error": "Some details are not valid. Please check them.",
       "network": "Cannot reach the server. Check your connection and try again.",
-      "unknown": "Something went wrong. Please try again."
+      "unknown": "Something went wrong. Please try again.",
+      "email_taken": "This email already has an account.",
+      "wrong_password": "The current password is wrong.",
+      "registration_disabled": "New sign-ups are closed for now.",
+      "invalid_reset_token": "This link is wrong, already used or expired. Please send a new one.",
+      "email_not_configured": "No mail server is set up, so passwords cannot be reset yet. Please contact the administrator."
     },
     "session": {
       "signedInAs": "Signed in as {name}",
       "logout": "Sign out",
       "login": "Sign in",
       "guest": "Guest",
-      "menu": "Account and settings"
+      "menu": "Account and settings",
+      "account": "Account"
+    },
+    "register": {
+      "title": "Create an account",
+      "subtitle": "For your watchlist, alerts, journal and paper trading.",
+      "submit": "Create account",
+      "link": "Create an account",
+      "haveAccount": "Already have an account?"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "subtitle": "Enter your account email to get a link for choosing a new password.",
+      "link": "Forgot password?",
+      "submit": "Send link",
+      "sent": "If this email has an account, a link will arrive in a few minutes. It works for 30 minutes. Check your spam folder too.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "subtitle": "Afterwards every signed-in device is signed out.",
+      "submit": "Set password",
+      "again": "Send a new link",
+      "done": "Your new password is set. Please sign in again."
+    },
+    "account": {
+      "title": "Account",
+      "subtitle": "Your display name and password.",
+      "profile": "Profile",
+      "email": "Email",
+      "emailHint": "Used to sign in and receive alerts. It cannot be changed.",
+      "fullName": "Full name",
+      "saveProfile": "Save profile",
+      "profileSaved": "Profile saved.",
+      "password": "Password",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "passwordHint": "At least 8 characters.",
+      "savePassword": "Change password",
+      "passwordSaved": "Password changed. Other devices will be signed out."
     }
   },
   "nav": {
@@ -719,7 +768,41 @@
       "llm_not_configured": "No AI model is configured.",
       "llm_failed": "The AI could not answer. Try again later.",
       "rate_limited": "Too many requests. Wait a moment.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "import_invalid": "Some lines are not valid, so nothing was imported.",
+      "import_header": "The first line lacks a required column or repeats a name.",
+      "import_unreadable": "The file cannot be read. It must be UTF-8 CSV, at most 1 MB."
+    },
+    "csv": {
+      "export": "Export CSV",
+      "import": "Import CSV",
+      "fileName": "trading-journal.csv",
+      "importTitle": "Import trades from CSV",
+      "close": "Close",
+      "choose": "Choose a CSV file",
+      "checking": "Checking…",
+      "help": "The first line holds the column names; date, symbol, side, price and quantity are required. Dates look like 2026-12-31 or 31/12/2026 (day first), side is buy or sell, prices and fees are in VND. At most 1 MB. For a sample, use Export CSV.",
+      "preview": "The file is valid: {added} new trades, {duplicates} already in the journal will be skipped.",
+      "confirm": "Import {added} trades",
+      "importing": "Importing…",
+      "done": "Added {added} trades.",
+      "rejected": "{count} lines have errors, so nothing was imported. Fix the file and choose it again.",
+      "line": "Line {line}:",
+      "more": "and {count} more lines",
+      "rowErrors": {
+        "invalid_date": "the date has the wrong format.",
+        "future_date": "the date is in the future.",
+        "invalid_symbol": "the symbol is not valid.",
+        "unknown_symbol": "the symbol is not listed.",
+        "invalid_side": "side must be buy or sell.",
+        "invalid_price": "the price is not valid (in VND, from 100).",
+        "invalid_quantity": "the quantity is not valid.",
+        "invalid_number": "the fee, tax, target or stop is not valid.",
+        "invalid_emotion": "the emotion must be calm, confident, fomo, fear, greed or impatient.",
+        "too_long": "a note or tag is too long.",
+        "oversell": "sells more than you hold.",
+        "other": "the data is not valid."
+      }
     }
   },
   "paper": {
