@@ -946,5 +946,77 @@
       "body": "Volume on rising days minus volume on falling days over 20 sessions, divided by the total. Positive means more volume on rising days.",
       "formula": "(Up-day volume − Down-day volume) ÷ Total volume × 100"
     }
+  },
+  "alerts": {
+    "title": "Alerts",
+    "subtitle": "Get told when a price hits your level, volume spikes or important news comes out",
+    "bell": "{count, plural, =0 {Notifications} other {Notifications, # unread}}",
+    "setFor": "Set alert",
+    "kind": {
+      "price_above": "Price rises to",
+      "price_below": "Price falls to",
+      "volume_spike": "Volume spike",
+      "news": "Important news"
+    },
+    "hint": {
+      "price_above": "In thousand VND as on the board, for example 47.6. Fires once, then turns off.",
+      "price_below": "In thousand VND as on the board, for example 47.6. Fires once, then turns off.",
+      "volume_spike": "Compares the day's volume with the average of the previous 20 sessions. Enter 1.5 to 20, for example 2 for double. Fires at most once a day.",
+      "news": "Fires on new articles about the company's results, dividends, capital, owners, management, contracts or legal matters."
+    },
+    "form": {
+      "title": "Add an alert",
+      "symbol": "Symbol",
+      "kind": "Condition",
+      "price": "Price",
+      "multiple": "Times the average",
+      "email": "Also send an email",
+      "emailOff": "The server is not set up to send email.",
+      "submit": "Add alert",
+      "invalid": {
+        "symbol": "Enter a symbol.",
+        "threshold": "That level is not valid. Enter a number such as 47.6."
+      }
+    },
+    "rule": {
+      "price_above": "price at or above {value}",
+      "price_below": "price at or below {value}",
+      "volume_spike": "volume at {value} times the 20-session average",
+      "news": "important news"
+    },
+    "fired": {
+      "price_above": "rose to {value}, reaching {threshold}",
+      "price_below": "fell to {value}, reaching {threshold}",
+      "volume_spike": "traded {value} times its 20-session average volume (level {threshold})"
+    },
+    "list": {
+      "title": "Your alerts ({count}/{max})",
+      "empty": "No alerts yet.",
+      "on": "On",
+      "off": "Off",
+      "last": "last fired {when}",
+      "email": "with email",
+      "pause": "Turn off",
+      "resume": "Turn on",
+      "remove": "Delete",
+      "pauseOf": "Turn off the {symbol} alert",
+      "resumeOf": "Turn on the {symbol} alert",
+      "removeOf": "Delete the {symbol} alert"
+    },
+    "inbox": {
+      "title": "Notifications",
+      "empty": "No notifications yet.",
+      "new": "New"
+    },
+    "rules": "Prices and volume are checked several times a minute during trading hours, news every few hours. Data can be late, so do not use alerts in place of a stop-loss.",
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "validation_error": "Some details are not valid. Check the symbol and the level.",
+      "unknown_symbol": "This symbol is not listed.",
+      "too_many_alerts": "You have reached the maximum number of alerts. Delete one first.",
+      "duplicate_alert": "You already have this exact alert.",
+      "already_met": "The current price already meets this level. Choose another one.",
+      "catalog_unavailable": "The symbol list is not available yet. Please try again later."
+    }
   }
 }

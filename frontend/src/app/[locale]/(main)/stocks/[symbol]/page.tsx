@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
+import { AlertLink } from '@/features/alerts';
 import { AnalysisLink } from '@/features/insight';
 import { NewsPanel } from '@/features/news';
 import { StockView } from '@/features/stocks';
@@ -25,8 +26,9 @@ export default async function StockPage({ params }: Props) {
   return (
     <div className="space-y-5">
       <StockView symbol={upper} actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <AnalysisLink symbol={upper} />
+            <AlertLink symbol={upper} />
             <WatchButton symbol={upper} />
           </div>
         } />

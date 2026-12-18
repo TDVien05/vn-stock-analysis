@@ -94,12 +94,13 @@ backend/
 │   ├── news/                     # Tin tức theo mã: tìm (TinyFish Search), đọc bài (TinyFish Fetch), AI tóm tắt
 │   ├── journal/                  # Nhật ký giao dịch: lệnh tự nhập, lãi/lỗ, ảnh biểu đồ, AI xem lại
 │   ├── paper/                    # Chơi ảo: tài khoản tiền ảo, khớp theo giá cache, T+2
-│   ├── alert/                    # (dự kiến)
+│   ├── alert/                    # Cảnh báo giá, khối lượng, tin tức; thông báo trên web và email
 │   │                             # Mỗi feature dự kiến có cùng bố cục: domain, port/{in,out}, application, adapter/...
 │   │
 │   ├── platform/                 # Dùng chung, không chứa nghiệp vụ của feature nào
 │   │   ├── config/               # Đọc env (API và worker)
 │   │   ├── openrouter/           # Client chat dùng chung (insight, news, journal)
+│   │   ├── mail/                 # Gửi email qua SMTP (chỉ TLS), tắt khi chưa có SMTP_HOST
 │   │   ├── httpx/                # Gin engine nền, middleware (request ID, log, CORS, rate limit), body lỗi, /healthz /readyz
 │   │   ├── postgres/             # Chạy migration
 │   │   └── redis/                # Rate limiter dùng chung
@@ -295,6 +296,14 @@ Câu hỏi ──> embedding ──> pgvector tìm đoạn liên quan ──> gh
 - **T+2**: `sellable_at` = 13:00 của ngày làm việc thứ hai sau ngày mua theo danh sách ngày làm việc DNSE; danh sách không đủ dài thì `calendar_unavailable`.
 - **Sổ tiền**: tiền mặt, giá vốn (bình quân gia quyền), lãi/lỗ tính lại từ các lệnh đã khớp; kiểm tra và ghi trong một transaction có advisory lock theo user. Chơi lại = xóa tài khoản (cascade). Mọi truy vấn lọc theo `user_id`.
 
+### Cảnh báo (feature `alert`)
+
+- **Dữ liệu**: `alerts`, `notifications` (migration `000008`). Ngưỡng giá tính bằng nghìn đồng như cache giá. Mọi truy vấn của người dùng lọc theo `user_id`, của người khác thì 404. Tối đa `ALERT_MAX` cảnh báo mỗi người.
+- **Vòng kiểm tra** chạy trong API (`bootstrap/app_alert.go`), chỉ đọc Redis và DB, không gọi DNSE: giá và khối lượng mỗi `ALERT_INTERVAL`, tin mỗi `ALERT_NEWS_INTERVAL` (tối đa `ALERT_NEWS_MAX_SYMBOLS` mã một lượt, xoay vòng phần còn lại, qua cache và ngân sách TinyFish của `news`), email mỗi phút.
+- **Điều kiện**: chỉ dữ liệu mới hơn `armed_at` (lúc đặt hoặc bật lại) được tính. Giá: báo một lần rồi tắt; cảnh báo đặt từ ngày trước thì xét cả giá cao/thấp nhất trong ngày, để không bỏ sót lần chạm giữa hai lượt đọc; đặt trong ngày thì chỉ xét giá khớp gần nhất. Khối lượng: khối lượng trong ngày so với trung bình 20 phiên trước, mỗi ngày báo nhiều nhất một lần. Tin: tiêu đề có tác động cao (`news/domain/rank.go`) và nhắc mã hoặc tên công ty, có ngày đăng sau lúc đặt, mỗi link một lần.
+- **Không báo trùng**: bắn cảnh báo là một câu SQL (UPDATE có điều kiện rồi INSERT, `UNIQUE (alert_id, ref)`), nên nhiều instance hoặc sửa cùng lúc vẫn chỉ có một thông báo.
+- **Email**: `platform/mail` (stdlib, cổng 465 TLS hoặc bắt buộc STARTTLS, luôn kiểm tra chứng chỉ). Thiếu `SMTP_HOST` thì API trả `emailEnabled: false` và không gửi gì. Thử tối đa 3 lần, quá 24 giờ thì bỏ; không log địa chỉ hay nội dung.
+
 ### Tin tức theo mã (feature `news`)
 
 - **Luồng**: người dùng mở `/stocks/{mã}` → `GET /api/v1/news/{mã}`. Cache Redis còn hạn thì trả ngay; hết hạn thì kiểm tra mã có trong danh mục (lấy tên công ty, mã lạ không tốn lượt tìm) rồi gọi **một** lần TinyFish Search (`domain_type=news`, `location=VN`, `language=vi`, `include_domains=NEWS_DOMAINS`, `recency_minutes=NEWS_LOOKBACK`), truy vấn "mã + tên công ty bỏ phần 'Công ty Cổ phần'". Song song là **một lượt tìm riêng** trên `NEWS_DEDICATED_DOMAINS` (mặc định `dnse.com.vn`, trang tin của DNSE; lượt này lỗi thì chỉ dùng kết quả chính). Kết quả gộp được làm sạch (bỏ Markdown trong snippet, chỉ giữ link http(s), bỏ trùng), rồi **xếp theo mức tác động** (`news/domain/rank.go`, từ khoá trên tiêu đề và snippet): mã hoặc tên công ty có trong tiêu đề +4, chỉ trong snippet +2, không có −3; sự kiện doanh nghiệp (kết quả kinh doanh, cổ tức, phát hành, cổ đông lớn, nhân sự, hợp đồng, trái phiếu, pháp lý, niêm yết) +4; dòng tiền (khối ngoại, mua/bán ròng, thanh khoản) +2; bài tổng hợp phiên không nêu mã trong tiêu đề −1; bằng điểm thì bài có ngày và mới hơn trước. Giữ `NEWS_MAX_RESULTS` bài, lưu `news_articles`, cache `NEWS_CACHE_TTL`. Tóm tắt AI đọc các bài đầu danh sách này. Tin DNSE lấy qua TinyFish như các báo khác (LightSpeed API không có tin tức), chỉ hiện tiêu đề, snippet, link. Ngày TinySearch trả có lúc là ISO, có lúc là chữ ("2 giờ trước", "18 thg 11, 2026"): chỉ tin ISO, còn lại giữ nguyên trong `dateText`.
@@ -322,7 +331,7 @@ Câu hỏi ──> embedding ──> pgvector tìm đoạn liên quan ──> gh
 ### Danh sách theo dõi và realtime
 
 - Feature `watchlist` (Postgres: `watchlists`, `watchlist_items`; migration `000002`). Mọi truy vấn lọc theo `user_id`; danh sách không phải của mình trả 404. Giới hạn mỗi người: `WATCHLIST_MAX_LISTS` (10), `WATCHLIST_MAX_ITEMS` mỗi danh sách (50). Mã phải có trong danh mục (`mkt:catalog`); chưa có danh mục thì trả 503 `catalog_unavailable`.
-- Hợp đồng với worker qua Redis, không import chéo feature: sau mỗi thay đổi (và mỗi 5 phút, khi API khởi động) `watchlist` thay toàn bộ sorted set `mkt:watched` (symbol → số người dùng đang theo dõi, TTL 1 giờ). Worker đọc key này mỗi 5 giây.
+- Hợp đồng với worker qua Redis, không import chéo feature: sau mỗi thay đổi (và mỗi 5 phút, khi API khởi động) `watchlist` thay toàn bộ sorted set `mkt:watched` (symbol → số người dùng đang theo dõi, TTL 1 giờ). Worker đọc key này mỗi 5 giây. Feature `alert` có key riêng cùng kiểu `mkt:alerted` (mã có cảnh báo giá hoặc khối lượng đang bật); worker lấy hợp của hai key, cộng điểm, nên dùng chung hạn mức `MARKET_WATCH_MAX`: mã vượt hạn mức không có giá mới thì cảnh báo cũng không chạy.
 - Worker lập kế hoạch (`PlanWatched`): `MARKET_SYMBOLS` luôn giữ chỗ realtime; các mã được theo dõi xếp theo số người theo dõi giảm dần rồi theo bảng chữ cái (kết quả ổn định), lấy vào realtime đến khi đủ `MARKET_STREAM_MAX_SYMBOLS` (mặc định và tối đa 50, vì DNSE cho 200 stream mỗi người dùng và mỗi mã tốn 3 kênh: `tick`, `top_price`, `ohlc`). Phần còn lại (tối đa `MARKET_WATCH_MAX` mã) chỉ poll REST như mã theo yêu cầu. Vượt 50 cần DNSE chấp thuận.
 - Streamer đổi danh sách mã khi đang kết nối (`SetSymbols`): gộp thay đổi trong 2 giây, gửi `unsubscribe` cho mã bị gỡ và `subscribe` kèm toàn bộ danh sách mới (đúng dù DNSE cộng dồn hay thay thế danh sách của kênh). Kết nối lại (kể cả hết hạn 8 giờ) dùng danh sách hiện tại. Log chỉ ghi số lượng mã.
 - Worker ghi tập mã đang có realtime vào `mkt:streaming`; `GET /api/v1/market/streaming` trả danh sách này để FE hiển thị mã nào realtime, mã nào chỉ cập nhật REST.

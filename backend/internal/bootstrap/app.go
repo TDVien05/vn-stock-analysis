@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"stock-analysis/backend/db"
+	alerthttp "stock-analysis/backend/internal/alert/adapter/in/http"
 	authhttp "stock-analysis/backend/internal/auth/adapter/in/http"
 	authpg "stock-analysis/backend/internal/auth/adapter/out/postgres"
 	authredis "stock-analysis/backend/internal/auth/adapter/out/redis"
@@ -27,6 +28,7 @@ import (
 	paperhttp "stock-analysis/backend/internal/paper/adapter/in/http"
 	"stock-analysis/backend/internal/platform/config"
 	"stock-analysis/backend/internal/platform/httpx"
+	"stock-analysis/backend/internal/platform/mail"
 	platformpg "stock-analysis/backend/internal/platform/postgres"
 	platformredis "stock-analysis/backend/internal/platform/redis"
 	watchlisthttp "stock-analysis/backend/internal/watchlist/adapter/in/http"
@@ -165,6 +167,23 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		SummaryRateMax: cfg.NewsSummaryRateMax,
 		RateWin:        cfg.NewsRateWin,
 	})
+
+	mailer := mail.New(mail.Config{
+		Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.SMTPFrom,
+	})
+	if !mailer.Configured() {
+		log.Info("email disabled: SMTP_HOST is not set")
+	}
+	alertSvc := newAlert(pool, rdb, cfg, catalogSvc, newsSvc, users, mailer, log)
+	alerthttp.Routes(v1, alerthttp.Deps{
+		Log:          log,
+		UC:           alertSvc,
+		Auth:         authhttp.RequireAuth(authSvc),
+		UserID:       authhttp.UserID,
+		EmailEnabled: mailer.Configured(),
+		Max:          cfg.AlertMax,
+	})
+	runAlerts(ctx, alertSvc, cfg.Alert, log)
 
 	paperhttp.Routes(v1, paperhttp.Deps{
 		Log:    log,

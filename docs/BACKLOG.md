@@ -74,10 +74,10 @@
 
 | ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
-| N1 | Cảnh báo giá chạm ngưỡng, khối lượng tăng đột biến | P1 | chưa làm | không có (`BE/alert/` chưa tồn tại) |
-| N2 | Thông báo khi có tin quan trọng | P1 | chưa làm | không có |
-| N3 | Thông báo trên web | P1 | chưa làm | không có |
-| N4 | Thông báo qua email (phần code, tắt khi chưa có SMTP) | P2 | chưa làm | không có; gửi thật cần C2 |
+| N1 | Cảnh báo giá chạm ngưỡng, khối lượng tăng đột biến | P1 | xong | `BE/alert/application/evaluate.go`, `FE/features/alerts/components/alerts-view.tsx` |
+| N2 | Thông báo khi có tin quan trọng | P1 | xong | `BE/alert/application/news.go` |
+| N3 | Thông báo trên web | P1 | xong | `FE/features/alerts/components/notification-bell.tsx` |
+| N4 | Thông báo qua email (phần code, tắt khi chưa có SMTP) | P2 | xong | `BE/alert/application/email.go`, `BE/platform/mail/mail.go`; gửi thật cần C2 |
 
 ## §7 Bộ lọc cổ phiếu
 
@@ -136,3 +136,4 @@ Chưa có.
 | Vòng | Ngày | Nội dung | Lỗi tìm thấy khi rà soát |
 |---|---|---|---|
 | 1 | 19/12/2026 | Sửa B1, B2, B3 | Không có lỗi mới ngoài B3 (tìm thấy khi lập backlog) |
+| 2 | 19/12/2026 | Cảnh báo (§6): giá, khối lượng, tin, thông báo web, email | Gửi lại email khi QUIT lỗi; email chậm chặn vòng kiểm tra giá. Đã sửa cả hai |

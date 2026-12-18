@@ -8,6 +8,7 @@ tags:
   - name: auth
   - name: market
   - name: news
+  - name: alert
 paths:
   /auth/login:
     post:
@@ -326,6 +327,135 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+  /alerts:
+    get:
+      tags: [alert]
+      summary: The caller's alerts
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Alerts, whether email can be sent, and the per-user limit
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [alerts, emailEnabled, max]
+                properties:
+                  alerts: { type: array, items: { $ref: '#/components/schemas/Alert' } }
+                  emailEnabled: { type: boolean }
+                  max: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [alert]
+      summary: Create an alert
+      description: |
+        Prices are in thousand VND (FPT 100.5), rounded to 2 decimals. `price_above` fires when the price is
+        at or above the threshold, `price_below` at or below; both fire once and then turn inactive.
+        `volume_spike` (threshold = multiplier, 1.5-20) fires when today's volume reaches the multiplier times
+        the average of the last 20 completed days, at most once per trading day. `news` (no threshold) notifies
+        once per important article published after the alert was armed. Only market data newer than the alert
+        counts. Symbols with an active price or volume alert get data from the worker.
+        Errors: `unknown_symbol`, `too_many_alerts` and `already_met` (422), `duplicate_alert` (409),
+        `catalog_unavailable` (503).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [symbol, kind]
+              properties:
+                symbol: { type: string, example: FPT }
+                kind: { type: string, enum: [price_above, price_below, volume_spike, news] }
+                threshold: { type: number, example: 110.5 }
+                email: { type: boolean, description: Also send an email when it fires }
+                locale: { type: string, enum: [vi, en], description: Language of the email }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Alert' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /alerts/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [alert]
+      summary: Change the threshold, re-arm or pause, or toggle email
+      description: |
+        A changed threshold, or `active: true` on an inactive alert, re-arms it from now on. A price alert whose
+        condition already holds for the last price is `already_met` (422). An alert that is not the caller's is 404.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                threshold: { type: number }
+                active: { type: boolean }
+                email: { type: boolean }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Alert' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [alert]
+      summary: Delete an alert (its notifications stay)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /notifications:
+    get:
+      tags: [alert]
+      summary: The caller's latest 50 notifications, newest first
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Notifications and the unread count
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notifications, unread]
+                properties:
+                  notifications: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+                  unread: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+  /notifications/read:
+    post:
+      tags: [alert]
+      summary: Mark notifications created up to a time as read
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [upTo]
+              properties:
+                upTo: { type: string, format: date-time, description: RFC 3339, nanoseconds allowed }
+      responses:
+        '204': { description: Marked }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
   /insight/{symbol}:
     get:
       tags: [insight]
@@ -813,6 +943,31 @@ components:
             properties:
               symbol: { type: string }
               addedAt: { type: string, format: date-time }
+    Alert:
+      type: object
+      required: [id, symbol, kind, threshold, email, active, createdAt, lastTriggeredAt]
+      properties:
+        id: { type: string, format: uuid }
+        symbol: { type: string }
+        kind: { type: string, enum: [price_above, price_below, volume_spike, news] }
+        threshold: { type: number, description: 'Thousand VND for prices, multiplier for volume_spike, 0 for news' }
+        email: { type: boolean }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        lastTriggeredAt: { type: string, format: date-time, nullable: true }
+    Notification:
+      type: object
+      required: [id, kind, symbol, threshold, value, title, url, createdAt, read]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [price_above, price_below, volume_spike, news] }
+        symbol: { type: string }
+        threshold: { type: number }
+        value: { type: number, description: 'Price (thousand VND) or volume ratio that fired it; 0 for news' }
+        title: { type: string, description: Article title for news }
+        url: { type: string, description: Article link for news }
+        createdAt: { type: string, format: date-time }
+        read: { type: boolean }
     User:
       type: object
       required: [id, email, fullName, role]

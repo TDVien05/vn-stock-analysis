@@ -54,6 +54,10 @@ type Config struct {
 	Journal
 	// Virtual trading with play money.
 	Paper
+	// Price, volume and news alerts.
+	Alert
+	// Outgoing email (alerts now, account mail later).
+	Mail
 }
 
 // Load reads the configuration from the environment and validates it.
@@ -75,6 +79,12 @@ func Load() (Config, error) {
 		return c, err
 	}
 	if err := c.Paper.validate(); err != nil {
+		return c, err
+	}
+	if err := c.Alert.validate(); err != nil {
+		return c, err
+	}
+	if err := c.Mail.validate(); err != nil {
 		return c, err
 	}
 	if err := c.News.validate(); err != nil {

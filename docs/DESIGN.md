@@ -83,7 +83,8 @@ Thang `gray-50 … gray-950`: tạo đủ 11 bậc từ `text-muted` (ví dụ d
 | Đăng nhập / đăng ký `(auth)` | Theo theme | Form gọn, không animate form |
 | Bảng điện (trang chủ `(main)/page.tsx`) | Theo theme | Mật độ cao, header bảng dính (`sticky`), không smooth scroll |
 | Chi tiết mã `stocks/[symbol]/*` | Theo theme | Biểu đồ nến + tab Tổng quan / AI / Tin tức (hiện Tin tức là panel xếp dọc, chưa có hệ tab) |
-| Watchlist, Screener, Alerts | Theo theme | Dùng chung component bảng với bảng điện |
+| Watchlist, Screener | Theo theme | Dùng chung component bảng với bảng điện |
+| Cảnh báo `alerts` | Theo theme | Trái: form đặt cảnh báo; phải: danh sách đang đặt và hộp thông báo, mục mới có chấm `primary`. Số chưa đọc trên chuông ở sidebar và thanh trên điện thoại |
 | Nhật ký giao dịch `journal` | Theo theme | Bảng giao dịch, thống kê, biểu đồ lãi/lỗ |
 | Chơi ảo `paper` | Theo theme | Tài khoản tiền ảo, đặt lệnh, danh mục; luôn ghi rõ là tiền ảo |
 

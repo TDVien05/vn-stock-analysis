@@ -1,6 +1,7 @@
 import { CandlestickChart } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Suspense, type ReactNode } from 'react';
+import { NotificationBell } from '@/features/alerts';
 import { AccountMenu } from '@/features/auth';
 import { MobileNav, Sidebar } from '@/features/dashboard';
 import { Link } from '@/i18n/navigation';
@@ -36,6 +37,7 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
               <AccountMenu />
             </Suspense>
           </div>
+          <NotificationBell />
           <ThemeToggle />
         </section>
       </aside>
@@ -47,6 +49,7 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
             {brand}
           </div>
           <div className="flex items-center gap-2">
+            <NotificationBell />
             <ThemeToggle />
             <Suspense>
               <AccountMenu compact />

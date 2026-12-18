@@ -26,7 +26,7 @@ const PLATFORM: Item[] = [
   { key: 'analysis', href: '/analysis', icon: LineChart, ready: true },
   { key: 'news', href: '/news', icon: Newspaper, ready: true },
   { key: 'watchlist', href: '/watchlist', icon: Eye, ready: true },
-  { key: 'alerts', href: '/alerts', icon: BellRing, ready: false },
+  { key: 'alerts', href: '/alerts', icon: BellRing, ready: true },
   { key: 'screener', href: '/screener', icon: Filter, ready: false },
   { key: 'journal', href: '/journal', icon: BookOpen, ready: true },
   { key: 'paper', href: '/paper', icon: Gamepad2, ready: true },

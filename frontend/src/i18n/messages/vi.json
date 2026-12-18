@@ -946,5 +946,77 @@
       "body": "Lấy khối lượng các phiên tăng trừ các phiên giảm trong 20 phiên, chia cho tổng khối lượng. Số dương là khối lượng dồn vào phiên tăng nhiều hơn.",
       "formula": "(KL phiên tăng − KL phiên giảm) ÷ Tổng KL × 100"
     }
+  },
+  "alerts": {
+    "title": "Cảnh báo",
+    "subtitle": "Báo cho bạn khi giá chạm ngưỡng, khối lượng tăng đột biến hoặc có tin quan trọng",
+    "bell": "{count, plural, =0 {Thông báo} other {Thông báo, # chưa đọc}}",
+    "setFor": "Đặt cảnh báo",
+    "kind": {
+      "price_above": "Giá lên tới",
+      "price_below": "Giá xuống tới",
+      "volume_spike": "Khối lượng tăng đột biến",
+      "news": "Có tin quan trọng"
+    },
+    "hint": {
+      "price_above": "Đơn vị nghìn đồng như trên bảng giá, ví dụ 47,6. Báo một lần rồi tắt.",
+      "price_below": "Đơn vị nghìn đồng như trên bảng giá, ví dụ 47,6. Báo một lần rồi tắt.",
+      "volume_spike": "So khối lượng trong ngày với trung bình 20 phiên trước. Nhập từ 1,5 đến 20, ví dụ 2 là gấp đôi. Mỗi ngày báo nhiều nhất một lần.",
+      "news": "Báo khi có bài mới về kết quả kinh doanh, cổ tức, vốn, cổ đông, lãnh đạo, hợp đồng hoặc pháp lý của doanh nghiệp."
+    },
+    "form": {
+      "title": "Thêm cảnh báo",
+      "symbol": "Mã cổ phiếu",
+      "kind": "Điều kiện",
+      "price": "Giá",
+      "multiple": "Số lần trung bình",
+      "email": "Gửi thêm qua email",
+      "emailOff": "Máy chủ chưa cấu hình gửi email.",
+      "submit": "Thêm cảnh báo",
+      "invalid": {
+        "symbol": "Nhập mã cổ phiếu.",
+        "threshold": "Ngưỡng không hợp lệ. Nhập một số như 47,6."
+      }
+    },
+    "rule": {
+      "price_above": "giá từ {value} trở lên",
+      "price_below": "giá từ {value} trở xuống",
+      "volume_spike": "khối lượng gấp {value} lần trung bình 20 phiên",
+      "news": "có tin quan trọng"
+    },
+    "fired": {
+      "price_above": "lên {value}, chạm ngưỡng {threshold}",
+      "price_below": "xuống {value}, chạm ngưỡng {threshold}",
+      "volume_spike": "có khối lượng gấp {value} lần trung bình 20 phiên (ngưỡng {threshold})"
+    },
+    "list": {
+      "title": "Đang đặt ({count}/{max})",
+      "empty": "Chưa có cảnh báo nào.",
+      "on": "Đang bật",
+      "off": "Đã tắt",
+      "last": "báo lần cuối {when}",
+      "email": "có email",
+      "pause": "Tắt",
+      "resume": "Bật lại",
+      "remove": "Xóa",
+      "pauseOf": "Tắt cảnh báo {symbol}",
+      "resumeOf": "Bật lại cảnh báo {symbol}",
+      "removeOf": "Xóa cảnh báo {symbol}"
+    },
+    "inbox": {
+      "title": "Thông báo",
+      "empty": "Chưa có thông báo nào.",
+      "new": "Mới"
+    },
+    "rules": "Hệ thống kiểm tra giá và khối lượng vài lần mỗi phút trong giờ giao dịch, tin tức vài giờ một lần. Dữ liệu có thể trễ, đừng dùng cảnh báo thay cho lệnh cắt lỗ.",
+    "errors": {
+      "generic": "Có lỗi xảy ra. Vui lòng thử lại.",
+      "validation_error": "Thông tin chưa hợp lệ. Kiểm tra lại mã và ngưỡng.",
+      "unknown_symbol": "Không tìm thấy mã này trên sàn.",
+      "too_many_alerts": "Đã đạt số cảnh báo tối đa. Xóa bớt rồi thêm lại.",
+      "duplicate_alert": "Bạn đã có cảnh báo giống hệt.",
+      "already_met": "Giá hiện tại đã đạt ngưỡng này. Chọn ngưỡng khác.",
+      "catalog_unavailable": "Chưa có danh sách mã. Vui lòng thử lại sau."
+    }
   }
 }

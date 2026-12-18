@@ -58,6 +58,15 @@ func ImpactOf(text string) Impact {
 	return ImpactLow
 }
 
+// Mentions reports whether text names the symbol as a whole word, or contains the company name.
+func Mentions(text, symbol, company string) bool {
+	company = strings.ToLower(strings.TrimSpace(company))
+	if company != "" && strings.Contains(strings.ToLower(text), company) {
+		return true
+	}
+	return regexp.MustCompile(`(^|[^\p{L}\p{N}])` + regexp.QuoteMeta(symbol) + `([^\p{L}\p{N}]|$)`).MatchString(text)
+}
+
 // Rank puts the news most likely to move the symbol first and keeps max (all when max <= 0).
 //
 // Score: the symbol or company name in the title counts most, in the snippet less, absent counts
@@ -65,11 +74,7 @@ func ImpactOf(text string) Impact {
 // as from the snippet (snippets mention revenue or contracts in passing). A market recap whose title
 // does not name the symbol loses a point. Ties keep the order of Tidy: dated first, newest first.
 func Rank(list []Article, symbol, company string, max int) []Article {
-	symRe := regexp.MustCompile(`(^|[^\p{L}\p{N}])` + regexp.QuoteMeta(symbol) + `([^\p{L}\p{N}]|$)`)
-	company = strings.ToLower(strings.TrimSpace(company))
-	mentions := func(s string) bool {
-		return symRe.MatchString(s) || (company != "" && strings.Contains(strings.ToLower(s), company))
-	}
+	mentions := func(s string) bool { return Mentions(s, symbol, company) }
 	score := make(map[string]int, len(list))
 	for _, a := range list {
 		s := 2*int(ImpactOf(a.Title)) + int(ImpactOf(a.Snippet))
