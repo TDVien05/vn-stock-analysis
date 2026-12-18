@@ -61,7 +61,8 @@ backend/
 ├── cmd/
 │   ├── api/main.go               # HTTP + SSE server
 │   ├── worker/main.go            # Worker duy nhất gọi DNSE: REST + WebSocket, ghi Redis
-│   └── dnse-probe/main.go        # Kiểm tra nhanh thông tin đăng nhập DNSE
+│   ├── dnse-probe/main.go        # Kiểm tra nhanh thông tin đăng nhập DNSE
+│   └── ai-eval/main.go           # Bộ đo chất lượng AI (AI_QUALITY Q4); chỉ gọi model khi có -live
 │
 ├── internal/
 │   ├── auth/                     # Feature: đăng nhập, phiên, người dùng

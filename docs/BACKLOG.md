@@ -62,8 +62,9 @@
 | I6 | AI_QUALITY P5: sụt giảm từ đỉnh, so với VN-Index, giá trị giao dịch, hỗ trợ/kháng cự | P1 | xong | `BE/insight/domain/technical.go`, `trendline.go` |
 | I7 | AI_QUALITY P6: ngưỡng chấm tiêu chí | P2 | chờ tôi | Xem câu hỏi C4 |
 | I8 | AI_QUALITY P7: chỉ tính trên phiên đã đóng | P2 | chờ tôi | Xem câu hỏi C5 |
-| I9 | AI_QUALITY P8: viết lại Q1-Q11 cho đúng phạm vi, bộ eval Q4 (phần không gọi model) | P2 | chưa làm | `docs/AI_QUALITY.md` còn nhắc BCTC |
+| I9 | AI_QUALITY P8: viết lại Q1-Q11 cho đúng phạm vi, bộ eval Q4 (phần không gọi model) | P2 | xong | `BE/cmd/ai-eval`, `BE/insight/application/eval.go`, `docs/AI_QUALITY.md` |
 | I10 | AI_QUALITY P8: lưu nhận định | P2 | chờ tôi | `BE/insight/application/saved.go` có code, chưa có route. Xem câu hỏi C6 |
+| I11 | Đo baseline cho `insight-v9` bằng model thật (Q4) | P2 | chờ tôi | `BE/cmd/ai-eval` đã chạy được, mới thử với AI giả. Xem câu hỏi C8 |
 
 ## §5 Danh sách theo dõi
 
@@ -116,6 +117,7 @@
 | C5 | Nhận định và bảng chỉ báo chỉ tính trên phiên đã đóng (P7)? Đổi lại bảng số không chạy theo giá trong phiên. | Đồng ý: hai nơi luôn cùng một bộ số, ghi rõ "tính đến phiên ngày X". |
 | C6 | Lưu nhận định: làm nốt hay xoá code? | Làm nốt, tối đa 50 bản mỗi người, gộp với Q5 (bảng `ai_insights`). |
 | C7 | Có cần đọc/ghi thẳng `.xlsx` không? Cần thêm một thư viện Go. | Không cần: CSV UTF-8 có BOM mở đúng bằng Excel và Excel lưu lại được CSV. |
+| C8 | Cho chạy bộ đo AI với model thật không? Tốn tiền gọi model, 11 ca × 1-2 lượt. | Đồng ý một lần: trong `backend/`, nạp `.env` rồi `go run ./cmd/ai-eval -live -out eval.json`, ghi kết quả vào Nhật ký của AI_QUALITY.md. |
 
 ### Bảng ngưỡng đề xuất cho C4
 
@@ -142,3 +144,4 @@
 | 4 | 19/12/2026 | Tài khoản (§1), nhập/xuất CSV (§8), B4 | Liên kết đặt lại mật khẩu cũ vẫn dùng được sau khi đã đổi mật khẩu (đã sửa, có test) |
 | 5 | 19/12/2026 | Nến tháng/năm và sự kiện quyền (§3) | Phân trang dừng sớm khi thiếu `totalRecords`; lỗi ghi Redis làm worker tải lại lịch sử liên tục. Đã sửa cả hai |
 | 6 | 19/12/2026 | Kiểm số cả bài (P4), thêm chỉ báo (P5), hỏi đáp AI (§4) | Nhận định viết lúc thiếu VN-Index bị giữ 6 giờ; "mạnh hơn" bị đọc thành dấu dương làm loại số đúng. Đã sửa, có test cho lỗi thứ hai |
+| 7 | 19/12/2026 | Bộ đo AI (Q4), viết lại Q1-Q11 (P8) | Bộ đo tính số so với VN-Index là sai dù đúng (đã sửa, có test) |
