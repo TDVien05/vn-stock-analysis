@@ -3,8 +3,8 @@
 > Tài liệu này liệt kê những gì người dùng có thể làm trên hệ thống. Viết ngắn gọn, dễ hiểu, sẽ chỉnh sửa dần.
 
 ## 1. Tài khoản
-- Đăng ký, đăng nhập (email/mật khẩu hoặc Google).
-- Quên mật khẩu, đổi mật khẩu.
+- Đăng ký, đăng nhập (email/mật khẩu hoặc Google). *(Google chưa làm.)*
+- Quên mật khẩu (gửi liên kết dùng một lần qua email, hiệu lực 30 phút), đổi mật khẩu. Đổi hay đặt lại mật khẩu thì mọi thiết bị khác bị đăng xuất.
 - Cập nhật thông tin cá nhân.
 - Khách chưa đăng nhập vẫn xem được bảng điện và thông tin cơ bản.
 
@@ -55,7 +55,7 @@ Nơi người dùng tự ghi lại quá trình trading của mình. Dữ liệu 
 - Thống kê: tỷ lệ thắng, lãi/lỗ trung bình mỗi lệnh, lệnh lãi/lỗ lớn nhất, hiệu quả theo từng chiến lược.
 - Viết nhận xét, bài học sau mỗi giao dịch.
 - Nhờ AI xem lại nhật ký và chỉ ra thói quen tốt/xấu (VD: hay cắt lỗ muộn).
-- Nhập giao dịch từ file Excel/CSV và xuất ra file. *(Chưa làm.)*
+- Nhập giao dịch từ file CSV và xuất ra CSV mở được bằng Excel (file `.xlsx` chưa làm). Nhập có bước kiểm tra trước; có một dòng sai thì không nhập dòng nào; dòng giống hệt giao dịch đã có thì bỏ qua.
 
 Cách tính đã chốt: tiền bằng đồng; giá vốn bình quân gia quyền (gồm phí mua); phí mặc định 0,15% và thuế bán 0,1% được điền sẵn, người dùng sửa được. Chưa tính cổ tức, chia tách.
 

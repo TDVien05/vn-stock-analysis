@@ -11,19 +11,19 @@
 | B1 | Nhãn cột lỗ đè tên tháng ở biểu đồ nhật ký | P0 | xong | `FE/shared/components/charts/bar-chart.tsx:12`, test `bar-chart.test.tsx` |
 | B2 | `/stocks/{mã}` sau giờ đóng cửa: ô Tham chiếu là của phiên sau, còn mức thay đổi tính theo phiên vừa đóng | P0 | xong | `FE/features/stocks/components/stock-view.tsx:117`, test `stock-view.test.tsx` |
 | B3 | Màn hình nhỏ không có menu điều hướng (sidebar ẩn, không có nút mở) | P0 | xong | `FE/features/dashboard/components/mobile-nav.tsx:9`, test `mobile-nav.test.tsx` |
-| B4 | Tải lại trang (hoặc mở hai tab) đúng lúc đang làm mới phiên thì bị đăng xuất: refresh token đã dùng nhưng trình duyệt chưa nhận cookie mới | P1 | chưa làm | `BE/auth/adapter/out/redis/session_store.go` (Consume xóa ngay) |
+| B4 | Tải lại trang (hoặc mở hai tab) đúng lúc đang làm mới phiên thì bị đăng xuất: refresh token đã dùng nhưng trình duyệt chưa nhận cookie mới | P1 | xong | `BE/auth/adapter/out/redis/session_store.go` (ConsumeGrace 30 giây), test `session_store_test.go` |
 
 ## §1 Tài khoản
 
 | ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
 | A1 | Đăng nhập email/mật khẩu, đăng xuất, làm mới phiên | P1 | xong | `BE/auth/application/service.go:46` |
-| A2 | Đăng ký email/mật khẩu | P1 | chưa làm | không có |
+| A2 | Đăng ký email/mật khẩu | P1 | xong | `BE/auth/application/service.go` (Register), `FE/features/auth/components/register-form.tsx` |
 | A3 | Đăng nhập Google | P2 | chờ tôi | không có. Xem câu hỏi C1 |
-| A4 | Đổi mật khẩu | P1 | chưa làm | không có |
-| A5 | Quên mật khẩu: token, màn hình đặt lại, gửi thư qua SMTP cấu hình bằng env | P1 | chưa làm | không có |
+| A4 | Đổi mật khẩu | P1 | xong | `service.go` (ChangePassword), `FE/features/auth/components/account-view.tsx` |
+| A5 | Quên mật khẩu: token, màn hình đặt lại, gửi thư qua SMTP cấu hình bằng env | P1 | xong | `service.go` (RequestReset, ResetPassword), `FE/features/auth/components/password-reset.tsx`; gửi thật cần C2 |
 | A6 | Tài khoản SMTP thật để thư đi được | P2 | chờ tôi | Xem câu hỏi C2 |
-| A7 | Cập nhật thông tin cá nhân | P1 | chưa làm | không có |
+| A7 | Cập nhật thông tin cá nhân | P1 | xong | `service.go` (UpdateProfile), `account-view.tsx` |
 | A8 | Khách xem được bảng điện và thông tin cơ bản | P1 | xong | `BE/market/adapter/in/http/routes.go:26` (không cần đăng nhập) |
 
 ## §2 Bảng điện
@@ -94,8 +94,8 @@
 | ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
 | J1 | Ghi, sửa, xóa, lọc, ảnh, danh mục, lãi/lỗ, thống kê, nhận xét, AI xem lại | P1 | xong | `BE/journal/application/service.go:80`, `review.go:13` |
-| J2 | Xuất nhật ký ra CSV (mở được bằng Excel) | P1 | chưa làm | không có |
-| J3 | Nhập giao dịch từ CSV | P1 | chưa làm | không có |
+| J2 | Xuất nhật ký ra CSV (mở được bằng Excel) | P1 | xong | `BE/journal/domain/csv.go` (WriteCSV) |
+| J3 | Nhập giao dịch từ CSV | P1 | xong | `BE/journal/application/import.go`, `FE/features/trading-journal/components/csv-import.tsx` |
 | J4 | Đọc/ghi trực tiếp file `.xlsx` | P3 | chờ tôi | Xem câu hỏi C7 |
 
 ## §8b Chơi ảo, §9 Quản trị
@@ -130,7 +130,7 @@
 
 ## Đề xuất (ngoài BUSINESS.md, không làm khi chưa duyệt)
 
-Chưa có.
+- **Xác minh email khi đăng ký**: hiện ai cũng đăng ký được bằng email của người khác và thư cảnh báo sẽ tới địa chỉ đó. Cần SMTP (C2). Đề xuất: chỉ gửi email cảnh báo cho địa chỉ đã xác minh.
 
 ## Nhật ký vòng
 
@@ -139,3 +139,4 @@ Chưa có.
 | 1 | 19/12/2026 | Sửa B1, B2, B3 | Không có lỗi mới ngoài B3 (tìm thấy khi lập backlog) |
 | 2 | 19/12/2026 | Cảnh báo (§6): giá, khối lượng, tin, thông báo web, email | Gửi lại email khi QUIT lỗi; email chậm chặn vòng kiểm tra giá. Đã sửa cả hai |
 | 3 | 19/12/2026 | Bảng giá (§2) và bộ lọc (§7), ô tìm nhanh, 3 chỉ số; chạy thử stack riêng với dữ liệu giả | Số trang quá lớn làm tràn số (đã sửa); B4 (tìm thấy khi chạy thử) |
+| 4 | 19/12/2026 | Tài khoản (§1), nhập/xuất CSV (§8), B4 | Liên kết đặt lại mật khẩu cũ vẫn dùng được sau khi đã đổi mật khẩu (đã sửa, có test) |

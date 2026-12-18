@@ -64,7 +64,7 @@ src/
 │   ├── screener/                # Đã dựng: /screener (tiêu chí, bộ lọc đã lưu); bảng kết quả là BoardResults của stocks
 │   ├── news/                    # Đã dựng: trang /news (mục Tin tức trên menu, nhập mã để xem tin) và NewsPanel ở trang mã; tóm tắt AI khi bấm, cần đăng nhập
 │   ├── paper-trading/            # Đã dựng: /paper, chơi ảo bằng tiền ảo (tài khoản, đặt lệnh, danh mục, lịch sử)
-│   └── trading-journal/          # Đã dựng: /journal, lệnh, nắm giữ, thống kê, ảnh biểu đồ (tải qua apiBlob), AI xem lại
+│   └── trading-journal/          # Đã dựng: /journal, lệnh, nắm giữ, thống kê, ảnh biểu đồ (tải qua apiBlob), nhập/xuất CSV, AI xem lại
 │
 ├── shared/
 │   ├── components/               # Component dùng chung (chi tiết trong DESIGN.md)
@@ -121,11 +121,12 @@ Quy ước:
 
 ## 6. Auth bằng JWT
 
-> Đã dựng (12/2026): BE `POST /api/v1/auth/login|refresh|logout`, `GET /api/v1/auth/me`; refresh token xoay vòng (dùng một lần), lưu hash trong Redis `sess:{hash}`; cookie `refresh_token` httpOnly, `SameSite=Lax`, `Path=/`. FE gọi BE cùng origin qua rewrite `/api/*` của Next.js. Chi tiết API ở `backend/api/openapi.yaml`.
+> Đã dựng (12/2026): BE `POST /api/v1/auth/login|refresh|logout`, `GET /api/v1/auth/me`; refresh token xoay vòng, lưu hash trong Redis `sess:{hash}` (token cũ còn dùng được 30 giây để tải lại trang hay mở hai tab không bị đăng xuất; đánh đổi: token bị lộ cũng dùng lại được trong 30 giây đó); cookie `refresh_token` httpOnly, `SameSite=Lax`, `Path=/`. FE gọi BE cùng origin qua rewrite `/api/*` của Next.js. Chi tiết API ở `backend/api/openapi.yaml`.
 
 - Đăng nhập → BE trả **access token** (ngắn hạn, VD 15 phút) và **refresh token** (dài hạn).
 - Gợi ý lưu trữ: refresh token trong cookie `httpOnly`, `Secure`, `SameSite`; access token giữ trong bộ nhớ (không lưu `localStorage`).
 - `http-client` tự gắn `Authorization: Bearer <token>`; khi gặp `401` thì gọi refresh một lần rồi thử lại request.
+- Trang `(auth)`: `/login`, `/register`, `/forgot-password`, `/reset-password` (token nằm sau dấu `#` nên không vào log máy chủ); `/account` sửa họ tên và đổi mật khẩu. `GET /auth/options` cho biết có mở đăng ký (`REGISTRATION_ENABLED`) và có gửi được email không. Cột `users.password_changed_at` (migration `000010`) làm mọi phiên mở trước lúc đổi mật khẩu hết hiệu lực khi làm mới (access token cũ còn sống tới hết hạn ngắn của nó).
 - `src/proxy.ts` (Next.js 16 đổi tên `middleware.ts` thành `proxy.ts`) chặn các route cần đăng nhập (watchlist, alerts, journal...) và chuyển về trang login; route `admin/` chỉ cho role admin.
 
 ## 7. Đa ngôn ngữ (vi / en)

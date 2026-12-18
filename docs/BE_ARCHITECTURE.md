@@ -69,7 +69,7 @@ backend/
 │   │   ├── port/
 │   │   │   ├── in/               # Use case mà adapter được gọi (AuthUseCase)
 │   │   │   └── out/              # UserRepository, SessionStore, PasswordHasher, TokenIssuer
-│   │   ├── application/          # Service (login, refresh, logout), seed admin
+│   │   ├── application/          # Service (đăng ký, login, refresh, logout, hồ sơ, đổi/đặt lại mật khẩu), seed admin
 │   │   └── adapter/
 │   │       ├── in/http/          # Handler /auth, RequireAuth, DTO, Routes()
 │   │       └── out/
@@ -227,7 +227,8 @@ Bảng chính (gợi ý):
 | Cache kết quả AI | `ai:{symbol}:{hash}` | 6-24h, giảm chi phí gọi LLM |
 | Tin tức theo mã | `news:articles:{mã}`, `news:summary:{mã}:{locale}:{hash}` | `NEWS_CACHE_TTL` (mặc định 60 phút) |
 | Rate limit | `rl:{user}:{route}`; ngân sách gọi TinyFish chung `rl:tinyfish:{search,fetch}` | Theo cửa sổ |
-| Session / refresh token | `sess:{id}` | Theo hạn token |
+| Session / refresh token | `sess:{sha256}` | Theo hạn token; sau lần dùng đầu còn 30 giây |
+| Token đặt lại mật khẩu | `pwreset:{sha256}` | 30 phút, dùng một lần |
 
 - Chiến lược: **cache-aside** (đọc Redis, miss thì đọc Postgres rồi ghi lại Redis).
 
@@ -288,6 +289,7 @@ Câu hỏi ──> embedding ──> pgvector tìm đoạn liên quan ──> gh
 - **Lãi/lỗ** (`domain.Replay`): bình quân gia quyền, phí mua cộng vào giá vốn; lệnh cùng ngày tính mua trước; bán quá số đang có tại ngày đó thì từ chối (`oversell`), kể cả khi sửa hoặc xóa lệnh mua cũ. Tính lại từ toàn bộ lệnh mỗi lần đọc; ghi được khóa theo user (advisory lock). Tỷ lệ thắng = số lệnh bán có lãi/lỗ > 0 trên tổng số lệnh bán. Không tính cổ tức, chia tách.
 - **Giá hiện tại**: đọc cache Redis của `market` (nghìn đồng × 1000), không gọi DNSE và không thêm mã vào danh sách theo dõi; không có giá thì phần tạm tính để trống.
 - **Ảnh**: PNG/JPEG/WebP nhận diện bằng magic bytes, tối đa `JOURNAL_MAX_IMAGE_MB`, lưu MinIO bucket `JOURNAL_BUCKET`, chỉ trả qua route có đăng nhập.
+- **Nhập/xuất CSV** (`domain/csv.go`, `application/import.go`): `GET /journal/export` ghi UTF-8 có BOM, dấu `;` cho tiếng Việt và `,` cho tiếng Anh (theo cách Excel tách cột), ô chữ bắt đầu bằng `= + - @` được thêm dấu `'` để không chạy như công thức. `POST /journal/import` nhận tối đa 1 MB, mọi dòng qua cùng luật với tạo lệnh (kể cả bán quá số đang có) trong một transaction có khóa theo user: sai một dòng thì không ghi gì, trả 422 kèm số dòng và mã lỗi. Dòng trùng hệt lệnh đã có bị bỏ qua, nên nhập lại file vừa xuất không thêm gì. `dryRun=true` chỉ kiểm tra.
 - **AI xem lại** (`POST /api/v1/journal/review`, prompt `journal-v1`): chỉ khi bấm, giới hạn theo user. Model nhận tối đa 40 lệnh bán gần nhất dưới dạng %, ngày, số ngày giữ, tag, cảm xúc và ghi chú của người dùng (cắt 300 ký tự, đặt trong khối `<note>` là dữ liệu không tin cậy); không nhận số tiền, khối lượng, giá, ảnh. Câu trả lời đi qua lớp chặn khuyến nghị của `insight` sau khi bỏ số % và ngày (lời nhận xét quá khứ luôn chứa chúng); vi phạm thì hỏi lại một lần rồi `llm_failed`. Không lưu câu trả lời; chỉ log token và chi phí.
 
 ### Chơi ảo (feature `paper`)
