@@ -35,12 +35,27 @@ type Analysis struct {
 	Data domain.DataStatus
 	// Verdict is set only for admin readings (domain.Request.Verdict).
 	Verdict domain.Verdict
+	// Dropped counts the lines and sentences removed because their numbers did not match the facts.
+	Dropped int
+}
+
+// Answer is the reply to one question about a symbol. It is not stored.
+type Answer struct {
+	Symbol      string
+	Question    string
+	Text        string
+	Model       string
+	GeneratedAt time.Time
+	Data        domain.DataStatus
+	Dropped     int
 }
 
 // Analyst is the insight use case.
 type Analyst interface {
 	Snapshot(ctx context.Context, symbol string) (Snapshot, error)
 	Analyze(ctx context.Context, req domain.Request) (Analysis, error)
+	// Ask answers one question about a symbol from its facts. Question and answer are never stored or logged.
+	Ask(ctx context.Context, q domain.Question) (Answer, error)
 	Library
 }
 

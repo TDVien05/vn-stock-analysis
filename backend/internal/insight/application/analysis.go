@@ -63,6 +63,11 @@ func (s *Service) load(ctx context.Context, symbol string) (string, *domain.Tech
 	if tech == nil {
 		return "", nil, unknown, domain.ErrNoData
 	}
+	if idx, err := s.Candles.Index(ctx); err != nil {
+		s.Log.Warn("index history unavailable, reading goes on without the comparison", "symbol", sym, "err", err)
+	} else {
+		tech.CompareIndex(h.Candles, idx.Candles)
+	}
 	return sym, tech, s.dataStatus(ctx, sym, tech, h.FetchedAt), nil
 }
 
@@ -96,6 +101,7 @@ type cached struct {
 	GeneratedAt time.Time         `json:"generatedAt"`
 	Technical   *domain.Technical `json:"technical"`
 	Verdict     domain.Verdict    `json:"verdict,omitempty"`
+	Dropped     int               `json:"dropped"`
 }
 
 // Analyze asks the chat model for a reading. An answer that still gives advice after one retry is refused (ErrAdvice).
@@ -124,6 +130,7 @@ func (s *Service) Analyze(ctx context.Context, req domain.Request) (in.Analysis,
 		if json.Unmarshal(b, &c) == nil {
 			result.Text, result.Model, result.GeneratedAt, result.Technical = c.Text, c.Model, c.GeneratedAt, c.Technical
 			result.Verdict = c.Verdict
+			result.Dropped = c.Dropped
 			result.ReadingID = s.hold(ctx, req.UserID, result)
 			return result, nil
 		}
@@ -137,18 +144,19 @@ func (s *Service) Analyze(ctx context.Context, req domain.Request) (in.Analysis,
 		return in.Analysis{}, err
 	}
 	system := buildSystem(locale, req.Margin, req.Verdict)
+	chk := check{headings: sections(locale, req.Margin, false), note: removedNote(locale), tech: tech, reminder: reminder}
 	var reply out.Reply
 	if req.Verdict {
-		reply, result.Verdict, err = s.completeVerdict(ctx, sym, locale, system, user, tech)
+		reply, result.Verdict, result.Dropped, err = s.completeVerdict(ctx, sym, locale, system, user, chk)
 	} else {
-		reply, err = s.complete(ctx, sym, system, user)
+		reply, result.Dropped, err = s.complete(ctx, sym, system, user, chk)
 	}
 	if err != nil {
 		return in.Analysis{}, err
 	}
 
 	result.Text, result.Model, result.GeneratedAt, result.Technical = reply.Text, reply.Model, s.Now().UTC(), tech
-	if b, err := json.Marshal(cached{Text: result.Text, Model: result.Model, GeneratedAt: result.GeneratedAt, Technical: tech, Verdict: result.Verdict}); err == nil {
+	if b, err := json.Marshal(cached{Text: result.Text, Model: result.Model, GeneratedAt: result.GeneratedAt, Technical: tech, Verdict: result.Verdict, Dropped: result.Dropped}); err == nil {
 		if err := s.Cache.Set(ctx, key, b, cacheTTL); err != nil {
 			s.Log.Warn("cache reading failed", "symbol", sym, "err", err)
 		}
@@ -157,33 +165,84 @@ func (s *Service) Analyze(ctx context.Context, req domain.Request) (in.Analysis,
 	return result, nil
 }
 
-// complete calls the model, and once more with a reminder if the answer gave advice. Only token counts,
-// cost and the guard rule are logged, never the prompt or the answer.
-func (s *Service) complete(ctx context.Context, sym, system, user string) (out.Reply, error) {
-	for attempt := 1; attempt <= 2; attempt++ {
-		msg := user
-		if attempt == 2 {
-			msg += reminder
-		}
-		r, err := s.Chat.Complete(ctx, system, msg)
-		if err != nil {
-			if errors.Is(err, domain.ErrLLMNotConfigured) || errors.Is(err, domain.ErrLLMFailed) {
-				return out.Reply{}, err
-			}
-			return out.Reply{}, fmt.Errorf("%w: %v", domain.ErrLLMFailed, err)
-		}
-		s.Log.Info("insight generated", "symbol", sym, "model", r.Model, "attempt", attempt,
-			"prompt_tokens", r.PromptTokens, "completion_tokens", r.CompletionTokens, "cost_usd", r.CostUSD)
-		if r.Text == "" {
-			return out.Reply{}, fmt.Errorf("%w: empty answer", domain.ErrLLMFailed)
-		}
-		rule := domain.ContainsAdvice(r.Text)
-		if rule < 0 {
-			return r, nil
-		}
-		s.Log.Warn("insight answer refused by the advice guard", "symbol", sym, "rule", rule, "attempt", attempt)
+// check is what an answer must pass besides the advice guard: every number of its body is judged against
+// the facts (domain.CheckBody), and what does not match is removed.
+type check struct {
+	headings []string // section headings, kept as they are
+	note     string   // fills a section left empty by a removal
+	tech     *domain.Technical
+	reminder string // added to the retry when the advice guard tripped
+}
+
+// removedNote is the line that takes the place of a section whose content did not match the data.
+func removedNote(locale string) string {
+	if locale == "en" {
+		return "This part was removed because its figures did not match the data."
 	}
-	return out.Reply{}, domain.ErrAdvice
+	return "Phần này đã được bỏ vì số liệu không khớp với dữ liệu."
+}
+
+// ask calls the model once and classifies its errors. Only token counts and cost are logged, never the
+// prompt or the answer.
+func (s *Service) ask(ctx context.Context, sym, system, msg string, attempt int, verdict bool) (out.Reply, error) {
+	r, err := s.Chat.Complete(ctx, system, msg)
+	if err != nil {
+		if errors.Is(err, domain.ErrLLMNotConfigured) || errors.Is(err, domain.ErrLLMFailed) {
+			return out.Reply{}, err
+		}
+		return out.Reply{}, fmt.Errorf("%w: %v", domain.ErrLLMFailed, err)
+	}
+	s.Log.Info("insight generated", "symbol", sym, "model", r.Model, "attempt", attempt, "verdict_mode", verdict,
+		"prompt_tokens", r.PromptTokens, "completion_tokens", r.CompletionTokens, "cost_usd", r.CostUSD)
+	if r.Text == "" {
+		return out.Reply{}, fmt.Errorf("%w: empty answer", domain.ErrLLMFailed)
+	}
+	return r, nil
+}
+
+// complete calls the model, and once more with a reminder if the answer gave advice or used numbers the
+// facts do not support. After the second answer the unsupported parts are removed (dropped counts them).
+// If the second call fails, or gives advice after a first answer that only had bad numbers, the first
+// answer with its bad parts removed is used.
+func (s *Service) complete(ctx context.Context, sym, system, user string, c check) (out.Reply, int, error) {
+	var first *out.Reply // the first answer, cleaned
+	firstDropped := 0
+	msg := user
+	for attempt := 1; attempt <= 2; attempt++ {
+		r, err := s.ask(ctx, sym, system, msg, attempt, false)
+		if err == nil {
+			if rule := domain.ContainsAdvice(r.Text); rule >= 0 {
+				s.Log.Warn("insight answer refused by the advice guard", "symbol", sym, "rule", rule, "attempt", attempt)
+				err, msg = domain.ErrAdvice, user+c.reminder
+			}
+		}
+		if err != nil {
+			if first != nil && attempt == 2 {
+				return *first, firstDropped, nil
+			}
+			if attempt == 2 || !errors.Is(err, domain.ErrAdvice) {
+				return out.Reply{}, 0, err
+			}
+			continue
+		}
+		clean, bad, dropped := domain.CheckBody(r.Text, c.headings, c.tech, c.note)
+		if len(bad) == 0 {
+			return r, 0, nil
+		}
+		s.Log.Warn("insight answer has unsupported numbers", "symbol", sym, "numbers", len(bad), "dropped", dropped, "attempt", attempt)
+		r.Text = clean
+		if attempt == 2 {
+			if strings.TrimSpace(clean) == "" && first != nil {
+				return *first, firstDropped, nil
+			}
+			return r, dropped, nil
+		}
+		if strings.TrimSpace(clean) != "" {
+			first, firstDropped = &r, dropped
+		}
+		msg = user + fmt.Sprintf(bodyReminder, strings.Join(bad, ", "))
+	}
+	return out.Reply{}, 0, domain.ErrAdvice
 }
 
 // cacheKey changes with the prompt, the inputs of the reader and the trading day of the latest bar and whether that bar is final.
@@ -192,6 +251,7 @@ func cacheKey(sym string, st domain.Style, margin, verdict bool, locale string, 
 	fmt.Fprint(h, PromptVersion, "|", sym, "|", st, "|", margin, "|", verdict, "|", locale)
 	fmt.Fprint(h, "|", tech.LastDate.UTC().Format("2006-01-02"), "|", tech.Bars)
 	fmt.Fprint(h, "|", data.State, "|", data.SessionDate)
+	fmt.Fprint(h, "|", tech.VsIndex20 != nil) // a reading written without the index is not kept once it is back
 	return "insight:" + sym + ":" + hex.EncodeToString(h.Sum(nil))[:24]
 }
 
@@ -227,6 +287,16 @@ func technicalFacts(t *domain.Technical) map[string]any {
 			m[f.Name] = domain.Round(*f.Value, f.Decimals)
 		}
 	}
+	// Which extreme is nearer, decided here so the model does not compare distances itself.
+	for name, b := range map[string][2]*float64{"closerTo20Bar": {t.High20, t.Low20}, "closerTo60Bar": {t.High60, t.Low60}} {
+		if b[0] != nil && b[1] != nil {
+			if up, down := *b[0]-t.LastClose, t.LastClose-*b[1]; up < down {
+				m[name] = "high"
+			} else if down < up {
+				m[name] = "low"
+			}
+		}
+	}
 	return m
 }
 
@@ -250,67 +320,106 @@ func reminderToSelf(verdict bool) string {
 	return "assess the criteria, give no recommendation and no prices to act on"
 }
 
+// vAttempt is one answer of an admin reading, judged.
+type vAttempt struct {
+	reply   out.Reply
+	verdict domain.Verdict
+	problem string // what is wrong with the conclusion; empty when it holds
+	price   bool   // the text has trade prices: it is never shown
+	body    string // the text before the conclusion, unsupported parts removed
+	tail    string // the conclusion as written
+	bad     []string
+	dropped int
+}
+
+func (a vAttempt) text() string { return a.body + a.tail }
+
 // completeVerdict is complete for the admin: a buy / not-yet conclusion is allowed, trade prices are
-// not, and the conclusion must cite at least MinEvidence values that are in the facts. One retry; if the
-// evidence still does not hold, the conclusion is replaced by "not enough data" rather than shown.
-func (s *Service) completeVerdict(ctx context.Context, sym, locale, system, user string, tech *domain.Technical) (out.Reply, domain.Verdict, error) {
+// not, and the conclusion must cite at least MinEvidence values that are in the facts. The body before the
+// conclusion is checked like any reading. One retry covers both; if the evidence still does not hold, the
+// conclusion is replaced by "not enough data" rather than shown, and a body with bad numbers is cleaned.
+// When the second conclusion is worse than a first one that only had bad body numbers, the first is used.
+func (s *Service) completeVerdict(ctx context.Context, sym, locale, system, user string, c check) (out.Reply, domain.Verdict, int, error) {
 	heading := ConclusionHeading(locale)
 	msg := user
-	var last out.Reply
+	var first vAttempt
 	for attempt := 1; attempt <= 2; attempt++ {
-		r, err := s.Chat.Complete(ctx, system, msg)
+		r, err := s.ask(ctx, sym, system, msg, attempt, true)
 		if err != nil {
-			if errors.Is(err, domain.ErrLLMNotConfigured) || errors.Is(err, domain.ErrLLMFailed) {
-				return out.Reply{}, "", err
+			if attempt == 2 && first.problem == "" {
+				s.Log.Warn("insight retry failed, using the first answer", "symbol", sym, "err", err)
+				return first.use()
 			}
-			return out.Reply{}, "", fmt.Errorf("%w: %v", domain.ErrLLMFailed, err)
+			return out.Reply{}, "", 0, err
 		}
-		s.Log.Info("insight generated", "symbol", sym, "model", r.Model, "attempt", attempt, "verdict_mode", true,
-			"prompt_tokens", r.PromptTokens, "completion_tokens", r.CompletionTokens, "cost_usd", r.CostUSD)
-		if r.Text == "" {
-			return out.Reply{}, "", fmt.Errorf("%w: empty answer", domain.ErrLLMFailed)
+		a := s.judgeVerdict(sym, locale, heading, attempt, r, c)
+		if a.problem == "" && len(a.bad) == 0 {
+			return r, a.verdict, 0, nil
 		}
-		problem := ""
-		v := domain.Verdict("")
-		if rule := domain.ContainsTradePrice(r.Text); rule >= 0 {
-			problem = "it gave a price target, trade prices or a margin ratio"
-			s.Log.Warn("insight answer refused by the price guard", "symbol", sym, "rule", rule, "attempt", attempt)
-		} else if _, body, ok := domain.SplitConclusion(r.Text, heading); !ok {
-			problem = fmt.Sprintf("the section %q is missing", heading)
-		} else if v, ok = domain.ParseVerdict(body, locale); !ok {
-			problem = "the first line of the conclusion is not one of the allowed verdicts"
-		} else if v != domain.VerdictInsufficient {
-			matched, unsupported := domain.CheckEvidence(body, tech)
-			switch {
-			case len(unsupported) > 0:
-				problem = "the conclusion cites numbers that are not in the facts, or gives them to the wrong indicator or direction: " + strings.Join(unsupported, ", ")
-			case matched < domain.MinEvidence:
-				problem = fmt.Sprintf("the conclusion cites fewer than %d values from the facts", domain.MinEvidence)
+		if attempt == 1 {
+			first, msg = a, user
+			if a.problem != "" {
+				msg += fmt.Sprintf(verdictReminder, a.problem)
 			}
-			if problem != "" {
-				s.Log.Warn("insight verdict lacks evidence", "symbol", sym, "unsupported", len(unsupported), "matched", matched, "attempt", attempt)
+			if len(a.bad) > 0 {
+				msg += fmt.Sprintf(bodyReminder, strings.Join(a.bad, ", "))
 			}
+			continue
 		}
-		if problem == "" {
-			return r, v, nil
+		switch {
+		case a.problem == "":
+			return a.use()
+		case first.problem == "":
+			return first.use()
+		case a.price:
+			return out.Reply{}, "", 0, domain.ErrAdvice
 		}
-		last = r
-		msg = user + fmt.Sprintf(verdictReminder, problem)
-		if domain.ContainsTradePrice(r.Text) >= 0 {
-			last.Text = "" // never shown
+		// No evidence, no conclusion: keep the analysis, replace the conclusion.
+		note := "Các dẫn chứng mô hình đưa ra không khớp với dữ liệu đầu vào, nên không đưa ra kết luận."
+		if locale == "en" {
+			note = "The evidence the model gave does not match the input data, so no conclusion is given."
+		}
+		a.reply.Text = strings.TrimRight(a.body, "\n") + "\n\n" + heading + "\n" + domain.VerdictLabels[locale][domain.VerdictInsufficient] + "\n- " + note
+		return a.reply, domain.VerdictInsufficient, a.dropped, nil
+	}
+	return out.Reply{}, "", 0, domain.ErrAdvice
+}
+
+func (a vAttempt) use() (out.Reply, domain.Verdict, int, error) {
+	a.reply.Text = a.text()
+	return a.reply, a.verdict, a.dropped, nil
+}
+
+// judgeVerdict applies the admin rules to one answer: no trade prices, a conclusion section with an
+// allowed verdict and evidence, and a body whose numbers match the facts.
+func (s *Service) judgeVerdict(sym, locale, heading string, attempt int, r out.Reply, c check) vAttempt {
+	a := vAttempt{reply: r}
+	before, body, ok := domain.SplitConclusion(r.Text, heading)
+	a.tail = r.Text[len(before):]
+	if rule := domain.ContainsTradePrice(r.Text); rule >= 0 {
+		a.problem, a.price = "it gave a price target, trade prices or a margin ratio", true
+		s.Log.Warn("insight answer refused by the price guard", "symbol", sym, "rule", rule, "attempt", attempt)
+	} else if !ok {
+		a.problem = fmt.Sprintf("the section %q is missing", heading)
+	} else if a.verdict, ok = domain.ParseVerdict(body, locale); !ok {
+		a.problem = "the first line of the conclusion is not one of the allowed verdicts"
+	} else if a.verdict != domain.VerdictInsufficient {
+		matched, unsupported := domain.CheckEvidence(body, c.tech)
+		switch {
+		case len(unsupported) > 0:
+			a.problem = "the conclusion cites numbers that are not in the facts, or gives them to the wrong indicator or direction: " + strings.Join(unsupported, ", ")
+		case matched < domain.MinEvidence:
+			a.problem = fmt.Sprintf("the conclusion cites fewer than %d values from the facts", domain.MinEvidence)
+		}
+		if a.problem != "" {
+			s.Log.Warn("insight verdict lacks evidence", "symbol", sym, "unsupported", len(unsupported), "matched", matched, "attempt", attempt)
 		}
 	}
-	if last.Text == "" {
-		return out.Reply{}, "", domain.ErrAdvice
+	a.body, a.bad, a.dropped = domain.CheckBody(before, c.headings, c.tech, c.note)
+	if len(a.bad) > 0 {
+		s.Log.Warn("insight answer has unsupported numbers", "symbol", sym, "numbers", len(a.bad), "dropped", a.dropped, "attempt", attempt)
 	}
-	// No evidence, no conclusion: keep the analysis, replace the conclusion.
-	before, _, _ := domain.SplitConclusion(last.Text, heading)
-	note := "Các dẫn chứng mô hình đưa ra không khớp với dữ liệu đầu vào, nên không đưa ra kết luận."
-	if locale == "en" {
-		note = "The evidence the model gave does not match the input data, so no conclusion is given."
-	}
-	last.Text = strings.TrimRight(before, "\n") + "\n\n" + heading + "\n" + domain.VerdictLabels[locale][domain.VerdictInsufficient] + "\n- " + note
-	return last, domain.VerdictInsufficient, nil
+	return a
 }
 
 // dataMeaning explains each state to the model in one plain sentence.

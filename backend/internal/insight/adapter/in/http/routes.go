@@ -21,6 +21,7 @@ const (
 	CodeLLMNotConfigured = "llm_not_configured"
 	CodeLLMFailed        = "llm_failed"
 	CodeAdviceBlocked    = "advice_blocked"
+	CodeUnverified       = "answer_unverified"
 )
 
 // readingWindow covers the model's answer time, plus one retry when the advice guard trips.
@@ -46,6 +47,7 @@ func Routes(v1 *gin.RouterGroup, d Deps) {
 	g := v1.Group("/insight")
 	g.GET("/:symbol", h.snapshot)
 	g.POST("/:symbol/analysis", d.Auth, httpx.RateLimit(d.RateLimiter, "insight", d.RateMax, d.RateWin, d.Log), h.analyze)
+	g.POST("/:symbol/ask", d.Auth, httpx.RateLimit(d.RateLimiter, "insight-ask", d.RateMax, d.RateWin, d.Log), h.ask)
 }
 
 type handler struct{ d Deps }
@@ -86,19 +88,45 @@ func (h *handler) analyze(c *gin.Context) {
 	c.JSON(http.StatusOK, analysisDTO{
 		Symbol: a.Symbol, Style: string(a.Style), Margin: a.Margin, Locale: a.Locale, Text: a.Text, Model: a.Model,
 		GeneratedAt: a.GeneratedAt, Technical: toTechnicalDTO(a.Technical), Data: toDataDTO(a.Data), Sections: a.Sections,
-		Verdict: string(a.Verdict),
+		Verdict: string(a.Verdict), DroppedParts: a.Dropped,
+	})
+}
+
+func (h *handler) ask(c *gin.Context) {
+	_ = http.NewResponseController(c.Writer).SetWriteDeadline(time.Now().Add(readingWindow))
+	var body struct {
+		Question string `json:"question"`
+		Locale   string `json:"locale"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		httpx.AbortError(c, http.StatusBadRequest, httpx.CodeValidation, "invalid request body")
+		return
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), readingWindow-10*time.Second)
+	defer cancel()
+	a, err := h.d.Analyst.Ask(ctx, domain.Question{Symbol: c.Param("symbol"), Text: body.Question, Locale: body.Locale})
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, answerDTO{
+		Symbol: a.Symbol, Question: a.Question, Answer: a.Text, Model: a.Model, GeneratedAt: a.GeneratedAt,
+		Data: toDataDTO(a.Data), DroppedParts: a.Dropped,
 	})
 }
 
 func (h *handler) fail(c *gin.Context, err error) {
 	status, code, msg := http.StatusInternalServerError, httpx.CodeInternal, "internal error"
 	switch {
-	case errors.Is(err, domain.ErrInvalidSymbol), errors.Is(err, domain.ErrInvalidStyle):
+	case errors.Is(err, domain.ErrInvalidSymbol), errors.Is(err, domain.ErrInvalidStyle), errors.Is(err, domain.ErrInvalidQuestion):
 		status, code, msg = http.StatusUnprocessableEntity, httpx.CodeValidation, err.Error()
 	case errors.Is(err, domain.ErrNoData):
 		status, code, msg = http.StatusNotFound, CodeNoData, "no price history for this symbol"
 	case errors.Is(err, domain.ErrLLMNotConfigured):
 		status, code, msg = http.StatusServiceUnavailable, CodeLLMNotConfigured, "the AI model is not configured"
+	case errors.Is(err, domain.ErrUnverified):
+		status, code, msg = http.StatusBadGateway, CodeUnverified, "the AI answer could not be checked against the data"
+		h.d.Log.WarnContext(c.Request.Context(), "insight request failed", "err", err, "request_id", httpx.RequestIDOf(c))
 	case errors.Is(err, domain.ErrAdvice):
 		status, code, msg = http.StatusBadGateway, CodeAdviceBlocked, "the AI answer was blocked by the content rules"
 		h.d.Log.WarnContext(c.Request.Context(), "insight request failed", "err", err, "request_id", httpx.RequestIDOf(c))

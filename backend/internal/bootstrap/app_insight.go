@@ -30,7 +30,16 @@ type dailyCandles struct {
 
 func (d dailyCandles) Daily(ctx context.Context, symbol string) (insightdomain.History, error) {
 	_, _ = d.stocks.Stock(ctx, symbol) // best effort; only queues the symbol
-	s, err := d.q.Series(ctx, "STOCK", symbol, "1D")
+	return d.history(ctx, "STOCK", symbol)
+}
+
+// Index is the VN-Index daily history; no data is an empty history.
+func (d dailyCandles) Index(ctx context.Context) (insightdomain.History, error) {
+	return d.history(ctx, "INDEX", "VNINDEX")
+}
+
+func (d dailyCandles) history(ctx context.Context, typ, symbol string) (insightdomain.History, error) {
+	s, err := d.q.Series(ctx, typ, symbol, "1D")
 	if errors.Is(err, marketdomain.ErrNoData) {
 		return insightdomain.History{}, nil
 	}

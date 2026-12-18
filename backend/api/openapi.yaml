@@ -816,12 +816,57 @@ paths:
                     type: string
                     enum: [buy, not_yet, insufficient]
                     description: Admin callers only; absent for everyone else.
+                  droppedParts: { type: integer, description: Lines and sentences removed because their numbers did not match the indicators (after one retry) }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '404': { description: no_data, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { description: 'validation_error: bad symbol or style', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { $ref: '#/components/responses/Error' }
         '502': { description: 'llm_failed, advice_blocked', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '503': { description: llm_not_configured, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /insight/{symbol}/ask:
+    post:
+      tags: [insight]
+      summary: Ask one question about a symbol
+      description: |
+        Needs a signed-in user and is rate limited like the reading (own budget). The answer uses only the indicators
+        of `GET /insight/{symbol}`: no news, other symbols or forecasts. Each question stands alone; neither the
+        question nor the answer is stored. No buy or sell advice or trade prices for any caller, admin included.
+        Plain text. Clients must show the AI disclaimer next to it.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: symbol, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 500 }
+                locale: { type: string, enum: [vi, en], default: vi }
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol: { type: string }
+                  question: { type: string }
+                  answer: { type: string, description: Plain text; never HTML or Markdown }
+                  model: { type: string }
+                  generatedAt: { type: string, format: date-time }
+                  data: { $ref: '#/components/schemas/InsightDataStatus' }
+                  droppedParts: { type: integer, description: Lines and sentences removed because their numbers did not match the indicators }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { description: no_data, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: 'validation_error: bad symbol, empty or too long question', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/Error' }
+        '502': { description: 'llm_failed, advice_blocked, answer_unverified (no part matched the data)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '503': { description: llm_not_configured, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
 
   /news/{symbol}:
@@ -1274,6 +1319,17 @@ components:
         bbWidthRank120: { type: number, nullable: true }
         obv20Pct: { type: number, nullable: true }
         rangePos60: { type: number, nullable: true }
+        drawdownMaxPct: { type: number, nullable: true, description: 'Deepest fall from a running peak of the closes, over all bars' }
+        drawdownNowPct: { type: number, nullable: true, description: 'Last close against the highest close, over all bars' }
+        avgValue20: { type: number, nullable: true, description: 'Billion VND, volume x close, 20 bars before the last' }
+        support: { type: number, nullable: true, description: 'Support trend line at the last bar (thousand VND); null when no valid line exists' }
+        resistance: { type: number, nullable: true, description: 'Resistance trend line at the last bar (thousand VND); null when no valid line exists' }
+        vsSupport: { type: number, nullable: true }
+        vsResistance: { type: number, nullable: true }
+        vsIndex20: { type: number, nullable: true, description: 'Percentage points against VN-Index over the same dates' }
+        vsIndex60: { type: number, nullable: true }
+        vsIndex120: { type: number, nullable: true }
+        vsIndex250: { type: number, nullable: true }
         signals:
           type: array
           description: Reference reading of each group by fixed rules on the numbers above; not a buy or sell signal.

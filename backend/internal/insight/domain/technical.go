@@ -66,6 +66,21 @@ type Technical struct {
 	Change60  *float64
 	Change120 *float64
 	Change250 *float64
+
+	// Largest fall of the close from its running peak, and the current fall from the highest close, over
+	// all bars given, in percent (zero or negative).
+	DrawdownMaxPct, DrawdownNowPct *float64
+	// AvgValue20 is the mean trading value (volume x close) of the 20 bars before the last one, in
+	// billion VND: an approximation, as the real matched value is not in the candles.
+	AvgValue20 *float64
+
+	// Trend lines through past lows and highs, valued at the last bar (thousand VND), and the close
+	// relative to them in percent. nil means no valid line was found, not missing data.
+	Support, Resistance, VsSupport, VsResistance *float64
+
+	// Price change over n of the symbol's own bars minus VN-Index's change between the same two
+	// dates, in percentage points (positive means it did better). Set by CompareIndex.
+	VsIndex20, VsIndex60, VsIndex120, VsIndex250 *float64
 }
 
 func ptr(v float64) *float64 { return &v }
@@ -77,15 +92,21 @@ func pct(a, b float64) *float64 {
 	return ptr((a/b - 1) * 100)
 }
 
-// ComputeTechnical computes the indicators from candles in time order (oldest first). It returns nil
-// for an empty series. Bars with a non-positive close are dropped: they are gaps, not prices.
-func ComputeTechnical(candles []Candle) *Technical {
+// positive drops bars with a non-positive close: they are gaps, not prices.
+func positive(candles []Candle) []Candle {
 	bars := make([]Candle, 0, len(candles))
 	for _, c := range candles {
 		if c.Close > 0 {
 			bars = append(bars, c)
 		}
 	}
+	return bars
+}
+
+// ComputeTechnical computes the indicators from candles in time order (oldest first). It returns nil
+// for an empty series.
+func ComputeTechnical(candles []Candle) *Technical {
+	bars := positive(candles)
 	if len(bars) == 0 {
 		return nil
 	}
@@ -121,7 +142,92 @@ func ComputeTechnical(candles []Candle) *Technical {
 		t.RangePos60 = ptr((last.Close - *t.Low60) / (*t.High60 - *t.Low60) * 100)
 	}
 	t.Change20, t.Change60, t.Change120, t.Change250 = change(closes, 20), change(closes, 60), change(closes, 120), change(closes, 250)
+	t.DrawdownMaxPct, t.DrawdownNowPct = drawdown(closes, 20)
+	t.AvgValue20 = tradingValue(bars, 20)
+	t.Support, t.Resistance = lineValues(bars)
+	if t.Support != nil {
+		t.VsSupport = pct(last.Close, *t.Support)
+	}
+	if t.Resistance != nil {
+		t.VsResistance = pct(last.Close, *t.Resistance)
+	}
 	return t
+}
+
+// CompareIndex sets the VsIndex fields from the index's daily bars. Both ends are matched by calendar
+// date; when the index has no bar on either date the field stays nil.
+func (t *Technical) CompareIndex(candles, index []Candle) {
+	bars := positive(candles)
+	closeOn := map[string]float64{}
+	for _, c := range positive(index) {
+		closeOn[c.Time.Format(dayLayout)] = c.Close
+	}
+	for _, w := range []struct {
+		n   int
+		dst **float64
+	}{{20, &t.VsIndex20}, {60, &t.VsIndex60}, {120, &t.VsIndex120}, {250, &t.VsIndex250}} {
+		if len(bars) <= w.n {
+			continue
+		}
+		a, b := bars[len(bars)-1-w.n], bars[len(bars)-1]
+		ia, okA := closeOn[a.Time.Format(dayLayout)]
+		ib, okB := closeOn[b.Time.Format(dayLayout)]
+		if okA && okB {
+			*w.dst = ptr((b.Close/a.Close-1)*100 - (ib/ia-1)*100)
+		}
+	}
+}
+
+// drawdown is the deepest close-to-peak fall and the last close against the highest close.
+func drawdown(closes []float64, minBars int) (maxFall, now *float64) {
+	if len(closes) < minBars {
+		return nil, nil
+	}
+	peak, worst := closes[0], 0.0
+	for _, c := range closes {
+		peak = math.Max(peak, c)
+		worst = math.Min(worst, (c/peak-1)*100)
+	}
+	return ptr(worst), pct(closes[len(closes)-1], peak)
+}
+
+// tradingValue is the mean of volume x close over the n bars before the last one, in billion VND
+// (prices are in thousand VND).
+func tradingValue(b []Candle, n int) *float64 {
+	if len(b) < n+1 {
+		return nil
+	}
+	s := 0.0
+	for _, c := range b[len(b)-1-n : len(b)-1] {
+		s += float64(c.Volume) * c.Close * 1000
+	}
+	return ptr(s / float64(n) / 1e9)
+}
+
+// lineValues is the support and resistance line at the last bar; nil for no valid line or a value that
+// is not positive. Highs and lows fall back to the close as band does.
+func lineValues(b []Candle) (support, resistance *float64) {
+	high, low := make([]float64, len(b)), make([]float64, len(b))
+	for i, c := range b {
+		high[i], low[i] = c.High, c.Low
+		if high[i] <= 0 {
+			high[i] = c.Close
+		}
+		if low[i] <= 0 {
+			low[i] = c.Close
+		}
+	}
+	at := func(l *trendLine) *float64 {
+		if l == nil {
+			return nil
+		}
+		if v := l.at(len(b) - 1); v > 0 {
+			return ptr(v)
+		}
+		return nil
+	}
+	s, r := trendlines(high, low)
+	return at(s), at(r)
 }
 
 // sma is the mean of the last n values.

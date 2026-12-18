@@ -242,3 +242,77 @@ func TestFactsListIndicatorsThatNeedMoreBars(t *testing.T) {
 		}
 	}
 }
+
+const badRisk = "Tổng quan\nGiá đóng cửa 59.\nRủi ro\n- Doanh thu tăng 25%."
+
+func TestUnsupportedNumbersAreRetriedThenDroppedAndCounted(t *testing.T) {
+	r := newRig(fakeCandles{list: candles(80)}, badRisk)
+	a, err := r.svc.Analyze(context.Background(), req(domain.StyleSwing, false))
+	if err != nil || r.chat.calls != 2 {
+		t.Fatalf("%v calls=%d", err, r.chat.calls)
+	}
+	if !strings.Contains(r.chat.users[1], "not in the facts") || !strings.Contains(r.chat.users[1], ": 25.") {
+		t.Fatalf("the retry names the number: %q", r.chat.users[1])
+	}
+	if a.Dropped != 1 || strings.Contains(a.Text, "25%") || !strings.Contains(a.Text, "Rủi ro\nPhần này đã được bỏ vì số liệu không khớp với dữ liệu.") || !strings.Contains(a.Text, "Giá đóng cửa 59.") {
+		t.Fatalf("%d %q", a.Dropped, a.Text)
+	}
+	again, err := r.svc.Analyze(context.Background(), req(domain.StyleSwing, false))
+	if err != nil || r.chat.calls != 2 || again.Dropped != 1 || again.Text != a.Text {
+		t.Fatalf("the cache keeps the count: %+v %v", again, err)
+	}
+	if b, _ := json.Marshal(cached{Dropped: 1}); !strings.Contains(string(b), `"dropped":1`) {
+		t.Fatal(string(b))
+	}
+}
+
+func TestFirstAnswerCleanedIsTheFallback(t *testing.T) {
+	// The second answer is advice: the first one, cleaned, is shown.
+	r := newRig(fakeCandles{list: candles(80)}, badRisk, "Nhà đầu tư nên mua FPT.")
+	a, err := r.svc.Analyze(context.Background(), req(domain.StyleSwing, false))
+	if err != nil || r.chat.calls != 2 || a.Dropped != 1 || strings.Contains(a.Text, "25%") || !strings.Contains(a.Text, "Giá đóng cửa 59.") {
+		t.Fatalf("%+v %v", a, err)
+	}
+	// The second call fails.
+	r = newRig(fakeCandles{list: candles(80)}, badRisk)
+	r.chat.failFrom = 2
+	a, err = r.svc.Analyze(context.Background(), req(domain.StyleSwing, false))
+	if err != nil || a.Dropped != 1 || strings.Contains(a.Text, "25%") {
+		t.Fatalf("%+v %v", a, err)
+	}
+	// Advice in the first answer is not rescued by a failing second call.
+	r = newRig(fakeCandles{list: candles(80)}, "Nhà đầu tư nên mua FPT.")
+	r.chat.failFrom = 2
+	if _, err := r.svc.Analyze(context.Background(), req(domain.StyleSwing, false)); !errors.Is(err, domain.ErrLLMFailed) {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestIndexComparisonIsOptional(t *testing.T) {
+	idx := candles(80)
+	for i := range idx {
+		idx[i].Close = 1000
+	}
+	r := newRig(fakeCandles{list: candles(80), index: idx})
+	if _, err := r.svc.Analyze(context.Background(), req(domain.StyleSwing, false)); err != nil || !strings.Contains(r.chat.users[0], `"vsIndex20BarsPts": 0`) {
+		t.Fatalf("%v\n%s", err, r.chat.users[0])
+	}
+	r = newRig(fakeCandles{list: candles(80), indexErr: errors.New("redis down")})
+	if _, err := r.svc.Analyze(context.Background(), req(domain.StyleSwing, false)); err != nil {
+		t.Fatalf("an index error only drops the comparison: %v", err)
+	}
+	if strings.Contains(r.chat.users[0], `"vsIndex20BarsPts": `) {
+		t.Fatal("no index, no comparison")
+	}
+}
+
+func TestFactsSayWhichExtremeIsNearer(t *testing.T) {
+	r := newRig(fakeCandles{list: candles(80)})
+	if _, err := r.svc.Analyze(context.Background(), req(domain.StyleSwing, false)); err != nil {
+		t.Fatal(err)
+	}
+	// Close 59 against a 20-bar range of 48 to 60: the high is nearer.
+	if !strings.Contains(r.chat.users[0], `"closerTo20Bar": "high"`) || !strings.Contains(r.chat.users[0], `"closerTo60Bar": "high"`) {
+		t.Fatalf("%s", r.chat.users[0])
+	}
+}
