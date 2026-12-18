@@ -112,3 +112,12 @@ func TestCheckBodyKeepsARealisticReadingUnchanged(t *testing.T) {
 		t.Fatalf("the sample is only %d lines", n)
 	}
 }
+
+func TestNumberStatsCountsEveryNumberAndAgreesWithCheckBody(t *testing.T) {
+	text := "Tổng quan\n- RSI14 là 44.8.\n- Tăng trưởng 25% so với cùng kỳ.\nRủi ro\nATR14 là 2.3%. Doanh thu tăng 25%."
+	checked, unsupported := NumberStats(text, bodyHeadings, realTechnical())
+	_, bad, _ := CheckBody(text, bodyHeadings, realTechnical(), removed)
+	if checked != 4 || unsupported != 2 || len(bad) != 1 { // "25" twice counts twice, once as distinct
+		t.Fatalf("checked %d, unsupported %d, bad %v", checked, unsupported, bad)
+	}
+}

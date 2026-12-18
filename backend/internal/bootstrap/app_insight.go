@@ -15,6 +15,7 @@ import (
 	insightout "stock-analysis/backend/internal/insight/port/out"
 	marketapp "stock-analysis/backend/internal/market/application"
 	marketdomain "stock-analysis/backend/internal/market/domain"
+	"stock-analysis/backend/internal/platform/config"
 	"stock-analysis/backend/internal/platform/openrouter"
 )
 
@@ -114,4 +115,13 @@ func newInsight(rdb *goredis.Client, chat *openrouter.Client, market *marketapp.
 		Cache:   insightredis.NewCache(rdb),
 		Log:     log,
 	})
+}
+
+// NewInsightChat is the insight chat model built from the same config as the API, for cmd/ai-eval.
+func NewInsightChat(llm config.LLM) (insightout.Chat, error) {
+	c, err := newChatClient(llm)
+	if err != nil {
+		return nil, err
+	}
+	return insightChat{c}, nil
 }

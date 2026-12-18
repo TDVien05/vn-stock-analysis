@@ -20,9 +20,7 @@ var (
 // nothing is bad; bad lists the unsupported numbers and dropped counts the lines and sentences removed.
 func CheckBody(text string, headings []string, t *Technical, note string) (clean string, bad []string, dropped int) {
 	facts := evidenceFacts(t)
-	isHeading := func(l string) bool {
-		return strings.TrimSpace(l) != "" && slices.ContainsFunc(headings, func(h string) bool { return normLine(h) == normLine(l) })
-	}
+	isHeading := headingMatcher(headings)
 	lines := strings.Split(text, "\n")
 	out := make([]string, 0, len(lines))
 	heading, kept, cut := -1, false, false // the open section: its heading in out, any line kept, any line dropped
@@ -64,20 +62,55 @@ func CheckBody(text string, headings []string, t *Technical, note string) (clean
 	return clean, bad, dropped
 }
 
+func headingMatcher(headings []string) func(string) bool {
+	return func(l string) bool {
+		return strings.TrimSpace(l) != "" && slices.ContainsFunc(headings, func(h string) bool { return normLine(h) == normLine(l) })
+	}
+}
+
+// NumberStats counts the numbers CheckBody judges in text (every occurrence, not distinct ones) and how
+// many of them it finds unsupported. It changes nothing.
+func NumberStats(text string, headings []string, t *Technical) (checked, unsupported int) {
+	facts, isHeading := evidenceFacts(t), headingMatcher(headings)
+	for _, line := range strings.Split(text, "\n") {
+		if strings.TrimSpace(line) == "" || isHeading(line) {
+			continue
+		}
+		j := judgeBodyLine(line, t.Bars, facts)
+		checked += len(j.r.nums)
+		unsupported += len(j.nums)
+	}
+	return checked, unsupported
+}
+
+// bodyLine is one line read and judged: at holds the positions (in the whole line) of the unsupported
+// numbers and nums their text.
+type bodyLine struct {
+	r                 *reader
+	text, low, prefix string
+	at                []int
+	nums              []string
+}
+
+func judgeBodyLine(line string, bars int, facts []evFact) bodyLine {
+	text := strings.TrimSpace(line)
+	low := strings.ToLower(text)
+	prefix := bulletRe.FindString(low)
+	j := bodyLine{r: newReader(low[len(prefix):], bars, facts, true), text: text, low: low, prefix: prefix}
+	for _, n := range j.r.nums {
+		if j.r.judge(n) == bad {
+			j.at, j.nums = append(j.at, len(prefix)+n.start), append(j.nums, n.text)
+		}
+	}
+	return j
+}
+
 // checkBodyLine returns the line without its unsupported parts ("" when nothing is left), the unsupported
 // numbers and how many parts were removed. The whole line is read for context; a number is mapped back to
 // its sentence by position.
 func checkBodyLine(line string, bars int, facts []evFact) (kept string, nums []string, parts int) {
-	text := strings.TrimSpace(line)
-	low := strings.ToLower(text)
-	prefix := bulletRe.FindString(low)
-	r := newReader(low[len(prefix):], bars, facts, true)
-	var at []int
-	for _, n := range r.nums {
-		if r.judge(n) == bad {
-			at, nums = append(at, len(prefix)+n.start), append(nums, n.text)
-		}
-	}
+	j := judgeBodyLine(line, bars, facts)
+	text, low, prefix, at, nums := j.text, j.low, j.prefix, j.at, j.nums
 	if len(at) == 0 {
 		return line, nil, 0
 	}

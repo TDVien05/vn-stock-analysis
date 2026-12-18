@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"github.com/kelseyhightower/envconfig"
 	"time"
 )
 
@@ -34,4 +35,13 @@ func (i Insight) validate() error {
 		return fmt.Errorf("INSIGHT_RATE_LIMIT must be at least 1")
 	}
 	return nil
+}
+
+// LoadLLM reads only the LLM variables, for tools that do not need the rest of the API config.
+func LoadLLM() (LLM, error) {
+	var l LLM
+	if err := envconfig.Process("", &l); err != nil {
+		return l, fmt.Errorf("load llm config: %w", err)
+	}
+	return l, nil
 }
