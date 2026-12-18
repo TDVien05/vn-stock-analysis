@@ -2,14 +2,16 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
-import { Link } from '@/i18n/navigation';
-import { DeltaBadge } from '@/shared/components/data';
+import { StreamStatusText } from '@/shared/components/data';
 import { Panel, Segmented, Skeleton } from '@/shared/components/ui';
 import { formatNumber } from '@/shared/utils/format';
+import { useStockListStream } from '../hooks/use-stock-list-stream';
 import { useStockList } from '../hooks/use-stocks';
+import { sortRows, toRow } from '../lib/board';
+import { BoardTable } from './board-table';
 import { CatalogSearch } from './catalog-search';
-import { MARKET_NAMES, STATE_CLASS, STATE_GLYPH, basisOf, changeOf, priceState } from '../lib/price-state';
-import type { Stock } from '../types';
+import { MARKET_NAMES, basisOf, priceState } from '../lib/price-state';
+import type { Sort, Stock } from '../types';
 
 type Tab = 'tracked' | 'catalog';
 
@@ -29,11 +31,13 @@ function categoryLabel(key: string): string {
 
 const CATEGORY_ORDER = ['mkt:STO', 'mkt:STX', 'mkt:UPX', 'grp:EF', 'idx:VN30', 'idx:VN100', 'idx:HNX30'];
 
-/** The tracked symbols, one row each, linking to the detail page. */
+/** The price board: tracked symbols in realtime, or the whole listing. */
 export function StockList() {
   const t = useTranslations('stocks');
   const locale = useLocale();
   const { data: all, isLoading, error } = useStockList();
+  const live = useStockListStream();
+  const [sort, setSort] = useState<Sort>({ key: 'symbol', desc: false });
   const [tab, setTab] = useState<Tab>('tracked');
   const [category, setCategory] = useState('all');
 
@@ -50,6 +54,8 @@ export function StockList() {
     () => (active === 'all' ? all : all?.filter((s) => categoriesOf(s).includes(active))),
     [all, active],
   );
+
+  const rows = useMemo(() => sortRows((data ?? []).map(toRow), sort), [data, sort]);
 
   const breadth = useMemo(() => {
     const b = { up: 0, flat: 0, down: 0 };
@@ -70,9 +76,12 @@ export function StockList() {
 
   return (
     <div className="space-y-4">
-      <header className="border-b border-hairline pb-4">
-        <h1 className="text-xl font-semibold tracking-tight">{t('title')}</h1>
-        <p className="mt-1 text-sm text-text-muted">{t('subtitle')}</p>
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-hairline pb-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">{t('title')}</h1>
+          <p className="mt-1 text-sm text-text-muted">{t('subtitle')}</p>
+        </div>
+        <StreamStatusText status={live} />
       </header>
 
       {tab === 'tracked' && (
@@ -120,74 +129,8 @@ export function StockList() {
             </div>
           ) : error ? (
             <p className="mt-4 text-sm text-text-muted">{t('loadError')}</p>
-          ) : data && data.length > 0 ? (
-            <table className="mt-3 w-full text-sm">
-              <thead className="sticky top-0 z-10 bg-surface-2 text-xs text-text-muted">
-                <tr>
-                  <th scope="col" className="rounded-l-lg py-2 pl-3 text-left font-medium">
-                    {t('colSymbol')}
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    {t('colPrice')}
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    {t('colChange')}
-                  </th>
-                  <th
-                    scope="col"
-                    className="hidden rounded-r-lg py-2 pr-3 text-right font-medium sm:table-cell"
-                  >
-                    {t('colVolume')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.map((s) => {
-                  const state = s.price ? priceState(s.price.last, basisOf(s)) : null;
-                  const change = s.price ? changeOf(s.price.last, basisOf(s)) : null;
-                  return (
-                    <tr
-                      key={s.symbol}
-                      className="border-t border-hairline transition-colors hover:bg-fill/60"
-                    >
-                      <td className="py-2.5 pl-3">
-                        <Link
-                          href={`/stocks/${s.symbol}`}
-                          className={`block font-bold focus-visible:outline-2 focus-visible:outline-focus ${state ? STATE_CLASS[state] : ''}`}
-                        >
-                          {s.symbol}
-                          {s.instrument?.shortName && (
-                            <span className="ml-2 hidden font-normal text-text-muted md:inline">
-                              {s.instrument.shortName}
-                            </span>
-                          )}
-                        </Link>
-                      </td>
-                      <td className={`num py-2.5 text-right font-medium ${state ? STATE_CLASS[state] : ''}`}>
-                        {s.price ? (
-                          <>
-                            {state && <span className="mr-1 text-[0.7em]">{STATE_GLYPH[state]}</span>}
-                            {formatNumber(locale, s.price.last, 2)}
-                          </>
-                        ) : (
-                          <span className="text-text-muted">—</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 text-right">
-                        {change ? (
-                          <DeltaBadge percent={change.pct} />
-                        ) : (
-                          <span className="text-text-muted">—</span>
-                        )}
-                      </td>
-                      <td className="num hidden py-2.5 pr-3 text-right text-text-muted sm:table-cell">
-                        {s.price ? formatNumber(locale, s.price.volume) : '—'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          ) : rows.length > 0 ? (
+            <BoardTable rows={rows} sort={sort} onSort={setSort} label={t('trackedTitle')} />
           ) : (
             <p className="mt-4 text-sm text-text-muted">{t('listEmpty')}</p>
           )}

@@ -58,31 +58,33 @@
   },
   "nav": {
     "label": "Điều hướng chính",
-    "search": "Tìm kiếm",
+    "search": "Tìm mã hoặc tên công ty",
     "platform": "Nền tảng",
     "dashboard": "Tổng quan",
     "watchlist": "Danh sách theo dõi",
     "alerts": "Cảnh báo",
     "screener": "Bộ lọc cổ phiếu",
     "journal": "Nhật ký giao dịch",
-    "soon": "Sắp có",
     "account": "Tài khoản",
     "stocks": "Cổ phiếu",
     "analysis": "Phân tích",
     "news": "Tin tức",
     "paper": "Chơi ảo",
     "openMenu": "Mở menu",
-    "closeMenu": "Đóng menu"
+    "closeMenu": "Đóng menu",
+    "searchResults": "Kết quả tìm",
+    "searchEmpty": "Không có mã phù hợp.",
+    "searchError": "Chưa tìm được, thử lại sau.",
+    "searching": "Đang tìm…"
   },
   "dashboard": {
     "metaTitle": "Tổng quan",
     "title": "Tổng quan",
-    "indexLabel": "VN-Index",
     "breadthLabel": "Tăng / Đứng / Giảm (mã)",
     "liquidityLabel": "Khối lượng giao dịch (cp)",
     "noData": "Chưa có dữ liệu. Worker chưa lấy được dữ liệu từ DNSE.",
-    "chartTitle": "Biểu đồ VN-Index",
-    "chartAriaIntraday": "Biểu đồ vùng VN-Index theo nến 15 phút, {count} nến",
+    "chartTitle": "Biểu đồ {index}",
+    "chartAriaIntraday": "Biểu đồ vùng {index} theo nến 15 phút, {count} nến",
     "volumeMatched": "KL khớp",
     "watchlistTitle": "Danh sách theo dõi",
     "watchlistEmpty": "Đăng nhập và thêm mã để theo dõi tại đây.",
@@ -94,7 +96,7 @@
     "changeVsPrior": "{change} điểm so với tham chiếu",
     "ceilingFloor": "Trần {ceiling} · Sàn {floor}",
     "highLow": "Cao {high} · Thấp {low}",
-    "chartAria": "Biểu đồ vùng giá đóng cửa VN-Index, {count} phiên",
+    "chartAria": "Biểu đồ vùng giá đóng cửa {index}, {count} phiên",
     "comingSoon": "Sắp có",
     "subtitle": "Tổng quan thị trường chứng khoán Việt Nam",
     "vsReference": "so với tham chiếu",
@@ -117,7 +119,8 @@
       "halted": "Tạm dừng giao dịch",
       "closed": "Đã đóng cửa",
       "next": "Phiên kế tiếp {date}"
-    }
+    },
+    "indexPicker": "Chỉ số"
   },
   "landing": {
     "metaTitle": "Phân tích chứng khoán: bảng giá, biểu đồ và nhật ký giao dịch",
@@ -275,7 +278,7 @@
   "stocks": {
     "metaTitle": "Cổ phiếu",
     "title": "Cổ phiếu",
-    "subtitle": "Các mã đang được theo dõi theo thời gian thực",
+    "subtitle": "Bảng giá các mã đang theo dõi và toàn thị trường",
     "listEmpty": "Chưa có mã nào được theo dõi. Đặt MARKET_SYMBOLS trong .env của backend rồi khởi động lại worker.",
     "colSymbol": "Mã",
     "colPrice": "Giá",
@@ -349,7 +352,7 @@
     "trackedTitle": "Đang theo dõi",
     "pending": "Đang bắt đầu theo dõi mã này, dữ liệu sẽ có sau vài giây đến một phút.",
     "catalog": {
-      "title": "Tìm mã",
+      "title": "Toàn thị trường",
       "placeholder": "Mã hoặc tên công ty",
       "exchange": "Sàn",
       "kind": "Loại",
@@ -360,11 +363,11 @@
       "loadError": "Chưa tải được danh sách mã. Danh sách được đồng bộ từ DNSE khi hệ thống khởi động, hãy thử lại sau ít phút.",
       "prev": "Trước",
       "next": "Sau",
-      "hint": "Mở một mã chưa theo dõi sẽ yêu cầu hệ thống bắt đầu theo dõi mã đó. Số mã theo dõi theo yêu cầu có giới hạn và mã lâu không ai xem sẽ tự được gỡ.",
+      "hint": "Mã đang theo dõi có giá trong phiên. Mã khác là giá đóng cửa của ngày ghi ở cột Ngày, so với phiên liền trước. Mở một mã sẽ yêu cầu hệ thống bắt đầu theo dõi mã đó.",
       "basket": "Rổ chỉ số"
     },
     "tabsLabel": "Chế độ xem",
-    "catalogTab": "Tất cả mã",
+    "catalogTab": "Toàn thị trường",
     "categoryLabel": "Danh mục",
     "categoryAll": "Tất cả",
     "summary": {
@@ -373,7 +376,11 @@
       "unchanged": "Đứng giá",
       "decliners": "Giảm"
     },
-    "nextSession": "Giá áp dụng cho phiên kế tiếp"
+    "nextSession": "Giá áp dụng cho phiên kế tiếp",
+    "colReference": "TC",
+    "colValue": "GTGD TB 20 phiên",
+    "colDay": "Ngày",
+    "coverage": "có giá {count}/{total} mã, phần còn lại cập nhật dần sau giờ đóng cửa"
   },
   "watchlist": {
     "metaTitle": "Danh sách theo dõi",
@@ -945,6 +952,14 @@
       "title": "Khối lượng ròng (theo OBV)",
       "body": "Lấy khối lượng các phiên tăng trừ các phiên giảm trong 20 phiên, chia cho tổng khối lượng. Số dương là khối lượng dồn vào phiên tăng nhiều hơn.",
       "formula": "(KL phiên tăng − KL phiên giảm) ÷ Tổng KL × 100"
+    },
+    "hnxindex": {
+      "title": "HNX-Index",
+      "body": "Chỉ số phản ánh biến động chung của cổ phiếu niêm yết trên sàn Hà Nội (HNX)."
+    },
+    "upcomindex": {
+      "title": "UPCOM-Index",
+      "body": "Chỉ số của cổ phiếu đăng ký giao dịch trên UPCOM, thị trường cho công ty đại chúng chưa niêm yết."
     }
   },
   "alerts": {
@@ -1017,6 +1032,40 @@
       "duplicate_alert": "Bạn đã có cảnh báo giống hệt.",
       "already_met": "Giá hiện tại đã đạt ngưỡng này. Chọn ngưỡng khác.",
       "catalog_unavailable": "Chưa có danh sách mã. Vui lòng thử lại sau."
+    }
+  },
+  "screener": {
+    "title": "Bộ lọc cổ phiếu",
+    "subtitle": "Tìm mã theo sàn, rổ chỉ số, giá, thay đổi và thanh khoản",
+    "criteria": "Tiêu chí",
+    "results": "Kết quả",
+    "run": "Lọc",
+    "clear": "Xóa tiêu chí",
+    "invalid": "Có ô nhập chưa đúng. Nhập một số, ô \"từ\" không lớn hơn ô \"đến\".",
+    "field": {
+      "minPrice": "Giá từ (nghìn đồng)",
+      "maxPrice": "Giá đến (nghìn đồng)",
+      "minChange": "Thay đổi từ (%)",
+      "maxChange": "Thay đổi đến (%)",
+      "minVolume": "Khối lượng từ (cp)",
+      "minValue": "GTGD TB 20 phiên từ (tỷ đồng)"
+    },
+    "note": "Mã chưa có dữ liệu ở một tiêu chí thì không nằm trong kết quả. Chưa lọc được theo ngành và vốn hóa vì chưa có nguồn dữ liệu.",
+    "saved": {
+      "title": "Bộ lọc đã lưu",
+      "empty": "Chưa lưu bộ lọc nào.",
+      "name": "Lưu tiêu chí đang dùng với tên",
+      "save": "Lưu",
+      "remove": "Xóa bộ lọc {name}",
+      "needCriteria": "Chọn ít nhất một tiêu chí rồi bấm Lọc trước khi lưu.",
+      "signIn": "Đăng nhập",
+      "signInWhy": "để lưu bộ lọc và dùng lại."
+    },
+    "errors": {
+      "generic": "Có lỗi xảy ra. Vui lòng thử lại.",
+      "validation_error": "Tên hoặc tiêu chí chưa hợp lệ.",
+      "name_taken": "Đã có bộ lọc tên này.",
+      "too_many_filters": "Đã đạt số bộ lọc tối đa. Xóa bớt rồi lưu lại."
     }
   }
 }

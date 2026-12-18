@@ -37,7 +37,7 @@ export function MobileNav() {
               <X aria-hidden className="size-5" />
             </button>
           </div>
-          <Sidebar />
+          <Sidebar onNavigate={() => ref.current?.close()} />
         </div>
       </dialog>
     </>

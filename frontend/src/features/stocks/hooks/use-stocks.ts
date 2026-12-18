@@ -1,8 +1,8 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getStock, getStocks, getStockSeries, getStreamingSymbols, searchCatalog } from '../api/stocks-api';
-import type { CatalogParams } from '../types';
+import { getBoard, getStock, getStocks, getStockSeries, getStreamingSymbols, searchCatalog } from '../api/stocks-api';
+import type { BoardCriteria, CatalogParams, Sort } from '../types';
 
 export function useStock(symbol: string) {
   return useQuery({
@@ -29,12 +29,22 @@ export function useStockSeries(symbol: string, resolution = '1D') {
   });
 }
 
-export function useCatalog(params: CatalogParams) {
+export function useCatalog(params: CatalogParams, { enabled = true } = {}) {
   return useQuery({
+    enabled,
     queryKey: ['catalog', params],
     queryFn: ({ signal }) => searchCatalog(params, signal),
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000, // the listing changes about once a day
+  });
+}
+
+export function useBoard(params: { criteria: BoardCriteria; q: string; sort: Sort | null; page: number }) {
+  return useQuery({
+    queryKey: ['board', params],
+    queryFn: ({ signal }) => getBoard(params, signal),
+    placeholderData: keepPreviousData,
+    refetchInterval: 15_000,
   });
 }
 

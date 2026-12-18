@@ -58,31 +58,33 @@
   },
   "nav": {
     "label": "Main navigation",
-    "search": "Search",
+    "search": "Symbol or company name",
     "platform": "Platform",
     "dashboard": "Dashboard",
     "watchlist": "Watchlist",
     "alerts": "Alerts",
     "screener": "Screener",
     "journal": "Trading journal",
-    "soon": "Coming soon",
     "account": "Account",
     "stocks": "Stocks",
     "analysis": "Analysis",
     "news": "News",
     "paper": "Paper trading",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "searchResults": "Search results",
+    "searchEmpty": "No matching symbol.",
+    "searchError": "Search failed, try again later.",
+    "searching": "Searching…"
   },
   "dashboard": {
     "metaTitle": "Dashboard",
     "title": "Dashboard",
-    "indexLabel": "VN-Index",
     "breadthLabel": "Up / Unchanged / Down (symbols)",
     "liquidityLabel": "Volume traded (shares)",
     "noData": "No data yet. The worker has not fetched data from DNSE.",
-    "chartTitle": "VN-Index chart",
-    "chartAriaIntraday": "VN-Index area chart of 15-minute bars, {count} bars",
+    "chartTitle": "{index} chart",
+    "chartAriaIntraday": "{index} area chart of 15-minute bars, {count} bars",
     "volumeMatched": "Matched vol.",
     "watchlistTitle": "Watchlist",
     "watchlistEmpty": "Sign in and add symbols to follow them here.",
@@ -94,7 +96,7 @@
     "changeVsPrior": "{change} pts vs reference",
     "ceilingFloor": "Ceiling {ceiling} · Floor {floor}",
     "highLow": "High {high} · Low {low}",
-    "chartAria": "Area chart of VN-Index closing values, {count} sessions",
+    "chartAria": "{index} closing price area chart, {count} sessions",
     "comingSoon": "Coming soon",
     "subtitle": "Vietnam stock market at a glance",
     "vsReference": "vs reference",
@@ -117,7 +119,8 @@
       "halted": "Trading halted",
       "closed": "Closed",
       "next": "Next session {date}"
-    }
+    },
+    "indexPicker": "Index"
   },
   "landing": {
     "metaTitle": "Stock analysis: price board, charts and trading journal",
@@ -275,7 +278,7 @@
   "stocks": {
     "metaTitle": "Stocks",
     "title": "Stocks",
-    "subtitle": "Symbols tracked in real time",
+    "subtitle": "Prices of tracked symbols and of the whole market",
     "listEmpty": "No symbols are tracked yet. Set MARKET_SYMBOLS in the backend .env and restart the worker.",
     "colSymbol": "Symbol",
     "colPrice": "Price",
@@ -349,7 +352,7 @@
     "trackedTitle": "Tracked",
     "pending": "Starting to track this symbol. Data will appear within a few seconds to a minute.",
     "catalog": {
-      "title": "Find a symbol",
+      "title": "Whole market",
       "placeholder": "Symbol or company name",
       "exchange": "Exchange",
       "kind": "Type",
@@ -360,11 +363,11 @@
       "loadError": "The symbol list is not loaded yet. It is synced from DNSE when the system starts; try again in a few minutes.",
       "prev": "Previous",
       "next": "Next",
-      "hint": "Opening an untracked symbol asks the system to start tracking it. On-demand tracking is capped and symbols nobody views are dropped automatically.",
+      "hint": "Tracked symbols show prices from the session. Others show the close of the date in the Day column, against the session before. Opening a symbol asks the system to start tracking it.",
       "basket": "Index basket"
     },
     "tabsLabel": "View",
-    "catalogTab": "All symbols",
+    "catalogTab": "Whole market",
     "categoryLabel": "Category",
     "categoryAll": "All",
     "summary": {
@@ -373,7 +376,11 @@
       "unchanged": "Unchanged",
       "decliners": "Declining"
     },
-    "nextSession": "Limits for the next session"
+    "nextSession": "Limits for the next session",
+    "colReference": "Ref.",
+    "colValue": "Avg. value, 20 sessions",
+    "colDay": "Day",
+    "coverage": "prices for {count} of {total} symbols, the rest fill in after the close"
   },
   "watchlist": {
     "metaTitle": "Watchlist",
@@ -945,6 +952,14 @@
       "title": "Net volume (from OBV)",
       "body": "Volume on rising days minus volume on falling days over 20 sessions, divided by the total. Positive means more volume on rising days.",
       "formula": "(Up-day volume − Down-day volume) ÷ Total volume × 100"
+    },
+    "hnxindex": {
+      "title": "HNX-Index",
+      "body": "An index of the stocks listed on the Hanoi exchange (HNX)."
+    },
+    "upcomindex": {
+      "title": "UPCOM-Index",
+      "body": "An index of the stocks traded on UPCOM, the market for public companies that are not listed."
     }
   },
   "alerts": {
@@ -1017,6 +1032,40 @@
       "duplicate_alert": "You already have this exact alert.",
       "already_met": "The current price already meets this level. Choose another one.",
       "catalog_unavailable": "The symbol list is not available yet. Please try again later."
+    }
+  },
+  "screener": {
+    "title": "Stock screener",
+    "subtitle": "Find symbols by exchange, index basket, price, change and liquidity",
+    "criteria": "Criteria",
+    "results": "Results",
+    "run": "Filter",
+    "clear": "Clear criteria",
+    "invalid": "Some fields are not right. Enter a number, and keep \"from\" at or below \"to\".",
+    "field": {
+      "minPrice": "Price from (thousand VND)",
+      "maxPrice": "Price to (thousand VND)",
+      "minChange": "Change from (%)",
+      "maxChange": "Change to (%)",
+      "minVolume": "Volume from (shares)",
+      "minValue": "Avg. value, 20 sessions, from (billion VND)"
+    },
+    "note": "A symbol with no data for a criterion is left out. Sector and market cap are not available yet because there is no data source for them.",
+    "saved": {
+      "title": "Saved filters",
+      "empty": "No saved filters yet.",
+      "name": "Save the criteria in use as",
+      "save": "Save",
+      "remove": "Delete filter {name}",
+      "needCriteria": "Choose at least one criterion and press Filter before saving.",
+      "signIn": "Sign in",
+      "signInWhy": "to save filters and use them again."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "validation_error": "The name or the criteria are not valid.",
+      "name_taken": "You already have a filter with this name.",
+      "too_many_filters": "You have reached the maximum number of filters. Delete one first."
     }
   }
 }

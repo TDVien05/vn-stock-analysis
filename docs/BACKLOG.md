@@ -29,13 +29,13 @@
 
 | ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
-| D1 | Bảng giá realtime có trần, sàn, tham chiếu, giá khớp, khối lượng, % | P1 | chưa làm | `FE/features/stocks/components/stock-list.tsx:33` chỉ có giá, %, khối lượng của mã đang theo dõi; không có trần/sàn/TC |
-| D2 | Lọc theo sàn và theo nhóm VN30, HNX30 trên bảng giá | P1 | chưa làm | `stock-list.tsx:40` chỉ lọc trong các mã đang theo dõi |
+| D1 | Bảng giá realtime có trần, sàn, tham chiếu, giá khớp, khối lượng, % | P1 | xong | `FE/features/stocks/components/board-table.tsx`, realtime `hooks/use-stock-list-stream.ts` |
+| D2 | Lọc theo sàn và theo nhóm VN30, HNX30 trên bảng giá | P1 | xong | `FE/features/stocks/components/facet-picker.tsx`, `BE/market/application/board.go` |
 | D3 | Lọc theo ngành | P2 | chờ tôi | DNSE `/market/instruments` không có trường ngành. Xem câu hỏi C3 |
-| D4 | Sắp xếp theo giá, khối lượng, % thay đổi | P1 | chưa làm | không có |
-| D5 | Tìm nhanh mã theo tên hoặc mã | P1 | chưa làm | API có (`BE/market/application/catalog.go:142`), nhưng ô tìm ở sidebar bị tắt: `FE/features/dashboard/components/sidebar.tsx:88` |
-| D6 | Chỉ số VN-Index, HNX-Index, UPCOM-Index | P1 | chưa làm | `FE/features/dashboard/components/dashboard-view.tsx:21` chỉ có VNINDEX |
-| D7 | Màu giá và nháy khi đổi giá | P3 | chưa làm | màu có ở `FE/features/stocks/lib/price-state.ts`; class `flash-up` ở `globals.css` chưa nơi nào dùng |
+| D4 | Sắp xếp theo giá, khối lượng, % thay đổi | P1 | xong | `FE/features/stocks/lib/board.ts`, `BE/market/application/board.go` |
+| D5 | Tìm nhanh mã theo tên hoặc mã | P1 | xong | `FE/features/dashboard/components/quick-search.tsx` |
+| D6 | Chỉ số VN-Index, HNX-Index, UPCOM-Index | P1 | xong | `FE/features/dashboard/components/dashboard-view.tsx` (INDICES) |
+| D7 | Màu giá và nháy khi đổi giá | P3 | xong | `board-table.tsx` (PriceCell) |
 
 ## §3 Chi tiết một mã
 
@@ -83,9 +83,9 @@
 
 | ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
-| S1 | Dữ liệu cuối ngày cho toàn danh mục (giá, %, khối lượng, thanh khoản) | P1 | chưa làm | worker chỉ lấy mã đang theo dõi: `BE/bootstrap/worker_stocks.go:22` |
-| S2 | Lọc theo sàn, rổ, giá, % thay đổi, khối lượng, thanh khoản | P1 | chưa làm | không có |
-| S3 | Lưu bộ lọc để dùng lại | P1 | chưa làm | không có |
+| S1 | Dữ liệu cuối ngày cho toàn danh mục (giá, %, khối lượng, thanh khoản) | P1 | xong | `BE/market/application/eod_sync.go`, `BE/bootstrap/worker_eod.go` |
+| S2 | Lọc theo sàn, rổ, giá, % thay đổi, khối lượng, thanh khoản | P1 | xong | `FE/features/screener/components/screener-view.tsx` |
+| S3 | Lưu bộ lọc để dùng lại | P1 | xong | `BE/screener/`, `FE/features/screener/components/saved-filters.tsx` |
 | S4 | Lọc theo ngành, vốn hóa | P2 | chờ tôi | Thiếu nguồn dữ liệu. Xem câu hỏi C3 |
 
 ## §8 Nhật ký giao dịch

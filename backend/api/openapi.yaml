@@ -9,6 +9,7 @@ tags:
   - name: market
   - name: news
   - name: alert
+  - name: screener
 paths:
   /auth/login:
     post:
@@ -117,6 +118,55 @@ paths:
                   total: { type: integer }
                   page: { type: integer }
                   pageSize: { type: integer }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /market/board:
+    get:
+      tags: [market]
+      summary: Market board of the whole listing (price, change, volume, traded value)
+      description: |
+        Public; reads the cache only. Tracked symbols (MARKET_SYMBOLS, watchlists, alerts) use their live price;
+        every other listed symbol uses the worker's end-of-day sweep (daily bars, gathered slowly after the close),
+        so `day` says which session the price belongs to and `live` is true only for realtime symbols. A value that
+        is not known is `null`, never 0. Right after the close the reference is the previous close and
+        `ceiling` and `floor` are `null` (the next session's limits are already published). A numeric filter
+        drops rows where that field is unknown. Unknown values sort last in both directions; ties by symbol.
+        With `q` and no `sort`, rows keep the search rank order. `coverage` counts the whole listing:
+        `withData` rows that have a price, `listed` all symbols. 404 `no_data` while the listing is not loaded.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 60 }, description: Symbol or part of the company name }
+        - { name: marketId, in: query, schema: { type: string, enum: [STO, STX, UPX] }, description: STO HOSE, STX HNX, UPX UPCOM }
+        - { name: groupId, in: query, schema: { type: string, enum: [ST, EF] }, description: ST stock, EF ETF }
+        - { name: index, in: query, schema: { type: string, example: VN30 }, description: 'Index membership, e.g. VN30, VN100, HNX30' }
+        - { name: minPrice, in: query, schema: { type: number }, description: Thousand VND }
+        - { name: maxPrice, in: query, schema: { type: number }, description: Thousand VND }
+        - { name: minChange, in: query, schema: { type: number }, description: 'Percent, may be negative' }
+        - { name: maxChange, in: query, schema: { type: number }, description: 'Percent, may be negative' }
+        - { name: minVolume, in: query, schema: { type: number }, description: Shares traded on the day }
+        - { name: minValue, in: query, schema: { type: number }, description: Average traded value of the last 20 sessions, VND }
+        - { name: sort, in: query, schema: { type: string, enum: [symbol, price, change, volume, value] }, description: Default symbol (search rank with q) }
+        - { name: dir, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 }, description: Larger values are capped at 100 }
+      responses:
+        '200':
+          description: One page of rows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, pageSize, coverage]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/BoardRow' } }
+                  total: { type: integer, description: Rows after the filters }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+                  coverage:
+                    type: object
+                    required: [withData, listed]
+                    properties:
+                      withData: { type: integer }
+                      listed: { type: integer }
         '400': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
   /market/stocks:
@@ -416,6 +466,63 @@ paths:
     delete:
       tags: [alert]
       summary: Delete an alert (its notifications stay)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /screener/filters:
+    get:
+      tags: [screener]
+      summary: The caller's saved screener filters, newest first
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Filters and the per-user limit
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [filters, max]
+                properties:
+                  filters: { type: array, items: { $ref: '#/components/schemas/ScreenerFilter' } }
+                  max: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [screener]
+      summary: Save a screener filter
+      description: |
+        The criteria are the board's query parameters (same units and rules); at least one is required, unknown
+        fields are rejected, the body is limited to 4 KB. The name is trimmed, 1-60 characters, unique per user.
+        Errors: `validation_error` (400), `name_taken` (409), `too_many_filters` (422, limit SCREENER_MAX_FILTERS).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, criteria]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+                criteria: { $ref: '#/components/schemas/ScreenerCriteria' }
+      responses:
+        '201':
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScreenerFilter' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /screener/filters/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [screener]
+      summary: Delete a saved filter
+      description: A filter that is not the caller's, or a malformed id, is 404.
       security: [{ bearerAuth: [] }]
       responses:
         '204': { description: Deleted }
@@ -955,6 +1062,46 @@ components:
         active: { type: boolean }
         createdAt: { type: string, format: date-time }
         lastTriggeredAt: { type: string, format: date-time, nullable: true }
+    BoardRow:
+      type: object
+      required: [symbol, name, marketId, groupId, indices, day, price, reference, ceiling, floor, change, changePct, volume, avgValue20, live]
+      properties:
+        symbol: { type: string }
+        name: { type: string }
+        marketId: { type: string, enum: [STO, STX, UPX] }
+        groupId: { type: string, enum: [ST, EF] }
+        indices: { type: array, items: { type: string } }
+        day: { type: string, description: 'Session of price (YYYY-MM-DD, Vietnam time); empty when there is no price' }
+        price: { type: number, nullable: true, description: Thousand VND }
+        reference: { type: number, nullable: true, description: Thousand VND }
+        ceiling: { type: number, nullable: true, description: 'Thousand VND; null when unknown (always for symbols that are not tracked)' }
+        floor: { type: number, nullable: true, description: Thousand VND }
+        change: { type: number, nullable: true, description: Thousand VND }
+        changePct: { type: number, nullable: true, description: Percent }
+        volume: { type: integer, format: int64, nullable: true, description: Shares traded on `day` }
+        avgValue20: { type: number, nullable: true, description: 'Mean traded value of the last 20 sessions, VND; null with fewer than 20 sessions or before the sweep' }
+        live: { type: boolean, description: The price comes from the realtime stream }
+    ScreenerCriteria:
+      type: object
+      description: Same units as the board query; omitted = any. Enum values are case-insensitive.
+      properties:
+        marketId: { type: string, enum: [STO, STX, UPX] }
+        groupId: { type: string, enum: [ST, EF] }
+        index: { type: string, example: VN30 }
+        minPrice: { type: number, description: Thousand VND }
+        maxPrice: { type: number }
+        minChange: { type: number, description: Percent }
+        maxChange: { type: number }
+        minVolume: { type: number, description: Shares }
+        minValue: { type: number, description: Average traded value of the last 20 sessions, VND }
+    ScreenerFilter:
+      type: object
+      required: [id, name, criteria, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        criteria: { $ref: '#/components/schemas/ScreenerCriteria' }
+        createdAt: { type: string, format: date-time }
     Notification:
       type: object
       required: [id, kind, symbol, threshold, value, title, url, createdAt, read]

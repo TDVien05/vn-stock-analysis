@@ -31,6 +31,9 @@ import (
 	"stock-analysis/backend/internal/platform/mail"
 	platformpg "stock-analysis/backend/internal/platform/postgres"
 	platformredis "stock-analysis/backend/internal/platform/redis"
+	screenerhttp "stock-analysis/backend/internal/screener/adapter/in/http"
+	screenerpg "stock-analysis/backend/internal/screener/adapter/out/postgres"
+	screener "stock-analysis/backend/internal/screener/application"
 	watchlisthttp "stock-analysis/backend/internal/watchlist/adapter/in/http"
 	watchlistpg "stock-analysis/backend/internal/watchlist/adapter/out/postgres"
 	watchlistredis "stock-analysis/backend/internal/watchlist/adapter/out/redis"
@@ -111,6 +114,7 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	})
 	marketQuery := marketapp.NewQuery(marketredis.NewMarketCache(rdb))
 	marketStatus := marketapp.NewMarketStatus(marketredis.NewCalendarCache(rdb))
+	streamingQuery := marketapp.NewStreaming(marketredis.NewWatch(rdb))
 	stockQuery := marketapp.NewStockQuery(marketredis.NewStockCache(rdb)).
 		WithTracking(catalogSvc, catalog).WithDailySeries(marketredis.NewMarketCache(rdb))
 	markethttp.Routes(v1, markethttp.Deps{
@@ -119,7 +123,8 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Feed:      marketapp.NewFeed(marketredis.NewMarketEvents(ctx, rdb)),
 		Stocks:    stockQuery,
 		Catalog:   catalogSvc,
-		Streaming: marketapp.NewStreaming(marketredis.NewWatch(rdb)),
+		Streaming: streamingQuery,
+		Board:     marketapp.NewBoardService(catalogSvc, marketredis.NewEODStore(rdb), stockQuery, streamingQuery),
 		Status:    marketStatus,
 	})
 
@@ -184,6 +189,14 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Max:          cfg.AlertMax,
 	})
 	runAlerts(ctx, alertSvc, cfg.Alert, log)
+
+	screenerhttp.Routes(v1, screenerhttp.Deps{
+		Log:    log,
+		UC:     screener.NewService(screenerpg.NewRepository(pool), cfg.ScreenerMaxFilters),
+		Auth:   authhttp.RequireAuth(authSvc),
+		UserID: authhttp.UserID,
+		Max:    cfg.ScreenerMaxFilters,
+	})
 
 	paperhttp.Routes(v1, paperhttp.Deps{
 		Log:    log,

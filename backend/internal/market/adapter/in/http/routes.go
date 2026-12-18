@@ -15,6 +15,8 @@ type Deps struct {
 	Feed    in.MarketFeed
 	Stocks  in.StockQuery
 	Catalog in.CatalogQuery
+	// Board is the market board (optional).
+	Board in.BoardQuery
 	// Streaming lists symbols with realtime data (optional).
 	Streaming in.StreamingQuery
 	// Status says whether the market is open (optional).
@@ -37,6 +39,9 @@ func Routes(v1 *gin.RouterGroup, d Deps) {
 	}
 	if d.Catalog != nil {
 		m.GET("/catalog", NewCatalogHandler(d.Catalog, d.Log).Search)
+	}
+	if d.Board != nil {
+		m.GET("/board", NewBoardHandler(d.Board, d.Log).Board)
 	}
 	if d.Status != nil {
 		m.GET("/status", NewCalendarHandler(d.Status, d.Log).Status)

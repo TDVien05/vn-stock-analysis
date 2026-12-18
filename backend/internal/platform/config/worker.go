@@ -18,7 +18,7 @@ type WorkerConfig struct {
 	RedisDB       int    `envconfig:"REDIS_DB" default:"0"`
 
 	// Indices to keep fresh (DNSE index names) and the daily-candle history kept for charts.
-	MarketIndices     []string      `envconfig:"MARKET_INDICES" default:"VNINDEX"`
+	MarketIndices     []string      `envconfig:"MARKET_INDICES" default:"VNINDEX,HNX,UPCOM"`
 	MarketHistoryDays int           `envconfig:"MARKET_HISTORY_DAYS" default:"400"`
 	IndexPollTrading  time.Duration `envconfig:"MARKET_INDEX_POLL_TRADING" default:"30s"`
 	IndexPollIdle     time.Duration `envconfig:"MARKET_INDEX_POLL_IDLE" default:"10m"`
@@ -53,6 +53,10 @@ type WorkerConfig struct {
 	// Realtime WebSocket feed. REST polling above keeps running as backfill and fallback.
 	MarketStreamEnabled    bool   `envconfig:"MARKET_STREAM_ENABLED" default:"true"`
 	MarketStreamResolution string `envconfig:"MARKET_STREAM_RESOLUTION" default:"1D"`
+
+	// End-of-day sweep: one daily-OHLC call per listed symbol, only outside trading hours, at most this many
+	// calls per hour (shared DNSE rate limiter). 0 turns it off.
+	EODPerHour int `envconfig:"MARKET_EOD_PER_HOUR" default:"600"`
 }
 
 // LoadWorker reads the worker configuration.
@@ -80,6 +84,9 @@ func LoadWorker() (WorkerConfig, error) {
 	}
 	if c.SessionPoll < 10*time.Second || c.WorkingDatesPoll < time.Hour {
 		return c, fmt.Errorf("MARKET_SESSION_POLL must be >= 10s and MARKET_WORKING_DATES_POLL >= 1h")
+	}
+	if c.EODPerHour < 0 || c.EODPerHour > 3000 {
+		return c, fmt.Errorf("MARKET_EOD_PER_HOUR must be 0-3000")
 	}
 	return c, nil
 }

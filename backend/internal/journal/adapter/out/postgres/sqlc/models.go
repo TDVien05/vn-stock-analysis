@@ -119,6 +119,14 @@ type PaperFill struct {
 	SellableAt pgtype.Timestamptz
 }
 
+type ScreenerFilter struct {
+	ID        string
+	UserID    string
+	Name      string
+	Criteria  []byte
+	CreatedAt time.Time
+}
+
 type User struct {
 	ID           string
 	Email        string

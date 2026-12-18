@@ -11,6 +11,7 @@ vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   Link: (p: ComponentProps<'a'>) => <a {...p} onClick={(e) => e.preventDefault()} />,
 }));
+vi.mock('./quick-search', () => ({ QuickSearch: () => null }));
 // jsdom has no modal dialogs.
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true;

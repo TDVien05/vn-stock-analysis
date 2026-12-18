@@ -3,7 +3,9 @@ package dnse
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strconv"
 	"time"
@@ -33,6 +35,10 @@ type ohlcResponse struct {
 func (c *Client) OHLC(ctx context.Context, typ, symbol, resolution string, from, to time.Time) ([]market.Candle, error) {
 	raw, err := c.GetOHLC(ctx, OHLCQuery{Type: typ, Symbol: symbol, Resolution: resolution, From: from, To: to})
 	if err != nil {
+		var ae *APIError
+		if errors.As(err, &ae) && ae.Status == http.StatusTooManyRequests {
+			err = fmt.Errorf("%w: %w", market.ErrRateLimited, err)
+		}
 		return nil, err
 	}
 	return parseOHLC(raw)

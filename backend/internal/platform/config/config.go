@@ -56,6 +56,8 @@ type Config struct {
 	Paper
 	// Price, volume and news alerts.
 	Alert
+	// Saved screener filters.
+	Screener
 	// Outgoing email (alerts now, account mail later).
 	Mail
 }
@@ -82,6 +84,9 @@ func Load() (Config, error) {
 		return c, err
 	}
 	if err := c.Alert.validate(); err != nil {
+		return c, err
+	}
+	if err := c.Screener.validate(); err != nil {
 		return c, err
 	}
 	if err := c.Mail.validate(); err != nil {
