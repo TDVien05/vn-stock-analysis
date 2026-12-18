@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"fmt"
 	"github.com/gin-gonic/gin"
 	"io"
 	"log/slog"
@@ -15,7 +16,8 @@ import (
 	"time"
 )
 
-type fakeAuth struct{}
+// fakeAuth answers by input so tests can reach every error branch.
+type fakeAuth struct{ resetOff bool }
 
 var testUser = user.User{ID: "u1", Email: "a@b.vn", FullName: "A", Role: user.RoleUser}
 
@@ -31,6 +33,54 @@ func (fakeAuth) Refresh(_ context.Context, rt string) (in.AuthTokens, error) {
 		return in.AuthTokens{}, auth.ErrInvalidRefreshToken
 	}
 	return tokens(), nil
+}
+
+func (fakeAuth) Register(_ context.Context, email, password, name string) (in.AuthTokens, error) {
+	switch {
+	case email == "taken@b.vn":
+		return in.AuthTokens{}, user.ErrEmailTaken
+	case len(password) < 8:
+		return in.AuthTokens{}, fmt.Errorf("%w: password too short", user.ErrValidation)
+	}
+	return tokens(), nil
+}
+
+func (fakeAuth) UpdateProfile(_ context.Context, _, name string) (user.User, error) {
+	if name == "bad" {
+		return user.User{}, user.ErrValidation
+	}
+	u := testUser
+	u.FullName = name
+	return u, nil
+}
+
+func (fakeAuth) ChangePassword(_ context.Context, _, current, next string) (in.AuthTokens, error) {
+	switch {
+	case current != "old-password":
+		return in.AuthTokens{}, user.ErrInvalidCredentials
+	case next == current:
+		return in.AuthTokens{}, user.ErrValidation
+	}
+	return tokens(), nil
+}
+
+func (f fakeAuth) PasswordResetEnabled() bool { return !f.resetOff }
+
+func (fakeAuth) RequestReset(_ context.Context, email, locale string) error {
+	if locale != "vi" && locale != "en" {
+		return user.ErrValidation
+	}
+	return nil // same answer for known and unknown emails
+}
+
+func (fakeAuth) ResetPassword(_ context.Context, token, pw string) error {
+	if token != "good-token" {
+		return auth.ErrInvalidResetToken
+	}
+	if len(pw) < 8 {
+		return user.ErrValidation
+	}
+	return nil
 }
 
 func (fakeAuth) Logout(context.Context, string) error { return nil }
@@ -53,13 +103,15 @@ type allowAll struct{}
 
 func (allowAll) Allow(context.Context, string, int, time.Duration) (bool, error) { return true, nil }
 
-func newTestRouter() *gin.Engine {
+func newTestRouter() *gin.Engine { return newRouter(fakeAuth{}, true) }
+
+func newRouter(a fakeAuth, registration bool) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	r := httpx.NewEngine(httpx.EngineOptions{Log: log})
 	Routes(r.Group("/api/v1"), Deps{
-		Log: log, Auth: fakeAuth{}, RateLimiter: allowAll{},
-		Cookie: CookieOptions{Secure: true}, LoginRateMax: 10, LoginRateSpan: time.Minute,
+		Log: log, Auth: a, RateLimiter: allowAll{},
+		Cookie: CookieOptions{Secure: true}, LoginRateMax: 10, LoginRateSpan: time.Minute, RegistrationEnabled: registration,
 	})
 	return r
 }

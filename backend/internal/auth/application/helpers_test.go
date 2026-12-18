@@ -42,15 +42,67 @@ func (m *memUsers) FindByID(_ context.Context, id string) (user.User, error) {
 func (m *memUsers) Create(_ context.Context, u user.User) (user.User, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	for _, x := range m.byID {
+		if x.Email == u.Email {
+			return user.User{}, user.ErrEmailTaken
+		}
+	}
 	u.ID = "u-" + u.Email
 	m.byID[u.ID] = u
 	return u, nil
 }
 
-type memSessions struct {
-	mu sync.Mutex
-	m  map[string]out.Session
+func (m *memUsers) UpdatePassword(_ context.Context, id, hash string, at time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, ok := m.byID[id]
+	if !ok {
+		return user.ErrNotFound
+	}
+	u.PasswordHash, u.PasswordChangedAt = hash, at
+	m.byID[id] = u
+	return nil
 }
+
+func (m *memUsers) UpdateFullName(_ context.Context, id, name string) (user.User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, ok := m.byID[id]
+	if !ok {
+		return user.User{}, user.ErrNotFound
+	}
+	u.FullName = name
+	m.byID[id] = u
+	return u, nil
+}
+
+// clock is a test clock that moves only when told to.
+type clock struct {
+	mu sync.Mutex
+	t  time.Time
+}
+
+func (c *clock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.t
+}
+
+func (c *clock) Advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.t = c.t.Add(d)
+}
+
+// memSessions mimics the Redis store: the first Consume starts a grace window, later ones never extend it.
+type memSessions struct {
+	mu    sync.Mutex
+	clk   *clock
+	m     map[string]out.Session
+	until map[string]time.Time // end of the grace window of used sessions
+}
+
+const testGrace = 30 * time.Second
 
 func (s *memSessions) Create(_ context.Context, sess out.Session, h string, _ time.Duration) error {
 	s.mu.Lock()
@@ -66,7 +118,15 @@ func (s *memSessions) Consume(_ context.Context, h string) (out.Session, error) 
 	if !ok {
 		return out.Session{}, out.ErrSessionNotFound
 	}
-	delete(s.m, h)
+	now := s.clk.Now()
+	if end, used := s.until[h]; used {
+		if !now.Before(end) {
+			delete(s.m, h)
+			return out.Session{}, out.ErrSessionNotFound
+		}
+		return v, nil
+	}
+	s.until[h] = now.Add(testGrace)
 	return v, nil
 }
 
@@ -77,13 +137,87 @@ func (s *memSessions) Delete(_ context.Context, h string) error {
 	return nil
 }
 
-func newTestService(t *testing.T) (*Service, *memSessions) {
+type fakeMailer struct {
+	mu   sync.Mutex
+	on   bool
+	sent []sentMail
+}
+
+type sentMail struct{ To, Subject, Body string }
+
+func (f *fakeMailer) Configured() bool { return f.on }
+
+func (f *fakeMailer) Send(_ context.Context, to, subject, body string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.sent = append(f.sent, sentMail{to, subject, body})
+	return nil
+}
+
+type memResets struct {
+	mu sync.Mutex
+	m  map[string]string
+}
+
+func (r *memResets) Save(_ context.Context, h, id string, _ time.Duration) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.m[h] = id
+	return nil
+}
+
+func (r *memResets) Take(_ context.Context, h string) (string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	id, ok := r.m[h]
+	if !ok {
+		return "", out.ErrResetNotFound
+	}
+	delete(r.m, h)
+	return id, nil
+}
+
+// countLimiter allows max calls per key (the window is ignored).
+type countLimiter struct {
+	mu  sync.Mutex
+	max int
+	n   map[string]int
+}
+
+func (l *countLimiter) Allow(_ context.Context, key string, _ int, _ time.Duration) (bool, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.n[key]++
+	return l.n[key] <= l.max, nil
+}
+
+type testEnv struct {
+	svc      *Service
+	sessions *memSessions
+	resets   *memResets
+	mailer   *fakeMailer
+	clk      *clock
+}
+
+func newTestEnv(t *testing.T) testEnv {
 	t.Helper()
-	sessions := &memSessions{m: map[string]out.Session{}}
-	svc := NewService(newMemUsers(), sessions, security.NewBcryptHasher(4),
-		security.NewJWTIssuer("test-secret-test-secret-test-secret!", "test", time.Minute), time.Hour)
-	created, err := svc.EnsureAdmin(context.Background(), "Admin@Example.com", "correct-horse", "Admin")
+	clk := &clock{t: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	sessions := &memSessions{clk: clk, m: map[string]out.Session{}, until: map[string]time.Time{}}
+	env := testEnv{sessions: sessions, resets: &memResets{m: map[string]string{}}, mailer: &fakeMailer{on: true}, clk: clk}
+	env.svc = NewService(newMemUsers(), sessions, security.NewBcryptHasher(4),
+		security.NewJWTIssuer("test-secret-test-secret-test-secret!", "test", time.Minute), time.Hour).
+		WithReset(ResetDeps{Mailer: env.mailer, Tokens: env.resets, Limiter: &countLimiter{max: 3, n: map[string]int{}},
+			AppURL: "https://app.test/"})
+	env.svc.now = clk.Now
+	env.svc.spawn = func(f func()) { f() }
+	created, err := env.svc.EnsureAdmin(context.Background(), "Admin@Example.com", "correct-horse", "Admin")
 	require.NoError(t, err)
 	require.True(t, created)
-	return svc, sessions
+	return env
+}
+
+func newTestService(t *testing.T) (*Service, *memSessions) {
+	t.Helper()
+	env := newTestEnv(t)
+	return env.svc, env.sessions
 }

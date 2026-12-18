@@ -77,6 +77,12 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	rdb := goredis.NewClient(&goredis.Options{Addr: cfg.RedisAddr, Password: cfg.RedisPassword, DB: cfg.RedisDB})
 	defer rdb.Close()
 
+	mailer := mail.New(mail.Config{
+		Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.SMTPFrom,
+	})
+	if !mailer.Configured() {
+		log.Info("email disabled: SMTP_HOST is not set")
+	}
 	users := authpg.NewUserRepository(pool)
 	authSvc := auth.NewService(
 		users,
@@ -84,7 +90,10 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		security.NewBcryptHasher(0),
 		security.NewJWTIssuer(cfg.JWTSecret, cfg.JWTIssuer, cfg.AccessTTL),
 		cfg.RefreshTTL,
-	)
+	).WithReset(auth.ResetDeps{
+		Mailer: mailer, Tokens: authredis.NewResetStore(rdb), Limiter: platformredis.NewRateLimiter(rdb),
+		AppURL: cfg.AppBaseURL, Log: log,
+	})
 
 	if created, err := authSvc.EnsureAdmin(ctx, cfg.SeedAdminEmail, cfg.SeedAdminPassword, cfg.SeedAdminName); err != nil {
 		return err
@@ -111,6 +120,8 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Cookie:        authhttp.CookieOptions{Secure: cfg.CookieSecure, Domain: cfg.CookieDomain},
 		LoginRateMax:  cfg.LoginRateMax,
 		LoginRateSpan: cfg.LoginRateSpan,
+
+		RegistrationEnabled: cfg.RegistrationEnabled,
 	})
 	marketQuery := marketapp.NewQuery(marketredis.NewMarketCache(rdb))
 	marketStatus := marketapp.NewMarketStatus(marketredis.NewCalendarCache(rdb))
@@ -173,12 +184,6 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		RateWin:        cfg.NewsRateWin,
 	})
 
-	mailer := mail.New(mail.Config{
-		Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.SMTPFrom,
-	})
-	if !mailer.Configured() {
-		log.Info("email disabled: SMTP_HOST is not set")
-	}
 	alertSvc := newAlert(pool, rdb, cfg, catalogSvc, newsSvc, users, mailer, log)
 	alerthttp.Routes(v1, alerthttp.Deps{
 		Log:          log,

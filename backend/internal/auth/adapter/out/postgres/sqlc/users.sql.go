@@ -7,12 +7,13 @@ package sqlc
 
 import (
 	"context"
+	"time"
 )
 
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (email, password_hash, full_name, role)
 VALUES ($1, $2, $3, $4)
-RETURNING id, email, password_hash, full_name, role, created_at, updated_at
+RETURNING id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at
 `
 
 type CreateUserParams struct {
@@ -38,12 +39,13 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordChangedAt,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, full_name, role, created_at, updated_at
+SELECT id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at
 FROM users
 WHERE lower(email) = lower($1)
 `
@@ -59,12 +61,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordChangedAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, full_name, role, created_at, updated_at
+SELECT id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at
 FROM users
 WHERE id = $1
 `
@@ -80,6 +83,51 @@ func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordChangedAt,
 	)
 	return i, err
+}
+
+const updateFullName = `-- name: UpdateFullName :one
+UPDATE users SET full_name = $2, updated_at = now() WHERE id = $1
+RETURNING id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at
+`
+
+type UpdateFullNameParams struct {
+	ID       string
+	FullName string
+}
+
+func (q *Queries) UpdateFullName(ctx context.Context, arg UpdateFullNameParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateFullName, arg.ID, arg.FullName)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.FullName,
+		&i.Role,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PasswordChangedAt,
+	)
+	return i, err
+}
+
+const updatePassword = `-- name: UpdatePassword :execrows
+UPDATE users SET password_hash = $2, password_changed_at = $3, updated_at = now() WHERE id = $1
+`
+
+type UpdatePasswordParams struct {
+	ID                string
+	PasswordHash      string
+	PasswordChangedAt *time.Time
+}
+
+func (q *Queries) UpdatePassword(ctx context.Context, arg UpdatePasswordParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updatePassword, arg.ID, arg.PasswordHash, arg.PasswordChangedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

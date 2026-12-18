@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 	user "stock-analysis/backend/internal/auth/domain"
 	"testing"
+	"time"
 )
 
 func TestLogin(t *testing.T) {
@@ -32,9 +33,9 @@ func TestLogin(t *testing.T) {
 	assert.ErrorIs(t, err, user.ErrInvalidCredentials)
 }
 
-func TestRefreshRotatesAndIsSingleUse(t *testing.T) {
-	svc, _ := newTestService(t)
-	ctx := context.Background()
+func TestRefreshRotatesWithShortGrace(t *testing.T) {
+	env := newTestEnv(t)
+	svc, ctx := env.svc, context.Background()
 	first, err := svc.Login(ctx, "admin@example.com", "correct-horse")
 	require.NoError(t, err)
 
@@ -42,8 +43,15 @@ func TestRefreshRotatesAndIsSingleUse(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEqual(t, first.RefreshToken, second.RefreshToken)
 
+	// A reload or second tab still holding the old cookie inside the grace window is not signed out.
+	env.clk.Advance(10 * time.Second)
 	_, err = svc.Refresh(ctx, first.RefreshToken)
-	assert.ErrorIs(t, err, ErrInvalidRefreshToken, "old refresh token must not work twice")
+	assert.NoError(t, err)
+
+	// The window started at the first use and was not renewed by the second.
+	env.clk.Advance(21 * time.Second)
+	_, err = svc.Refresh(ctx, first.RefreshToken)
+	assert.ErrorIs(t, err, ErrInvalidRefreshToken, "old refresh token must stop working after the grace")
 
 	_, err = svc.Refresh(ctx, "")
 	assert.ErrorIs(t, err, ErrInvalidRefreshToken)

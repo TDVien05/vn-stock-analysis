@@ -38,11 +38,137 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+  /auth/options:
+    get:
+      tags: [auth]
+      summary: What the sign-in pages may offer
+      description: Public. `registration` is false when REGISTRATION_ENABLED=false; `passwordReset` is false while no mail server is configured.
+      responses:
+        '200':
+          description: Options
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [registration, passwordReset]
+                properties:
+                  registration: { type: boolean }
+                  passwordReset: { type: boolean }
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Create an account and sign in
+      description: |
+        Same response and cookie as login. The role is always `user`. Email is trimmed and lower-cased, a bare address of at most
+        254 characters. Password 8 or more characters and at most 72 bytes, not blank. fullName 1 to 80 characters, no control
+        characters. Rate limited per IP (own bucket, same limit as login).
+        Errors: validation_error 400, email_taken 409, registration_disabled 403, rate_limited 429.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, fullName]
+              properties:
+                email: { type: string, maxLength: 254 }
+                password: { type: string, maxLength: 128 }
+                fullName: { type: string }
+      responses:
+        '200':
+          description: Signed in
+          headers:
+            Set-Cookie:
+              schema: { type: string, example: refresh_token=...; Path=/; HttpOnly; Secure; SameSite=Lax }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/password:
+    post:
+      tags: [auth]
+      summary: Change the password
+      description: |
+        Signs out every other device (their refresh tokens stop working; access tokens expire within their short TTL) and returns
+        fresh tokens plus the refresh cookie for this one. A wrong current password is 400 `wrong_password` (not 401, because
+        clients refresh the token on 401). The new password must follow the register rules and differ from the current one.
+        Rate limited per IP.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string, maxLength: 128 }
+                newPassword: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: New tokens
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/password/forgot:
+    post:
+      tags: [auth]
+      summary: Email a password reset link
+      description: |
+        Always 204 for a well-formed request, whether or not the email has an account; the lookup and the mail run in the
+        background. At most 3 mails per email per hour. The link is APP_BASE_URL/{locale}/reset-password#token=... (the token is in
+        the fragment) and works once, for 30 minutes. 503 `email_not_configured` when no SMTP server is set. Rate limited per IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, locale]
+              properties:
+                email: { type: string, maxLength: 254 }
+                locale: { type: string, enum: [vi, en] }
+      responses:
+        '204': { description: Accepted }
+        '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /auth/password/reset:
+    post:
+      tags: [auth]
+      summary: Set a new password with a reset token
+      description: |
+        The password is checked before the token is used up. Unknown, expired or used token: 400 `invalid_reset_token`.
+        Every session of the account is revoked; the user signs in again. 503 `email_not_configured` when no SMTP server is set.
+        Rate limited per IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string, maxLength: 128 }
+                password: { type: string, maxLength: 128 }
+      responses:
+        '204': { description: Password changed }
+        '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /auth/refresh:
     post:
       tags: [auth]
       summary: Rotate the refresh token and get a new access token
-      description: Reads the refresh_token cookie. The old refresh token stops working.
+      description: |
+        Reads the refresh_token cookie. After first use the old token still works for 30 seconds (so a reload or a second tab is
+        not signed out), without extending that time. A session opened before the last password change is refused.
       responses:
         '200':
           description: New tokens
@@ -67,6 +193,27 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [auth]
+      summary: Change the display name
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName]
+              properties:
+                fullName: { type: string, description: '1 to 80 characters, no control characters' }
+      responses:
+        '200':
+          description: The updated user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
   /market/indices/{name}:
     get:
@@ -845,6 +992,78 @@ paths:
         '204': { description: Removed }
         '401': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+  /journal/export:
+    get:
+      tags: [journal]
+      summary: Download every trade as CSV
+      description: |
+        Oldest first, UTF-8 with a byte order mark. Header row: date,symbol,side,price,quantity,fee,tax,take_profit,stop_loss,emotion,tags,reason,review.
+        Delimiter ';' for vi (Excel with Vietnamese regional settings) and ',' for en. Dates YYYY-MM-DD, whole VND, tags joined with ', ',
+        empty for an unset plan price. A text cell (tags, reason, review) that starts with = + - @ tab or CR gets a leading apostrophe.
+        Images are not exported.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: locale, in: query, required: true, schema: { type: string, enum: [vi, en] } }
+      responses:
+        '200':
+          description: 'Attachment nhat-ky-giao-dich.csv (vi) or trading-journal.csv (en)'
+          content: { text/csv: { schema: { type: string } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+  /journal/import:
+    post:
+      tags: [journal]
+      summary: Add trades from a CSV file (all or nothing)
+      description: |
+        Body is the raw CSV (Content-Type text/csv), at most 1 MB. The delimiter (; , or tab) is detected from the header line; column
+        names are case-insensitive and in any order; date, symbol, side, price and quantity are required; unknown columns are ignored.
+        Dates YYYY-MM-DD or DD/MM/YYYY; side buy, sell, mua or bán; whole numbers may have groups of 3 (47.600, 47,600, 47 600), anything
+        else is an error. Every row passes the rules of POST /journal/trades (listed symbol, no future date, limits, no selling more
+        than held, the trade limit). A row equal in every field to a trade already in the journal is skipped, counted as a multiset, so
+        importing an export again adds nothing. Any row error writes nothing. With dryRun=true nothing is written either way.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: dryRun, in: query, schema: { type: boolean, default: false } }
+      requestBody:
+        required: true
+        content: { text/csv: { schema: { type: string } } }
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dryRun, rows, added, duplicates]
+                properties:
+                  dryRun: { type: boolean }
+                  rows: { type: integer, description: Data rows in the file }
+                  added: { type: integer }
+                  duplicates: { type: integer, description: Rows skipped because the journal already has them }
+        '400': { description: 'import_header (a required column is missing or repeated), import_unreadable (not UTF-8 CSV) or validation_error', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { description: too_many_trades, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '413': { description: 'import_unreadable: larger than 1 MB', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422':
+          description: 'import_invalid: nothing was written'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, rows, errorCount]
+                properties:
+                  error: { type: object, properties: { code: { type: string, example: import_invalid }, message: { type: string } } }
+                  errorCount: { type: integer }
+                  rows:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      properties:
+                        line: { type: integer, description: Line in the file where the row starts }
+                        code:
+                          type: string
+                          enum: [invalid_date, invalid_side, invalid_price, invalid_quantity, invalid_number, invalid_symbol, invalid_emotion, unknown_symbol, future_date, too_long, oversell]
   /journal/review:
     post:
       tags: [journal]

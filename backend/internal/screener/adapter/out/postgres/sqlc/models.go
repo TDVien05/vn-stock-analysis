@@ -128,13 +128,14 @@ type ScreenerFilter struct {
 }
 
 type User struct {
-	ID           string
-	Email        string
-	PasswordHash string
-	FullName     string
-	Role         string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID                string
+	Email             string
+	PasswordHash      string
+	FullName          string
+	Role              string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	PasswordChangedAt pgtype.Timestamptz
 }
 
 type Watchlist struct {

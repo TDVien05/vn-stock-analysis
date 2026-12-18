@@ -33,6 +33,8 @@ type Config struct {
 	TrustedProxies []string      `envconfig:"TRUSTED_PROXIES" default:"127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"`
 	LoginRateMax   int           `envconfig:"LOGIN_RATE_LIMIT" default:"10"`
 	LoginRateSpan  time.Duration `envconfig:"LOGIN_RATE_WINDOW" default:"1m"`
+	// Open sign-up. Set false to close it; existing accounts still work.
+	RegistrationEnabled bool `envconfig:"REGISTRATION_ENABLED" default:"true"`
 
 	// Watchlist limits per user. Symbols in watchlists get realtime data, so these keep one user from
 	// taking every slot (the worker has its own total budget, see MARKET_STREAM_MAX_SYMBOLS).

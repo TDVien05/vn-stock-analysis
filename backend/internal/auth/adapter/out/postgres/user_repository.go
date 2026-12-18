@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -65,6 +66,27 @@ func (r *UserRepository) Create(ctx context.Context, u user.User) (user.User, er
 	return toDomain(row), nil
 }
 
+// UpdatePassword stores the hash and the moment it changed (microseconds, as Postgres keeps them).
+func (r *UserRepository) UpdatePassword(ctx context.Context, id, hash string, changedAt time.Time) error {
+	n, err := r.q.UpdatePassword(ctx, sqlc.UpdatePasswordParams{ID: id, PasswordHash: hash, PasswordChangedAt: &changedAt})
+	if err != nil {
+		return mapNotFound(err)
+	}
+	if n == 0 {
+		return user.ErrNotFound
+	}
+	return nil
+}
+
+// UpdateFullName changes the display name and returns the user.
+func (r *UserRepository) UpdateFullName(ctx context.Context, id, fullName string) (user.User, error) {
+	row, err := r.q.UpdateFullName(ctx, sqlc.UpdateFullNameParams{ID: id, FullName: fullName})
+	if err != nil {
+		return user.User{}, mapNotFound(err)
+	}
+	return toDomain(row), nil
+}
+
 func mapNotFound(err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return user.ErrNotFound
@@ -73,13 +95,18 @@ func mapNotFound(err error) error {
 }
 
 func toDomain(r sqlc.User) user.User {
+	var changed time.Time
+	if r.PasswordChangedAt != nil {
+		changed = *r.PasswordChangedAt
+	}
 	return user.User{
-		ID:           r.ID,
-		Email:        r.Email,
-		PasswordHash: r.PasswordHash,
-		FullName:     r.FullName,
-		Role:         user.Role(r.Role),
-		CreatedAt:    r.CreatedAt,
-		UpdatedAt:    r.UpdatedAt,
+		PasswordChangedAt: changed,
+		ID:                r.ID,
+		Email:             r.Email,
+		PasswordHash:      r.PasswordHash,
+		FullName:          r.FullName,
+		Role:              user.Role(r.Role),
+		CreatedAt:         r.CreatedAt,
+		UpdatedAt:         r.UpdatedAt,
 	}
 }

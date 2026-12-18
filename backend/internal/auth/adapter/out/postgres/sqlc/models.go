@@ -20,7 +20,7 @@ type Alert struct {
 	Locale          string
 	Active          bool
 	ArmedAt         time.Time
-	LastTriggeredAt pgtype.Timestamptz
+	LastTriggeredAt *time.Time
 	CreatedAt       time.Time
 }
 
@@ -44,8 +44,8 @@ type JournalTrade struct {
 	Fee        int64
 	Tax        int64
 	Reason     string
-	TakeProfit pgtype.Int8
-	StopLoss   pgtype.Int8
+	TakeProfit *int64
+	StopLoss   *int64
 	Emotion    string
 	Tags       []string
 	Review     string
@@ -60,10 +60,10 @@ type NewsArticle struct {
 	Title            string
 	Snippet          string
 	Source           string
-	PublishedAt      pgtype.Timestamptz
+	PublishedAt      *time.Time
 	DateText         string
-	Content          pgtype.Text
-	ContentFetchedAt pgtype.Timestamptz
+	Content          *string
+	ContentFetchedAt *time.Time
 	FirstSeenAt      time.Time
 	LastSeenAt       time.Time
 }
@@ -97,7 +97,7 @@ type Notification struct {
 	EmailState string
 	EmailTries int32
 	CreatedAt  time.Time
-	ReadAt     pgtype.Timestamptz
+	ReadAt     *time.Time
 }
 
 type PaperAccount struct {
@@ -116,7 +116,7 @@ type PaperFill struct {
 	Fee        int64
 	Tax        int64
 	FilledAt   time.Time
-	SellableAt pgtype.Timestamptz
+	SellableAt *time.Time
 }
 
 type ScreenerFilter struct {
@@ -128,13 +128,14 @@ type ScreenerFilter struct {
 }
 
 type User struct {
-	ID           string
-	Email        string
-	PasswordHash string
-	FullName     string
-	Role         string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID                string
+	Email             string
+	PasswordHash      string
+	FullName          string
+	Role              string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	PasswordChangedAt *time.Time
 }
 
 type Watchlist struct {

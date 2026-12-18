@@ -18,13 +18,25 @@ type Deps struct {
 	Cookie        CookieOptions
 	LoginRateMax  int
 	LoginRateSpan time.Duration
+	// RegistrationEnabled is false when sign-up is closed (REGISTRATION_ENABLED=false).
+	RegistrationEnabled bool
 }
 
 // Routes registers /auth on the API group.
 func Routes(v1 *gin.RouterGroup, d Deps) {
 	h := NewAuthHandler(d.Auth, d.Cookie, d.Log)
-	a := v1.Group("/auth")
-	a.POST("/login", httpx.RateLimit(d.RateLimiter, "login", d.LoginRateMax, d.LoginRateSpan, d.Log), h.Login)
+	h.registration = d.RegistrationEnabled
+	a := v1.Group("/auth", func(c *gin.Context) { c.Header("Cache-Control", "no-store") })
+	limit := func(name string) gin.HandlerFunc {
+		return httpx.RateLimit(d.RateLimiter, name, d.LoginRateMax, d.LoginRateSpan, d.Log)
+	}
+	a.GET("/options", h.Options)
+	a.POST("/login", limit("login"), h.Login)
+	a.POST("/register", limit("register"), h.Register)
+	a.POST("/password/forgot", limit("pw-forgot"), h.ForgotPassword)
+	a.POST("/password/reset", limit("pw-reset"), h.ResetPassword)
+	a.POST("/password", RequireAuth(d.Auth), limit("pw-change"), h.ChangePassword)
+	a.PATCH("/me", RequireAuth(d.Auth), h.UpdateProfile)
 	a.POST("/refresh", h.Refresh)
 	a.POST("/logout", h.Logout)
 	a.GET("/me", RequireAuth(d.Auth), h.Me)

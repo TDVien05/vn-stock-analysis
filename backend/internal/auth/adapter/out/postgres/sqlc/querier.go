@@ -12,6 +12,8 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id string) (User, error)
+	UpdateFullName(ctx context.Context, arg UpdateFullNameParams) (User, error)
+	UpdatePassword(ctx context.Context, arg UpdatePasswordParams) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)
