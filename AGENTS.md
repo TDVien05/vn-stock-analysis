@@ -56,7 +56,7 @@ Chi tiết: BE_ARCHITECTURE.md.
 
 - **Stack đã chốt, không tự đổi**: Go 1.23+, Gin, PostgreSQL + pgvector + TimescaleDB (image `timescale/timescaledb-ha`), Redis, MinIO, `sqlc` + `pgx`, `golang-migrate`, `envconfig`, `log/slog`, `asynq`, OpenRouter.
 - **Hexagonal**: phụ thuộc luôn hướng vào trong `adapter → application → domain`.
-  - **Chia theo feature trước, hexagonal bên trong**: mỗi feature là `internal/<feature>/` (hiện có `auth`, `market`, `watchlist`, `insight`, `news`, `journal`, `paper`, `alert`), gồm `domain/`, `port/in`, `port/out`, `application/`, `adapter/in/...`, `adapter/out/...`. Feature không import nội bộ của feature khác.
+  - **Chia theo feature trước, hexagonal bên trong**: mỗi feature là `internal/<feature>/` (hiện có `auth`, `market`, `watchlist`, `insight`, `news`, `journal`, `paper`, `alert`, `screener`), gồm `domain/`, `port/in`, `port/out`, `application/`, `adapter/in/...`, `adapter/out/...`. Feature không import nội bộ của feature khác.
   - **Đặt tên file theo nhóm tính năng con** (BE_ARCHITECTURE §4): tiền tố nhóm (`stock_sync.go`, `index_query.go`...), test cạnh code cùng tiền tố (`stock_sync_test.go`), đồ giả và hàm phụ trợ test trong `helpers_test.go`. Không dồn nhiều nhóm vào một file test.
   - `<feature>/domain/`: entity và rule, không import thư viện ngoài hay adapter.
   - `<feature>/application/`: use case, chỉ biết port (`<feature>/port/in`, `<feature>/port/out`).
@@ -159,6 +159,7 @@ Ghi chú:
 - Nhật ký giao dịch: feature `journal`, trang `/journal` (FE `features/trading-journal/`), bảng `journal_trades`, `journal_images`. Tiền lưu bằng đồng (số nguyên; giá thị trường tính bằng nghìn đồng nên nhân 1000 ở `bootstrap/app_journal.go`), giá vốn bình quân gia quyền, chưa tính cổ tức/chia tách, chưa có nhập/xuất Excel/CSV. Ảnh biểu đồ ở MinIO (`JOURNAL_BUCKET`), chỉ đọc qua route có đăng nhập. AI xem lại (`LLM_MODEL_CHAT`, chỉ khi bấm, không lưu) nhận tỷ lệ %, ngày, tag, cảm xúc và ghi chú, không nhận số tiền/khối lượng/giá/ảnh. Test riêng tư với Postgres thật: đặt `TEST_DATABASE_URL` khi chạy `go test ./internal/journal/...`.
 - Chơi ảo (tiền ảo, không có lệnh thật): feature `paper`, trang `/paper` (FE `features/paper-trading/`), bảng `paper_accounts`, `paper_fills`. Vốn `PAPER_INITIAL_CASH`, lô 100, khớp theo giá khớp gần nhất (đọc Redis, giá cũ hơn `PAPER_MAX_PRICE_AGE` thì từ chối) chỉ khi pha `continuous`, T+2 tính theo lịch ngày làm việc DNSE (thiếu lịch thì từ chối, không đoán). Không bao giờ gọi API đặt lệnh của DNSE.
 - Cảnh báo: feature `alert`, trang `/alerts` (FE `features/alerts/`), bảng `alerts`, `notifications`; vòng kiểm tra chạy trong API, chỉ đọc cache (không gọi DNSE), mã có cảnh báo được worker theo dõi qua `mkt:alerted`. Email qua `platform/mail` (`SMTP_*`), thiếu `SMTP_HOST` thì chỉ báo trên web.
+- Bảng giá toàn thị trường và bộ lọc: worker quét nến ngày của mọi mã sau giờ đóng cửa (`MARKET_EOD_PER_HOUR`) vào `mkt:eod`; `GET /market/board` ghép với giá đang theo dõi, dùng cho tab Toàn thị trường ở `/stocks` và trang `/screener`. Bộ lọc đã lưu: feature `screener`.
 - Image `minio/minio` không còn trên Docker Hub; compose dùng `pgsty/minio` (bản build cộng đồng).
 - FE gọi BE cùng origin qua rewrite của Next.js, nên cookie refresh token là first-party. `BACKEND_INTERNAL_URL` được đọc lúc build (build arg trong Docker).
 

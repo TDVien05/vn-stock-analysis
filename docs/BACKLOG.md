@@ -11,6 +11,7 @@
 | B1 | Nhãn cột lỗ đè tên tháng ở biểu đồ nhật ký | P0 | xong | `FE/shared/components/charts/bar-chart.tsx:12`, test `bar-chart.test.tsx` |
 | B2 | `/stocks/{mã}` sau giờ đóng cửa: ô Tham chiếu là của phiên sau, còn mức thay đổi tính theo phiên vừa đóng | P0 | xong | `FE/features/stocks/components/stock-view.tsx:117`, test `stock-view.test.tsx` |
 | B3 | Màn hình nhỏ không có menu điều hướng (sidebar ẩn, không có nút mở) | P0 | xong | `FE/features/dashboard/components/mobile-nav.tsx:9`, test `mobile-nav.test.tsx` |
+| B4 | Tải lại trang (hoặc mở hai tab) đúng lúc đang làm mới phiên thì bị đăng xuất: refresh token đã dùng nhưng trình duyệt chưa nhận cookie mới | P1 | chưa làm | `BE/auth/adapter/out/redis/session_store.go` (Consume xóa ngay) |
 
 ## §1 Tài khoản
 
@@ -137,3 +138,4 @@ Chưa có.
 |---|---|---|---|
 | 1 | 19/12/2026 | Sửa B1, B2, B3 | Không có lỗi mới ngoài B3 (tìm thấy khi lập backlog) |
 | 2 | 19/12/2026 | Cảnh báo (§6): giá, khối lượng, tin, thông báo web, email | Gửi lại email khi QUIT lỗi; email chậm chặn vòng kiểm tra giá. Đã sửa cả hai |
+| 3 | 19/12/2026 | Bảng giá (§2) và bộ lọc (§7), ô tìm nhanh, 3 chỉ số; chạy thử stack riêng với dữ liệu giả | Số trang quá lớn làm tràn số (đã sửa); B4 (tìm thấy khi chạy thử) |

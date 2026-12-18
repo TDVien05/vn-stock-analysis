@@ -83,6 +83,7 @@ Thang `gray-50 … gray-950`: tạo đủ 11 bậc từ `text-muted` (ví dụ d
 | Đăng nhập / đăng ký `(auth)` | Theo theme | Form gọn, không animate form |
 | Bảng điện (trang chủ `(main)/page.tsx`) | Theo theme | Mật độ cao, header bảng dính (`sticky`), không smooth scroll |
 | Chi tiết mã `stocks/[symbol]/*` | Theo theme | Biểu đồ nến + tab Tổng quan / AI / Tin tức (hiện Tin tức là panel xếp dọc, chưa có hệ tab) |
+| Cổ phiếu `stocks` | Theo theme | Bảng giá chung `BoardTable`: trần, TC, sàn (từ `lg`), giá, thay đổi, khối lượng; bấm tiêu đề để sắp xếp; giá đổi thì nháy nền bằng CSS (`flash-up`, `flash-down`). Tab Toàn thị trường thêm GTGD và ngày của giá |
 | Watchlist, Screener | Theo theme | Dùng chung component bảng với bảng điện |
 | Cảnh báo `alerts` | Theo theme | Trái: form đặt cảnh báo; phải: danh sách đang đặt và hộp thông báo, mục mới có chấm `primary`. Số chưa đọc trên chuông ở sidebar và thanh trên điện thoại |
 | Nhật ký giao dịch `journal` | Theo theme | Bảng giao dịch, thống kê, biểu đồ lãi/lỗ |

@@ -61,7 +61,7 @@ src/
 │   ├── insight/                 # Đã dựng: tab /analysis (biểu đồ giá PriceChartPanel lấy từ stocks qua index.ts, chỉ báo kỹ thuật, nhận định AI tách theo mục), AnalysisLink ở trang mã. Cảnh báo `DataNotice` đầu panel dữ liệu khi nến cuối chưa chốt, cũ hoặc không rõ (có ngày nến cuối); snapshot tự tải lại mỗi 5 giây khi `stale`/`no_data` rồi 60 giây, và làm mới biểu đồ giá khi có nến mới. Đổi phong cách/ký quỹ vẫn giữ bản đang xem (có ghi lựa chọn của nó); phân tích lại mà nhận đúng bản cũ thì báo không phân tích lại
 │   ├── watchlist/
 │   ├── alerts/                  # Đã dựng: /alerts (đặt cảnh báo, hộp thông báo), NotificationBell ở khung app (hỏi lại mỗi 30 giây), AlertLink ở trang mã
-│   ├── screener/
+│   ├── screener/                # Đã dựng: /screener (tiêu chí, bộ lọc đã lưu); bảng kết quả là BoardResults của stocks
 │   ├── news/                    # Đã dựng: trang /news (mục Tin tức trên menu, nhập mã để xem tin) và NewsPanel ở trang mã; tóm tắt AI khi bấm, cần đăng nhập
 │   ├── paper-trading/            # Đã dựng: /paper, chơi ảo bằng tiền ảo (tài khoản, đặt lệnh, danh mục, lịch sử)
 │   └── trading-journal/          # Đã dựng: /journal, lệnh, nắm giữ, thống kê, ảnh biểu đồ (tải qua apiBlob), AI xem lại

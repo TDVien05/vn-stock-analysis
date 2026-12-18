@@ -58,7 +58,7 @@
   },
   "nav": {
     "label": "Main navigation",
-    "search": "Symbol or company name",
+    "search": "Symbol, company",
     "platform": "Platform",
     "dashboard": "Dashboard",
     "watchlist": "Watchlist",

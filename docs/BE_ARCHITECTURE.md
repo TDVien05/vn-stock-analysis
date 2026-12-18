@@ -94,6 +94,7 @@ backend/
 │   ├── news/                     # Tin tức theo mã: tìm (TinyFish Search), đọc bài (TinyFish Fetch), AI tóm tắt
 │   ├── journal/                  # Nhật ký giao dịch: lệnh tự nhập, lãi/lỗ, ảnh biểu đồ, AI xem lại
 │   ├── paper/                    # Chơi ảo: tài khoản tiền ảo, khớp theo giá cache, T+2
+│   ├── screener/                 # Bộ lọc cổ phiếu đã lưu (dữ liệu bảng giá lấy từ market/board)
 │   ├── alert/                    # Cảnh báo giá, khối lượng, tin tức; thông báo trên web và email
 │   │                             # Mỗi feature dự kiến có cùng bố cục: domain, port/{in,out}, application, adapter/...
 │   │
@@ -295,6 +296,13 @@ Câu hỏi ──> embedding ──> pgvector tìm đoạn liên quan ──> gh
 - **Khớp lệnh** (`POST /api/v1/paper/orders {symbol, side, quantity}`): pha thị trường từ `mkt:calendar` phải là `continuous` (theo phiên HOSE, dùng chung cho HNX/UPCOM); giá là giá khớp gần nhất trong cache (nghìn đồng × 1000), phải của hôm nay và không cũ hơn `PAPER_MAX_PRICE_AGE`. Mã chưa theo dõi được xếp hàng cho worker (`StockQuery`), lệnh trả `price_unavailable`.
 - **T+2**: `sellable_at` = 13:00 của ngày làm việc thứ hai sau ngày mua theo danh sách ngày làm việc DNSE; danh sách không đủ dài thì `calendar_unavailable`.
 - **Sổ tiền**: tiền mặt, giá vốn (bình quân gia quyền), lãi/lỗ tính lại từ các lệnh đã khớp; kiểm tra và ghi trong một transaction có advisory lock theo user. Chơi lại = xóa tài khoản (cascade). Mọi truy vấn lọc theo `user_id`.
+
+### Bảng giá toàn thị trường và bộ lọc
+
+- **Quét cuối ngày** (`market/application/eod_sync.go`, `bootstrap/worker_eod.go`): worker gọi nến ngày một lần cho mỗi mã trong danh mục, chỉ ngoài giờ giao dịch (ngày làm việc: sau 15:30 hoặc trước 08:00), theo nhịp `MARKET_EOD_PER_HOUR` (mặc định 600, 0 là tắt) và cùng rate limiter. Thứ tự VN100, HNX30, HOSE, HNX, UPCOM. Kết quả ở hash Redis `mkt:eod` (giá đóng, giá phiên trước, khối lượng, giá trị giao dịch bình quân 20 phiên, ngày), có ghi ngày đã quét nên khởi động lại thì chạy tiếp. Gặp 429 thì nghỉ 5 phút; mỗi mã thử tối đa 3 lần một ngày.
+- **`GET /api/v1/market/board`** (công khai): ghép danh mục, `mkt:eod` và giá trong phiên của mã đang theo dõi; giữ trong bộ nhớ 5 giây. Tham chiếu theo đúng phiên của giá (`domain.BasisOf`, cùng quy tắc với `basisOf` ở FE). Giá trị chưa biết là `null`, luôn xếp cuối, và không lọt qua bộ lọc số. `coverage` cho biết bao nhiêu mã đã có giá.
+- **Bộ lọc đã lưu** (feature `screener`, bảng `screener_filters`, migration `000009`): tiêu chí có kiểu, kiểm tra như bảng giá, tối đa `SCREENER_MAX_FILTERS` mỗi người, lọc theo `user_id`.
+- Ngành và vốn hóa chưa có nguồn dữ liệu (BACKLOG.md, câu hỏi C3).
 
 ### Cảnh báo (feature `alert`)
 
