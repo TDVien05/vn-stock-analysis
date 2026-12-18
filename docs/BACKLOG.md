@@ -45,9 +45,9 @@
 | M1 | Tên, sàn, rổ chỉ số, ngày niêm yết | P1 | xong | `FE/features/stocks/components/stock-view.tsx:218` |
 | M2 | Ngành, vốn hóa, ban lãnh đạo, cổ đông lớn | P2 | chờ tôi | Không có trong spec DNSE 2026-09-15. Xem câu hỏi C3 |
 | M3 | Biểu đồ nến/đường theo ngày và tuần, MA, RSI, MACD, Bollinger | P1 | xong | `FE/features/stocks/components/price-chart-panel.tsx:130` |
-| M4 | Biểu đồ theo tháng và năm | P2 | chưa làm | `price-chart-panel.tsx:23` chỉ có `1D`, `1W` |
+| M4 | Biểu đồ theo tháng và năm | P2 | xong | `BE/market/application/long_sync.go`, `BE/market/domain/aggregate.go`, `FE/features/stocks/components/price-chart-panel.tsx` |
 | M5 | Tin liên quan và AI tóm tắt | P1 | xong | `BE/news/application/articles.go:90`, `summary.go:35` |
-| M6 | Lịch chia cổ tức, đại hội cổ đông | P1 | chưa làm | không có; DNSE có `GET /market/corporate-actions` (sự kiện quyền sắp tới) |
+| M6 | Lịch chia cổ tức, đại hội cổ đông | P1 | xong | `BE/market/adapter/out/dnse/corporate_source.go`, `FE/features/stocks/components/events-panel.tsx`; chưa thử với DNSE thật |
 | M7 | Giải thích thuật ngữ | P1 | xong | `FE/shared/components/ui/term.tsx:23` |
 
 ## §4 Gợi ý từ AI
@@ -140,3 +140,4 @@
 | 2 | 19/12/2026 | Cảnh báo (§6): giá, khối lượng, tin, thông báo web, email | Gửi lại email khi QUIT lỗi; email chậm chặn vòng kiểm tra giá. Đã sửa cả hai |
 | 3 | 19/12/2026 | Bảng giá (§2) và bộ lọc (§7), ô tìm nhanh, 3 chỉ số; chạy thử stack riêng với dữ liệu giả | Số trang quá lớn làm tràn số (đã sửa); B4 (tìm thấy khi chạy thử) |
 | 4 | 19/12/2026 | Tài khoản (§1), nhập/xuất CSV (§8), B4 | Liên kết đặt lại mật khẩu cũ vẫn dùng được sau khi đã đổi mật khẩu (đã sửa, có test) |
+| 5 | 19/12/2026 | Nến tháng/năm và sự kiện quyền (§3) | Phân trang dừng sớm khi thiếu `totalRecords`; lỗi ghi Redis làm worker tải lại lịch sử liên tục. Đã sửa cả hai |
