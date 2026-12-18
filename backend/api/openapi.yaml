@@ -1,0 +1,957 @@
+openapi: 3.0.3
+info:
+  title: Stock Analysis API
+  version: 0.1.0
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+  - name: market
+  - name: news
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Sign in with email and password
+      description: Returns an access token in the body and sets the refresh token as an httpOnly cookie. Rate limited per IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        '200':
+          description: Signed in
+          headers:
+            Set-Cookie:
+              schema: { type: string, example: refresh_token=...; Path=/; HttpOnly; Secure; SameSite=Lax }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Rotate the refresh token and get a new access token
+      description: Reads the refresh_token cookie. The old refresh token stops working.
+      responses:
+        '200':
+          description: New tokens
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoke the session and clear the cookie
+      responses:
+        '204': { description: Signed out }
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Current user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Error' }
+  /market/indices/{name}:
+    get:
+      tags: [market]
+      summary: Latest snapshot of a market index (from the worker cache)
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string, example: VNINDEX } }
+      responses:
+        '200':
+          description: Snapshot
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IndexSnapshot' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /market/catalog:
+    get:
+      tags: [market]
+      summary: Search the full symbol listing (HOSE, HNX, UPCOM stocks and ETFs)
+      description: Served from the cache the worker fills from DNSE; never calls DNSE. Search ignores case and Vietnamese accents.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 60 }, description: Symbol or part of the company name }
+        - { name: marketId, in: query, schema: { type: string, enum: [STO, STX, UPX] }, description: STO HOSE, STX HNX, UPX UPCOM }
+        - { name: groupId, in: query, schema: { type: string, enum: [ST, EF] }, description: ST stock, EF ETF }
+        - { name: index, in: query, schema: { type: string }, description: Index membership, e.g. VN30 }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: One page of matches
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, pageSize]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [symbol, name, shortName, marketId, securityGroupId, indices]
+                      properties:
+                        symbol: { type: string }
+                        name: { type: string }
+                        shortName: { type: string }
+                        marketId: { type: string }
+                        securityGroupId: { type: string }
+                        indices: { type: array, items: { type: string } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /market/stocks:
+    get:
+      tags: [market]
+      summary: Tracked symbols (MARKET_SYMBOLS) with their latest cached price
+      responses:
+        '200':
+          description: Tracked symbols; `trades` is empty in this list view
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stocks:
+                    type: array
+                    items: { $ref: '#/components/schemas/Stock' }
+  /market/stocks/{symbol}:
+    get:
+      tags: [market]
+      summary: One tracked symbol from the worker cache
+      description: |
+        Prices are passed through as DNSE reports them (the DNSE spec does not state the unit).
+        Change versus reference is computed by the client from `limits.reference`.
+        A listed symbol that is not tracked yet is queued for the worker and returned with `pending: true` and only `instrument` filled; the worker then tracks it (REST polling, capped, dropped after it is no longer viewed).
+        404 `not_tracked` when the symbol is not in the listing; 404 `no_data` before the worker has cached a tracked symbol.
+      parameters:
+        - { name: symbol, in: path, required: true, schema: { type: string, example: HPG } }
+      responses:
+        '200':
+          description: Stock
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Stock' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /market/stream:
+    get:
+      tags: [market]
+      summary: Realtime market updates (Server-Sent Events)
+      description: |
+        Public, read-only. Events: `index` (same JSON as `IndexSnapshot`) and `candle`
+        (`{type, symbol, resolution, candle:{time,open,high,low,close,volume}}`), `trade` (`{symbol, price, trade}`)
+        and `quote` (`{symbol, quote}`). The worker feeds
+        it from the DNSE WebSocket via Redis Pub/Sub. Clients should auto-reconnect (EventSource does).
+      responses:
+        '200':
+          description: Event stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+        '503': { $ref: '#/components/responses/Error' }
+  /market/ohlc:
+    get:
+      tags: [market]
+      summary: Cached OHLCV candles
+      parameters:
+        - { name: type, in: query, schema: { type: string, enum: [STOCK, DERIVATIVE, INDEX], default: STOCK } }
+        - { name: symbol, in: query, required: true, schema: { type: string, example: VNINDEX } }
+        - { name: resolution, in: query, schema: { type: string, enum: ['1', '3', '5', '15', '30', 1H, 1D, 1W], default: 1D } }
+      responses:
+        '200':
+          description: Candles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Series' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /market/status:
+    get:
+      tags: [market]
+      summary: Is the market open
+      description: |
+        Public. From the worker's trading calendar: DNSE `working-dates` (holidays) and the latest
+        `trading-session` event of HOSE board G1. `phase` is one of `unknown`, `non_working`, `pre_open`,
+        `opening_auction`, `continuous`, `lunch`, `closing_auction`, `halted`, `closed`. `open` is true while
+        orders are matched (auctions and halts included). Before the worker has data it answers from
+        weekdays and a rough 08:45-15:15 window.
+      responses:
+        '200':
+          description: Market status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [open, phase, workingDay, nextWorkingDate]
+                properties:
+                  open: { type: boolean }
+                  phase: { type: string }
+                  workingDay: { type: boolean }
+                  nextWorkingDate: { type: string, example: '2026-12-14', description: First working date after today }
+                  sessionTime: { type: string, format: date-time, nullable: true }
+  /market/streaming:
+    get:
+      tags: [market]
+      summary: Symbols that currently receive realtime data
+      description: |
+        Public. Symbols in `MARKET_SYMBOLS` plus watched symbols that fit the realtime budget
+        (`MARKET_STREAM_MAX_SYMBOLS`). Other tracked symbols refresh over REST only.
+      responses:
+        '200':
+          description: Realtime symbols
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [symbols]
+                properties:
+                  symbols: { type: array, items: { type: string } }
+  /watchlists:
+    get:
+      tags: [watchlist]
+      summary: The caller's watchlists
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Lists with their symbols
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [watchlists]
+                properties:
+                  watchlists: { type: array, items: { $ref: '#/components/schemas/Watchlist' } }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [watchlist]
+      summary: Create a watchlist
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WatchlistName' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Watchlist' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /watchlists/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [watchlist]
+      summary: Rename a watchlist
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WatchlistName' }
+      responses:
+        '200':
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Watchlist' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [watchlist]
+      summary: Delete a watchlist
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /watchlists/{id}/symbols/{symbol}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: symbol, in: path, required: true, schema: { type: string, example: FPT } }
+    put:
+      tags: [watchlist]
+      summary: Add a symbol (idempotent)
+      description: |
+        The symbol must be in the listing (`/market/catalog`). Watched symbols get realtime data while the
+        shared budget allows; the rest refresh over REST. A list that is not the caller's is 404.
+        Errors: `unknown_symbol` and `too_many_items` (422), `catalog_unavailable` (503).
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The list after the change
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Watchlist' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [watchlist]
+      summary: Remove a symbol
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The list after the change
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Watchlist' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /insight/{symbol}:
+    get:
+      tags: [insight]
+      summary: Inputs of a style-based reading (no AI call)
+      description: |
+        Public. Technical indicators computed from cached daily bars (prices in thousand VND; vs*, change* and
+        atr14Pct in percent; null when there are too few bars).
+      parameters:
+        - { name: symbol, in: path, required: true, schema: { type: string, example: FPT } }
+      responses:
+        '200':
+          description: Snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol: { type: string }
+                  technical: { $ref: '#/components/schemas/InsightTechnical' }
+                  data: { $ref: '#/components/schemas/InsightDataStatus' }
+        '404': { description: 'no_data: no price history', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/Error' }
+  /insight/{symbol}/analysis:
+    post:
+      tags: [insight]
+      summary: AI reading against the criteria of an investing style
+      description: |
+        Needs a signed-in user and is rate limited. Assesses how the technical indicators meet
+        the chosen style's criteria. For non-admin callers it never recommends buying or selling. Admin callers
+        also get a last "Kết luận"/"Conclusion" section and `verdict` (buy / not_yet / insufficient), backed by at
+        least 2 values from the input data, or "insufficient". No caller gets a price target, entry,
+        exit or stop price or a margin ratio; an answer that does is refused (`advice_blocked`, 502). Plain text in the
+        requested locale. Clients must show the AI disclaimer next to it.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: symbol, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [style]
+              properties:
+                style: { type: string, enum: [long_term, cyclical, swing] }
+                margin: { type: boolean, default: false }
+                locale: { type: string, enum: [vi, en], default: vi }
+      responses:
+        '200':
+          description: The reading and the indicators it was written from
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol: { type: string }
+                  style: { type: string, enum: [long_term, cyclical, swing] }
+                  margin: { type: boolean }
+                  locale: { type: string }
+                  text: { type: string, description: Plain text; never HTML or Markdown }
+                  model: { type: string }
+                  generatedAt: { type: string, format: date-time }
+                  technical: { allOf: [{ $ref: '#/components/schemas/InsightTechnical' }], nullable: true }
+                  data: { $ref: '#/components/schemas/InsightDataStatus' }
+                  sections:
+                    type: array
+                    items: { type: string }
+                    description: The headings the text is written under, in order (6, or 7 with margin, plus the conclusion for admins), so a client can split it.
+                  verdict:
+                    type: string
+                    enum: [buy, not_yet, insufficient]
+                    description: Admin callers only; absent for everyone else.
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { description: no_data, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: 'validation_error: bad symbol or style', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/Error' }
+        '502': { description: 'llm_failed, advice_blocked', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '503': { description: llm_not_configured, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /news/{symbol}:
+    get:
+      tags: [news]
+      summary: Recent news articles about a symbol
+      description: |
+        Needs a signed-in user; rate limited per user (NEWS_RATE_LIMIT). Articles from the last NEWS_LOOKBACK
+        on the NEWS_DOMAINS sites, found with TinyFish Search and cached NEWS_CACHE_TTL per symbol: opening a
+        symbol again within that time spends no search. Newest dated articles first; `publishedAt` is null when
+        the search only gave a relative date (then `dateText`, e.g. "2 giờ trước"). Only the title, snippet,
+        source and link are returned, never the page text.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: symbol, in: path, required: true, schema: { type: string, example: FPT } }
+      responses:
+        '200':
+          description: Articles (possibly empty)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol: { type: string }
+                  fetchedAt: { type: string, format: date-time }
+                  articles: { type: array, items: { $ref: '#/components/schemas/NewsArticle' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { description: 'unknown_symbol: not in the listing', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '502': { description: news_failed, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '503': { description: 'news_not_configured (no TINYFISH_API_KEY), news_quota (daily allowance used), news_busy (per-minute budget used, Retry-After), catalog_unavailable', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /news/{symbol}/summary:
+    post:
+      tags: [news]
+      summary: AI summary of the top news articles
+      description: |
+        Needs a signed-in user; rate limited per user (NEWS_SUMMARY_RATE_LIMIT). Reads the first NEWS_FETCH_COUNT
+        articles with TinyFish Fetch (snippets when a page cannot be read) and has LLM_MODEL_CHAT summarize them in
+        the requested locale, citing them as [1], [2]... in the order of `sources`. It repeats no broker rating or
+        price target and gives no buy/sell advice; an answer that does is refused (`llm_failed`). Cached per symbol,
+        locale and article set. Plain text. Clients must show the AI disclaimer next to it.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: symbol, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                locale: { type: string, enum: [vi, en], default: vi }
+      responses:
+        '200':
+          description: The summary and the articles it cites
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol: { type: string }
+                  locale: { type: string }
+                  text: { type: string, description: Plain text; never HTML or Markdown }
+                  model: { type: string }
+                  generatedAt: { type: string, format: date-time }
+                  sources: { type: array, items: { $ref: '#/components/schemas/NewsArticle' } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { description: 'no_news, unknown_symbol', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '502': { description: 'llm_failed, news_failed', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '503': { description: 'llm_not_configured, news_not_configured, news_quota, news_busy', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /journal:
+    get:
+      tags: [journal]
+      summary: The signed-in user's trading journal
+      description: |
+        Private: every query is scoped to the caller. All money is VND. Weighted average cost including buy fees;
+        realized P/L of a sell is its proceeds minus fee, tax and that cost. Win rate is the share of sell orders with
+        P/L above 0. Dividends and splits are not handled. Filters narrow trades and statistics, not holdings.
+        `last` and the unrealized figures are null when the symbol has no tracked price.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: symbol, in: query, schema: { type: string } }
+        - { name: tag, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: trades (newest first), holdings, stats, byTag, monthly, tags, symbols
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  trades: { type: array, items: { $ref: '#/components/schemas/JournalTrade' } }
+                  holdings:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        symbol: { type: string }
+                        quantity: { type: integer }
+                        cost: { type: integer }
+                        avgCost: { type: integer }
+                        last: { type: integer, nullable: true }
+                        value: { type: integer, nullable: true }
+                        unrealized: { type: integer, nullable: true }
+                        unrealizedPct: { type: number, nullable: true }
+                  stats: { $ref: '#/components/schemas/JournalStats' }
+                  byTag: { type: array, description: JournalStats plus tag, items: { $ref: '#/components/schemas/JournalStats' } }
+                  monthly:
+                    type: array
+                    items: { type: object, properties: { month: { type: string, example: '2026-03' }, pnl: { type: integer } } }
+                  tags: { type: array, items: { type: string } }
+                  symbols: { type: array, items: { type: string } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+  /journal/trades:
+    post:
+      tags: [journal]
+      summary: Record a trade
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/JournalTradeInput' } } }
+      responses:
+        '201': { description: The trade, content: { application/json: { schema: { $ref: '#/components/schemas/JournalTrade' } } } }
+        '400': { description: 'validation_error, unknown_symbol', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { description: 'oversell, too_many_trades', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '503': { description: catalog_unavailable, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /journal/trades/{id}:
+    put:
+      tags: [journal]
+      summary: Change a trade
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/JournalTradeInput' } } }
+      responses:
+        '200': { description: The trade, content: { application/json: { schema: { $ref: '#/components/schemas/JournalTrade' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { description: 'not_found (also for another user''s trade)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: oversell, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    delete:
+      tags: [journal]
+      summary: Delete a trade and its images
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: 'oversell: a later sell needs these shares', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /journal/trades/{id}/images:
+    post:
+      tags: [journal]
+      summary: Attach a chart image (PNG, JPEG or WebP by content, JOURNAL_MAX_IMAGE_MB)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, properties: { image: { type: string, format: binary } } }
+      responses:
+        '201': { description: 'id, contentType, size' }
+        '400': { description: image_type, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: too_many_images, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '413': { description: image_too_large, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /journal/trades/{id}/images/{imageId}:
+    get:
+      tags: [journal]
+      summary: The image bytes (only through this authenticated route)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: imageId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Image, content: { image/*: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [journal]
+      summary: Remove an image
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: imageId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /journal/review:
+    post:
+      tags: [journal]
+      summary: AI review of the trading habits
+      description: |
+        Runs only on request; rate limited per user (JOURNAL_REVIEW_RATE_LIMIT). LLM_MODEL_CHAT receives the last 40
+        sell orders as percentages, dates, counts, tags, feelings and the user's notes: no amounts, quantities, prices
+        or images are added by the app. Plain text, not stored. An answer that advises buying or selling is refused.
+        Clients must show the AI disclaimer next to it.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { locale: { type: string, enum: [vi, en] } } } } }
+      responses:
+        '200': { description: 'text, model, trades (number of sell orders read)' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { description: nothing_to_review, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/Error' }
+        '502': { description: llm_failed, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '503': { description: llm_not_configured, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /paper:
+    get:
+      tags: [paper]
+      summary: The signed-in user's virtual trading account (play money)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: >-
+            initialCash, cash, realized, total, pnl, pnlPct (the last three null when a holding has no price),
+            holdings (quantity, sellable, avgCost, cost, last, value, unrealized, unrealizedPct, nextArrival),
+            fills newest first (symbol, side, quantity, price, fee, tax, filledAt, sellableAt, pnl),
+            market (open, phase, nextWorkingDate), rules (lot, feeBps, taxBps). Money is VND.
+        '401': { $ref: '#/components/responses/Error' }
+  /paper/orders:
+    post:
+      tags: [paper]
+      summary: Fill a virtual order at the latest matched price, during continuous matching only
+      description: No real order is sent anywhere. The price is never taken from the client.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [symbol, side, quantity]
+              properties:
+                symbol: { type: string, example: FPT }
+                side: { type: string, enum: [buy, sell] }
+                quantity: { type: integer, multipleOf: 100, minimum: 100 }
+      responses:
+        '201': { description: The fill }
+        '400': { description: 'validation_error, unknown_symbol', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { description: 'market_closed, insufficient_cash, insufficient_shares, not_settled, too_many_orders', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '503': { description: 'price_unavailable, calendar_unavailable', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /paper/reset:
+    post:
+      tags: [paper]
+      summary: Delete the virtual account and its history
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Reset }
+        '401': { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    JournalTradeInput:
+      type: object
+      required: [symbol, side, date, price, quantity]
+      properties:
+        symbol: { type: string, example: FPT }
+        side: { type: string, enum: [buy, sell] }
+        date: { type: string, format: date }
+        price: { type: integer, description: 'VND per share, at least 100; 0 only for a buy (bonus shares)' }
+        quantity: { type: integer, minimum: 1 }
+        fee: { type: integer }
+        tax: { type: integer }
+        reason: { type: string, maxLength: 2000 }
+        takeProfit: { type: integer, nullable: true }
+        stopLoss: { type: integer, nullable: true }
+        emotion: { type: string, enum: ['', calm, confident, fomo, fear, greed, impatient] }
+        tags: { type: array, maxItems: 10, items: { type: string, maxLength: 30 } }
+        review: { type: string, maxLength: 2000 }
+    JournalTrade:
+      allOf:
+        - { $ref: '#/components/schemas/JournalTradeInput' }
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            images:
+              type: array
+              items: { type: object, properties: { id: { type: string }, contentType: { type: string }, size: { type: integer } } }
+            pnl: { type: integer, nullable: true, description: Realized, sells only }
+            pnlPct: { type: number, nullable: true }
+    JournalStats:
+      type: object
+      properties:
+        count: { type: integer }
+        wins: { type: integer }
+        losses: { type: integer }
+        total: { type: integer }
+        winRate: { type: number, nullable: true }
+        average: { type: integer, nullable: true }
+        avgWin: { type: integer, nullable: true }
+        avgLoss: { type: integer, nullable: true }
+        best: { type: object, nullable: true, properties: { symbol: { type: string }, date: { type: string }, pnl: { type: integer } } }
+        worst: { type: object, nullable: true, properties: { symbol: { type: string }, date: { type: string }, pnl: { type: integer } } }
+    NewsArticle:
+      type: object
+      properties:
+        url: { type: string, format: uri, description: http(s) link to the publisher's page }
+        title: { type: string }
+        snippet: { type: string, description: Plain text, at most about 400 characters }
+        source: { type: string, example: CafeF }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        dateText: { type: string, description: Relative date when publishedAt is null }
+    InsightDataStatus:
+      type: object
+      description: |
+        Whether the last daily bar is final, judged against the market calendar. `stale`: newer sessions exist
+        that are not cached yet (reading the symbol also queues it for the worker). `no_new_trades`: the cache is
+        current but the symbol had no matched trade since the bar. `unknown`: the calendar cannot tell.
+      properties:
+        state: { type: string, enum: [in_progress, closed, stale, no_new_trades, unknown] }
+        sessionDate: { type: string, example: '2026-12-17', description: 'Latest session the bar is judged against; empty when unknown' }
+    InsightTechnical:
+      type: object
+      description: Indicators from daily bars. Null when there are too few bars.
+      properties:
+        bars: { type: integer }
+        lastDate: { type: string, example: '2026-12-11' }
+        lastClose: { type: number, description: thousand VND }
+        sma20: { type: number, nullable: true }
+        sma50: { type: number, nullable: true }
+        sma200: { type: number, nullable: true }
+        vsSma20: { type: number, nullable: true }
+        vsSma50: { type: number, nullable: true }
+        vsSma200: { type: number, nullable: true }
+        rsi14: { type: number, nullable: true }
+        macd: { type: number, nullable: true }
+        macdSignal: { type: number, nullable: true }
+        macdHistogram: { type: number, nullable: true }
+        atr14Pct: { type: number, nullable: true }
+        volumeRatio20: { type: number, nullable: true }
+        avgVolume20: { type: number, nullable: true }
+        high20: { type: number, nullable: true }
+        low20: { type: number, nullable: true }
+        vsHigh20: { type: number, nullable: true }
+        vsLow20: { type: number, nullable: true }
+        high60: { type: number, nullable: true }
+        low60: { type: number, nullable: true }
+        vsHigh60: { type: number, nullable: true }
+        vsLow60: { type: number, nullable: true }
+        change20: { type: number, nullable: true }
+        change60: { type: number, nullable: true }
+        change120: { type: number, nullable: true }
+        change250: { type: number, nullable: true }
+        adx14: { type: number, nullable: true }
+        plusDi: { type: number, nullable: true }
+        minusDi: { type: number, nullable: true }
+        bbUpper: { type: number, nullable: true }
+        bbLower: { type: number, nullable: true }
+        bbWidthPct: { type: number, nullable: true }
+        bbWidthRank120: { type: number, nullable: true }
+        obv20Pct: { type: number, nullable: true }
+        rangePos60: { type: number, nullable: true }
+        signals:
+          type: array
+          description: Reference reading of each group by fixed rules on the numbers above; not a buy or sell signal.
+          items:
+            type: object
+            properties:
+              group: { type: string, enum: [trend, momentum, volume, range, volatility] }
+              bias: { type: string, enum: [positive, neutral, negative, ''], description: Empty when there is no data or the group has no direction. }
+              code: { type: string, enum: [no_data, trend_up, trend_down, trend_mixed, trend_weak, momentum_up, momentum_down, momentum_mixed, overbought, oversold, volume_up, volume_down, volume_balanced, near_high, near_low, mid_range, squeeze, expanded, normal_volatility] }
+    WatchlistName:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 50 }
+    Watchlist:
+      type: object
+      required: [id, name, symbols, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+        symbols:
+          type: array
+          items:
+            type: object
+            required: [symbol, addedAt]
+            properties:
+              symbol: { type: string }
+              addedAt: { type: string, format: date-time }
+    User:
+      type: object
+      required: [id, email, fullName, role]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        fullName: { type: string }
+        role: { type: string, enum: [user, admin] }
+    AuthResponse:
+      type: object
+      required: [accessToken, tokenType, expiresAt, user]
+      properties:
+        accessToken: { type: string }
+        tokenType: { type: string, enum: [Bearer] }
+        expiresAt: { type: string, format: date-time }
+        user: { $ref: '#/components/schemas/User' }
+    IndexSnapshot:
+      type: object
+      properties:
+        name: { type: string }
+        value: { type: number }
+        priorValue: { type: number }
+        change: { type: number }
+        changePercent: { type: number }
+        high: { type: number }
+        low: { type: number }
+        totalVolume: { type: integer }
+        totalValue: { type: number, description: DNSE grossTradeAmount; unit not documented by DNSE }
+        advancers: { type: integer }
+        decliners: { type: integer }
+        unchanged: { type: integer }
+        ceilingCount: { type: integer }
+        floorCount: { type: integer }
+        time: { type: string, format: date-time }
+        fetchedAt: { type: string, format: date-time }
+    Series:
+      type: object
+      properties:
+        type: { type: string }
+        symbol: { type: string }
+        resolution: { type: string }
+        fetchedAt: { type: string, format: date-time }
+        candles:
+          type: array
+          items:
+            type: object
+            properties:
+              time: { type: integer, description: Unix seconds }
+              open: { type: number }
+              high: { type: number }
+              low: { type: number }
+              close: { type: number }
+              volume: { type: integer }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [validation_error, no_data, invalid_credentials, unauthorized, forbidden, rate_limited, not_found, internal_error]
+            message: { type: string }
+    Stock:
+      type: object
+      properties:
+        symbol: { type: string }
+        pending: { type: boolean, description: Queued for tracking; data not available yet }
+        previousClose:
+          type: number
+          nullable: true
+          description: >-
+            Close of the session before the one of the last match, from the daily candles. Use it instead of
+            limits.reference when limits already belong to a later session (published after the close).
+        instrument:
+          nullable: true
+          type: object
+          properties:
+            name: { type: string }
+            shortName: { type: string }
+            marketId: { type: string, description: STO=HOSE, STX=HNX, UPX=UPCOM }
+            securityGroupId: { type: string }
+            listedDate: { type: string }
+            indices: { type: array, items: { type: string } }
+        limits:
+          nullable: true
+          type: object
+          properties:
+            reference: { type: number }
+            ceiling: { type: number }
+            floor: { type: number }
+            status: { type: string, description: HALT or NO_HALT }
+            time: { type: string, format: date-time }
+        price:
+          nullable: true
+          type: object
+          properties:
+            last: { type: number }
+            quantity: { type: integer, format: int64 }
+            open: { type: number }
+            high: { type: number }
+            low: { type: number }
+            volume: { type: integer, format: int64, description: Shares }
+            value: { type: number, description: As DNSE reports it; unit not documented }
+            time: { type: string, format: date-time }
+        quote:
+          nullable: true
+          type: object
+          properties:
+            bids: { type: array, items: { $ref: '#/components/schemas/Level' } }
+            offers: { type: array, items: { $ref: '#/components/schemas/Level' } }
+            totalBid: { type: integer, format: int64 }
+            totalOffer: { type: integer, format: int64 }
+            time: { type: string, format: date-time }
+        trades:
+          type: array
+          description: Newest first, at most 50
+          items:
+            type: object
+            properties:
+              time: { type: string, format: date-time }
+              price: { type: number }
+              quantity: { type: integer, format: int64 }
+              side: { type: string, description: BUY, SELL, or empty when unknown }
+        foreign:
+          nullable: true
+          type: object
+          properties:
+            buyVolume: { type: integer, format: int64 }
+            sellVolume: { type: integer, format: int64 }
+            buyValue: { type: integer, format: int64 }
+            sellValue: { type: integer, format: int64 }
+            roomLimit: { type: integer, format: int64 }
+            buyRoomLeft: { type: integer, format: int64 }
+            time: { type: string, format: date-time }
+    Level:
+      type: object
+      properties:
+        price: { type: number }
+        quantity: { type: integer, format: int64 }

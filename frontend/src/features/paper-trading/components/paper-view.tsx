@@ -1,0 +1,230 @@
+'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import { useState, type ReactNode } from 'react';
+import { Link } from '@/i18n/navigation';
+import { Pnl } from '@/shared/components/data';
+import { Button, Panel, Skeleton, Term, type GlossaryId } from '@/shared/components/ui';
+import { formatDate, formatDateTime, formatNumber } from '@/shared/utils/format';
+import { useAccount, usePaperActions } from '../hooks/use-paper';
+import { errorKey } from '../lib/errors';
+import type { Account } from '../types';
+import { OrderForm } from './order-form';
+
+const head = 'px-2 py-2 font-medium';
+const cell = 'num px-2 py-2 text-right';
+const HOLDING_TERMS: Partial<Record<string, GlossaryId>> = {
+  sellable: 'sellable',
+  avgCost: 'avgCost',
+  unrealized: 'unrealized',
+};
+
+function Table({ headers, children }: { headers: ReactNode[]; children: ReactNode }) {
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full min-w-[640px] text-sm">
+        <thead className="bg-surface-2 text-xs text-text-muted">
+          <tr className="border-b border-hairline">
+            {headers.map((h, i) => (
+              <th key={i} className={`${head} ${i === 0 ? 'text-left' : 'text-right'}`}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function Symbol({ value }: { value: string }) {
+  return (
+    <Link href={`/stocks/${value}`} className="font-semibold hover:underline">
+      {value}
+    </Link>
+  );
+}
+
+function Summary({ account }: { account: Account }) {
+  const t = useTranslations('paper.summary');
+  const locale = useLocale();
+  const money = (v: number | null) => (v === null ? '—' : `${formatNumber(locale, v)} ₫`);
+  const items: [string, ReactNode][] = [
+    ['total', money(account.total)],
+    ['cash', money(account.cash)],
+    ['pnl', <Pnl key="p" value={account.pnl} percent={account.pnlPct} locale={locale} />],
+    ['realized', <Pnl key="r" value={account.realized} locale={locale} />],
+  ];
+  return (
+    <Panel title={t('title', { amount: money(account.initialCash) })}>
+      <dl className="num mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {items.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-xs text-text-muted">
+              {k === 'realized' ? <Term id="realized">{t(k)}</Term> : t(k)}
+            </dt>
+            <dd className="mt-1 text-xl font-semibold tracking-tight">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  );
+}
+
+export function PaperView() {
+  const t = useTranslations('paper');
+  const locale = useLocale();
+  const account = useAccount();
+  const { reset } = usePaperActions();
+  const [confirm, setConfirm] = useState(false);
+  const a = account.data;
+  const error = account.error ?? reset.error;
+  const n = (v: number | null) => (v === null ? '—' : formatNumber(locale, v));
+
+  return (
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-hairline pb-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">{t('title')}</h1>
+          <p className="mt-1 text-sm text-text-muted">{t('subtitle')}</p>
+        </div>
+        {a && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p role="status" className="text-xs text-text-muted">
+              <span className={a.market.open ? 'mr-1.5 text-text' : 'mr-1.5'} aria-hidden>
+                {a.market.open ? '●' : '○'}
+              </span>
+              <span className={a.market.open ? 'font-medium text-text' : ''}>
+                {a.market.open
+                  ? t('market.open')
+                  : t('market.closed', {
+                      date: a.market.nextWorkingDate
+                        ? formatDate(locale, `${a.market.nextWorkingDate}T05:00:00Z`)
+                        : '—',
+                    })}
+              </span>
+            </p>
+            {confirm ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm">{t('reset.ask')}</span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="text-danger"
+                  onClick={() => (reset.mutate(), setConfirm(false))}
+                >
+                  {t('reset.confirm')}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
+                  {t('reset.cancel')}
+                </Button>
+              </div>
+            ) : (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={reset.isPending}
+                onClick={() => setConfirm(true)}
+              >
+                {t('reset.button')}
+              </Button>
+            )}
+          </div>
+        )}
+      </header>
+
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {t(`errors.${errorKey(error)}`)}
+        </p>
+      )}
+
+      {!a ? (
+        !account.isError && <Skeleton className="h-64 w-full" />
+      ) : (
+        <>
+          <Summary account={a} />
+
+          <div className="grid items-stretch gap-4 lg:grid-cols-12">
+            <div className="flex flex-col gap-4 lg:col-span-4">
+              <OrderForm account={a} />
+              <p className="surface flex-1 p-5 text-xs text-text-muted">{t('rules')}</p>
+            </div>
+
+            <div className="flex flex-col gap-4 lg:col-span-8">
+              <Panel title={t('holdings.title')}>
+                {a.holdings.length === 0 ? (
+                  <p className="mt-3 text-sm text-text-muted">{t('holdings.empty')}</p>
+                ) : (
+                  <Table
+                    headers={['symbol', 'quantity', 'sellable', 'avgCost', 'last', 'value', 'unrealized'].map(
+                      (k) => {
+                        const term = HOLDING_TERMS[k];
+                        const label = t(`holdings.${k}`);
+                        return term ? <Term id={term}>{label}</Term> : label;
+                      },
+                    )}
+                  >
+                    {a.holdings.map((h) => (
+                      <tr key={h.symbol} className="border-b border-hairline last:border-0 hover:bg-fill/60">
+                        <td className="px-2 py-2">
+                          <Symbol value={h.symbol} />
+                        </td>
+                        <td className={cell}>{n(h.quantity)}</td>
+                        <td className={cell}>
+                          {n(h.sellable)}
+                          {h.nextArrival && (
+                            <span className="block text-xs text-text-muted">
+                              {t('holdings.arrives', { when: formatDateTime(locale, h.nextArrival) })}
+                            </span>
+                          )}
+                        </td>
+                        <td className={cell}>{n(h.avgCost)}</td>
+                        <td className={cell}>{n(h.last)}</td>
+                        <td className={cell}>{n(h.value)}</td>
+                        <td className="px-2 py-2 text-right">
+                          <Pnl value={h.unrealized} percent={h.unrealizedPct} locale={locale} />
+                        </td>
+                      </tr>
+                    ))}
+                  </Table>
+                )}
+              </Panel>
+
+              <Panel title={t('history.title', { count: a.fills.length })}>
+                {a.fills.length === 0 ? (
+                  <p className="mt-3 text-sm text-text-muted">{t('history.empty')}</p>
+                ) : (
+                  <Table
+                    headers={['time', 'symbol', 'side', 'quantity', 'price', 'fees', 'pnl'].map((k) =>
+                      t(`history.${k}`),
+                    )}
+                  >
+                    {a.fills.map((f) => (
+                      <tr key={f.id} className="border-b border-hairline last:border-0 hover:bg-fill/60">
+                        <td className="num whitespace-nowrap px-2 py-2">
+                          {formatDateTime(locale, f.filledAt)}
+                        </td>
+                        <td className="px-2 py-2 text-right">
+                          <Symbol value={f.symbol} />
+                        </td>
+                        <td className={cell}>{t(`side.${f.side}`)}</td>
+                        <td className={cell}>{n(f.quantity)}</td>
+                        <td className={cell}>{n(f.price)}</td>
+                        <td className={cell}>{n(f.fee + f.tax)}</td>
+                        <td className="px-2 py-2 text-right">
+                          {f.side === 'sell' && <Pnl value={f.pnl} locale={locale} />}
+                        </td>
+                      </tr>
+                    ))}
+                  </Table>
+                )}
+              </Panel>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

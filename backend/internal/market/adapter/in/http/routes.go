@@ -1,0 +1,50 @@
+package http
+
+import (
+	"log/slog"
+
+	"github.com/gin-gonic/gin"
+
+	"stock-analysis/backend/internal/market/port/in"
+)
+
+// Deps is what the market routes need. A nil use case leaves its routes off.
+type Deps struct {
+	Log     *slog.Logger
+	Market  in.MarketQuery
+	Feed    in.MarketFeed
+	Stocks  in.StockQuery
+	Catalog in.CatalogQuery
+	// Streaming lists symbols with realtime data (optional).
+	Streaming in.StreamingQuery
+	// Status says whether the market is open (optional).
+	Status in.MarketStatusQuery
+}
+
+// Routes registers /market on the API group.
+func Routes(v1 *gin.RouterGroup, d Deps) {
+	if d.Market == nil {
+		return
+	}
+	marketH := NewMarketHandler(d.Market, d.Log)
+	m := v1.Group("/market")
+	m.GET("/indices/:name", marketH.Index)
+	m.GET("/ohlc", marketH.OHLC)
+	if d.Stocks != nil {
+		stockH := NewStockHandler(d.Stocks, d.Log)
+		m.GET("/stocks", stockH.List)
+		m.GET("/stocks/:symbol", stockH.Get)
+	}
+	if d.Catalog != nil {
+		m.GET("/catalog", NewCatalogHandler(d.Catalog, d.Log).Search)
+	}
+	if d.Status != nil {
+		m.GET("/status", NewCalendarHandler(d.Status, d.Log).Status)
+	}
+	if d.Streaming != nil {
+		m.GET("/streaming", NewStreamingHandler(d.Streaming, d.Log).List)
+	}
+	if d.Feed != nil {
+		m.GET("/stream", NewMarketStreamHandler(d.Feed).Stream)
+	}
+}

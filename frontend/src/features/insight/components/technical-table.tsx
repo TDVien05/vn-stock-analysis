@@ -1,0 +1,177 @@
+'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import { Term, type GlossaryId } from '@/shared/components/ui';
+import { formatDate } from '@/shared/utils/format';
+import { formatNumber, formatPct, formatPrice, formatSignedPct } from '../lib/format';
+import type { Technical } from '../types';
+
+/** Where a value sits on a 0 to 100 scale, with tick marks (for example RSI 30 and 70). */
+type Meter = { pct: number | null; marks?: number[] };
+type Row = { key: string; value: string; note?: string; meter?: Meter };
+
+/** Position of the close between a low and a high, in percent; null when the range is flat or unknown. */
+function position(close: number, low: number | null, high: number | null): number | null {
+  return low !== null && high !== null && high > low ? ((close - low) / (high - low)) * 100 : null;
+}
+
+/** A thin track with a marker. Decoration only: the numbers stay in the text beside it. */
+function MeterBar({ pct, marks = [] }: Meter) {
+  if (pct === null) return null;
+  const at = (p: number) => `${Math.min(100, Math.max(0, p))}%`;
+  return (
+    <div aria-hidden className="relative mt-1.5 h-1.5 rounded-full bg-fill">
+      {marks.map((m) => (
+        <span key={m} className="absolute inset-y-0 w-px bg-text-muted" style={{ left: at(m) }} />
+      ))}
+      <span
+        className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-text"
+        style={{ left: at(pct) }}
+      />
+    </div>
+  );
+}
+
+/** Which glossary entry explains each row; the closing price needs none. */
+const TERMS: Record<string, GlossaryId> = {
+  sma20: 'sma',
+  sma50: 'sma',
+  sma200: 'sma',
+  rsi14: 'rsi',
+  macd: 'macd',
+  macdSignal: 'macdSignal',
+  macdHistogram: 'macdHistogram',
+  adx14: 'adx',
+  plusDi: 'adx',
+  minusDi: 'adx',
+  bbUpper: 'bollinger',
+  bbLower: 'bollinger',
+  bbWidth: 'bollinger',
+  obv20: 'obv',
+  atr14: 'atr',
+  volumeRatio: 'volumeRatio',
+  avgVolume: 'avgVolume',
+  high20: 'highLow',
+  low20: 'highLow',
+  high60: 'highLow',
+  low60: 'highLow',
+  change20: 'priceChange',
+  change60: 'priceChange',
+  change120: 'priceChange',
+  change250: 'priceChange',
+};
+
+/**
+ * The indicators the AI reading is built from, computed by the backend. Showing them lets the user check
+ * every number the text cites. Colour stays neutral: these are indicators, not a price change to flash.
+ */
+export function TechnicalTable({ t: x }: { t: Technical }) {
+  const t = useTranslations('insight.technical');
+  const locale = useLocale();
+  const price = (v: number | null) => formatPrice(locale, v);
+  const vs = (v: number | null) => formatSignedPct(locale, v);
+
+  const groups: { title: string; rows: Row[] }[] = [
+    {
+      title: t('trend'),
+      rows: [
+        {
+          key: 'close',
+          value: price(x.lastClose),
+          note: formatDate(locale, x.lastDate, { dateStyle: 'medium' }),
+        },
+        { key: 'sma20', value: price(x.sma20), note: vs(x.vsSma20) },
+        { key: 'sma50', value: price(x.sma50), note: vs(x.vsSma50) },
+        { key: 'sma200', value: price(x.sma200), note: vs(x.vsSma200) },
+        { key: 'adx14', value: formatNumber(locale, x.adx14, 1) },
+        { key: 'plusDi', value: formatNumber(locale, x.plusDi, 1) },
+        { key: 'minusDi', value: formatNumber(locale, x.minusDi, 1) },
+      ],
+    },
+    {
+      title: t('momentum'),
+      rows: [
+        { key: 'rsi14', value: formatNumber(locale, x.rsi14, 1), meter: { pct: x.rsi14, marks: [30, 70] } },
+        { key: 'macd', value: formatNumber(locale, x.macd, 3) },
+        { key: 'macdSignal', value: formatNumber(locale, x.macdSignal, 3) },
+        { key: 'macdHistogram', value: formatNumber(locale, x.macdHistogram, 3) },
+      ],
+    },
+    {
+      title: t('volatility'),
+      rows: [
+        { key: 'atr14', value: formatPct(locale, x.atr14Pct) },
+        { key: 'bbUpper', value: price(x.bbUpper) },
+        { key: 'bbLower', value: price(x.bbLower) },
+        { key: 'bbWidth', value: formatPct(locale, x.bbWidthPct) },
+        { key: 'obv20', value: vs(x.obv20Pct) },
+        {
+          key: 'volumeRatio',
+          value: x.volumeRatio20 === null ? '—' : `${formatNumber(locale, x.volumeRatio20)}×`,
+        },
+        { key: 'avgVolume', value: formatNumber(locale, x.avgVolume20, 0) },
+      ],
+    },
+    {
+      title: t('range'),
+      rows: [
+        { key: 'high20', value: price(x.high20), note: vs(x.vsHigh20) },
+        { key: 'low20', value: price(x.low20), note: vs(x.vsLow20) },
+        { key: 'high60', value: price(x.high60), note: vs(x.vsHigh60) },
+        { key: 'low60', value: price(x.low60), note: vs(x.vsLow60) },
+        {
+          key: 'pos20',
+          value: formatPct(locale, position(x.lastClose, x.low20, x.high20)),
+          meter: { pct: position(x.lastClose, x.low20, x.high20) },
+        },
+        {
+          key: 'pos60',
+          value: formatPct(locale, position(x.lastClose, x.low60, x.high60)),
+          meter: { pct: position(x.lastClose, x.low60, x.high60) },
+        },
+      ],
+    },
+    {
+      title: t('change'),
+      rows: [
+        { key: 'change20', value: vs(x.change20) },
+        { key: 'change60', value: vs(x.change60) },
+        { key: 'change120', value: vs(x.change120) },
+        { key: 'change250', value: vs(x.change250) },
+      ],
+    },
+  ];
+
+  return (
+    <div>
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+        {groups.map((g) => (
+          <div key={g.title} className="rounded-lg border border-hairline p-4">
+            <h4 className="text-sm font-medium">{g.title}</h4>
+            <dl className="num mt-3 space-y-2.5 text-sm">
+              {g.rows.map((r) => (
+                <div key={r.key}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-text-muted">
+                      {TERMS[r.key] ? (
+                        <Term id={TERMS[r.key]}>{t(`rows.${r.key}`)}</Term>
+                      ) : (
+                        t(`rows.${r.key}`)
+                      )}
+                    </dt>
+                    <dd className="text-right">
+                      <span className="text-base font-semibold">{r.value}</span>
+                      {r.note && <span className="ml-2 text-xs text-text-muted">{r.note}</span>}
+                    </dd>
+                  </div>
+                  {r.meter && <MeterBar {...r.meter} />}
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-text-muted">{t('note', { bars: x.bars })}</p>
+    </div>
+  );
+}

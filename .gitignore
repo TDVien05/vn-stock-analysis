@@ -1,0 +1,12 @@
+.env
+.env.local
+**/node_modules/
+frontend/.next/
+frontend/coverage/
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+backend/bin/
+backend/tmp/
+.DS_Store
+.idea/
+.vscode/

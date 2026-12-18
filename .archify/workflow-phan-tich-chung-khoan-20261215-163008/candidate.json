@@ -1,0 +1,281 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Luồng phân tích chứng khoán (/analysis)",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-phan-tich-chung-khoan-20261215-163008/phan-tich-chung-khoan.html"
+  },
+  "lanes": [
+    {
+      "id": "ui",
+      "label": "Trình duyệt"
+    },
+    {
+      "id": "api",
+      "label": "API (insight)"
+    },
+    {
+      "id": "data",
+      "label": "Dữ liệu & cache"
+    },
+    {
+      "id": "ai",
+      "label": "AI & lớp chặn",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "u_pick",
+    "a_auth",
+    "a_load",
+    "d_cache",
+    "ai_prompt",
+    "ai_llm",
+    "ai_guard",
+    "a_save",
+    "u_show"
+  ],
+  "nodes": [
+    {
+      "id": "u_pick",
+      "lane": "ui",
+      "col": 0,
+      "type": "frontend",
+      "label": "Chọn mã",
+      "sublabel": "phong cách, ký quỹ, ngôn ngữ",
+      "width": 150
+    },
+    {
+      "id": "u_snap",
+      "lane": "ui",
+      "col": 2,
+      "type": "frontend",
+      "label": "Bảng chỉ báo",
+      "sublabel": "miễn phí, không gọi AI",
+      "width": 150
+    },
+    {
+      "id": "u_show",
+      "lane": "ui",
+      "col": 4,
+      "type": "frontend",
+      "label": "Hiện bài đọc",
+      "sublabel": "kèm AiDisclaimer",
+      "width": 150
+    },
+    {
+      "id": "a_auth",
+      "lane": "api",
+      "col": 0,
+      "type": "security",
+      "label": "Đăng nhập",
+      "sublabel": "JWT + giới hạn theo IP",
+      "width": 150
+    },
+    {
+      "id": "a_load",
+      "lane": "api",
+      "col": 1,
+      "type": "backend",
+      "label": "Tính chỉ báo",
+      "sublabel": "SMA, RSI, MACD, ATR...",
+      "width": 150
+    },
+    {
+      "id": "a_save",
+      "lane": "api",
+      "col": 4,
+      "type": "backend",
+      "label": "Lưu cache + giữ bài",
+      "sublabel": "6 giờ; giữ 24 giờ để lưu",
+      "width": 150
+    },
+    {
+      "id": "d_redis",
+      "lane": "data",
+      "col": 1,
+      "type": "database",
+      "label": "Nến ngày",
+      "sublabel": "Redis, do worker DNSE ghi",
+      "width": 150
+    },
+    {
+      "id": "d_cache",
+      "lane": "data",
+      "col": 2,
+      "type": "database",
+      "label": "Cache bài đọc",
+      "sublabel": "khóa: mã, phong cách, ngày",
+      "width": 150
+    },
+    {
+      "id": "ai_prompt",
+      "lane": "ai",
+      "col": 2,
+      "type": "backend",
+      "label": "Dựng prompt",
+      "sublabel": "số liệu từ DB + tiêu chí",
+      "width": 150
+    },
+    {
+      "id": "ai_llm",
+      "lane": "ai",
+      "col": 3,
+      "type": "cloud",
+      "label": "Mô hình AI",
+      "sublabel": "OpenRouter, model từ env",
+      "width": 150
+    },
+    {
+      "id": "ai_guard",
+      "lane": "ai",
+      "col": 4,
+      "type": "security",
+      "label": "Chặn khuyến nghị",
+      "sublabel": "sai 2 lần thì từ chối",
+      "width": 150
+    },
+    {
+      "id": "ai_verdict",
+      "lane": "ai",
+      "col": 5,
+      "type": "security",
+      "label": "Kết luận (admin)",
+      "sublabel": "dẫn chứng phải có trong số liệu",
+      "width": 150
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "u_pick",
+      "to": "a_auth",
+      "label": "POST analysis",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e0",
+      "from": "u_pick",
+      "to": "a_load",
+      "label": "GET chỉ báo",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "e2",
+      "from": "a_auth",
+      "to": "a_load",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e3",
+      "from": "d_redis",
+      "to": "a_load",
+      "label": "đọc nến",
+      "variant": "default"
+    },
+    {
+      "id": "e4",
+      "from": "a_load",
+      "to": "u_snap",
+      "label": "snapshot",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "e5",
+      "from": "a_load",
+      "to": "d_cache",
+      "label": "tra cache",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e6",
+      "from": "d_cache",
+      "to": "a_save",
+      "label": "có sẵn",
+      "variant": "default",
+      "role": "branch"
+    },
+    {
+      "id": "e7",
+      "from": "d_cache",
+      "to": "ai_prompt",
+      "label": "chưa có",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e8",
+      "from": "ai_prompt",
+      "to": "ai_llm",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e9",
+      "from": "ai_llm",
+      "to": "ai_guard",
+      "label": "bài đọc",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e10",
+      "from": "ai_guard",
+      "to": "ai_llm",
+      "label": "vi phạm: thử lại 1 lần",
+      "variant": "security",
+      "role": "error",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "route": "bottom-channel"
+    },
+    {
+      "id": "e11",
+      "from": "ai_guard",
+      "to": "a_save",
+      "label": "hợp lệ",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e12",
+      "from": "ai_guard",
+      "to": "ai_verdict",
+      "label": "admin",
+      "variant": "security",
+      "role": "branch"
+    },
+    {
+      "id": "e13",
+      "from": "ai_verdict",
+      "to": "a_save",
+      "label": "đủ dẫn chứng",
+      "variant": "security",
+      "role": "branch"
+    },
+    {
+      "id": "e14",
+      "from": "a_save",
+      "to": "u_show",
+      "label": "bài đọc",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Nguồn số liệu",
+      "items": [
+        "Chỉ báo tính từ nến ngày trong Redis, không gọi DNSE theo từng request",
+        "Model chỉ diễn giải; không có báo cáo tài chính"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Ràng buộc",
+      "items": [
+        "Người dùng thường: không khuyến nghị mua/bán, không giá mục tiêu",
+        "Admin: có Kết luận, phải trích ít nhất vài số có trong dữ liệu, nếu không thay bằng không đủ dữ liệu"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,947 @@
+{
+  "common": {
+    "appName": "Phân tích chứng khoán",
+    "language": "Ngôn ngữ",
+    "languages": {
+      "vi": "Tiếng Việt",
+      "en": "English"
+    },
+    "loading": "Đang tải…",
+    "stream": {
+      "live": "Trực tiếp",
+      "connecting": "Đang kết nối…",
+      "offline": "Mất kết nối"
+    },
+    "aiDisclaimer": "Thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.",
+    "toggleTheme": "Đổi giao diện sáng/tối",
+    "chartZoom": {
+      "in": "Phóng to",
+      "out": "Thu nhỏ",
+      "reset": "Đặt lại",
+      "hint": "Lăn chuột hoặc chụm hai ngón để phóng to, kéo để xem quá khứ."
+    }
+  },
+  "auth": {
+    "login": {
+      "metaTitle": "Đăng nhập",
+      "title": "Đăng nhập",
+      "subtitle": "Theo dõi bảng điện, phân tích kỹ thuật và ghi nhật ký giao dịch.",
+      "email": "Email",
+      "emailPlaceholder": "ban@vidu.vn",
+      "password": "Mật khẩu",
+      "showPassword": "Hiện mật khẩu",
+      "hidePassword": "Ẩn mật khẩu",
+      "submit": "Đăng nhập",
+      "submitting": "Đang đăng nhập…",
+      "guestHint": "Chưa có tài khoản? Bạn vẫn xem được bảng điện mà không cần đăng nhập.",
+      "backToBoard": "Vào trang tổng quan"
+    },
+    "validation": {
+      "emailRequired": "Vui lòng nhập email.",
+      "emailInvalid": "Email không hợp lệ.",
+      "passwordRequired": "Vui lòng nhập mật khẩu."
+    },
+    "errors": {
+      "invalid_credentials": "Email hoặc mật khẩu không đúng.",
+      "rate_limited": "Bạn thử quá nhiều lần. Vui lòng đợi một phút rồi thử lại.",
+      "validation_error": "Thông tin đăng nhập không hợp lệ.",
+      "network": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+      "unknown": "Có lỗi xảy ra. Vui lòng thử lại."
+    },
+    "session": {
+      "signedInAs": "Đang đăng nhập: {name}",
+      "logout": "Đăng xuất",
+      "login": "Đăng nhập",
+      "guest": "Khách",
+      "menu": "Tài khoản và cài đặt"
+    }
+  },
+  "nav": {
+    "label": "Điều hướng chính",
+    "search": "Tìm kiếm",
+    "platform": "Nền tảng",
+    "dashboard": "Tổng quan",
+    "watchlist": "Danh sách theo dõi",
+    "alerts": "Cảnh báo",
+    "screener": "Bộ lọc cổ phiếu",
+    "journal": "Nhật ký giao dịch",
+    "soon": "Sắp có",
+    "account": "Tài khoản",
+    "stocks": "Cổ phiếu",
+    "analysis": "Phân tích",
+    "news": "Tin tức",
+    "paper": "Chơi ảo"
+  },
+  "dashboard": {
+    "metaTitle": "Tổng quan",
+    "title": "Tổng quan",
+    "indexLabel": "VN-Index",
+    "breadthLabel": "Tăng / Đứng / Giảm (mã)",
+    "liquidityLabel": "Khối lượng giao dịch (cp)",
+    "noData": "Chưa có dữ liệu. Worker chưa lấy được dữ liệu từ DNSE.",
+    "chartTitle": "Biểu đồ VN-Index",
+    "chartAriaIntraday": "Biểu đồ vùng VN-Index theo nến 15 phút, {count} nến",
+    "volumeMatched": "KL khớp",
+    "watchlistTitle": "Danh sách theo dõi",
+    "watchlistEmpty": "Đăng nhập và thêm mã để theo dõi tại đây.",
+    "movers": "Biến động mạnh",
+    "loading": "Đang tải…",
+    "loadError": "Không tải được dữ liệu. Thử lại sau.",
+    "updatedAt": "Cập nhật {time}",
+    "source": "Nguồn: DNSE LightSpeed",
+    "changeVsPrior": "{change} điểm so với tham chiếu",
+    "ceilingFloor": "Trần {ceiling} · Sàn {floor}",
+    "highLow": "Cao {high} · Thấp {low}",
+    "chartAria": "Biểu đồ vùng giá đóng cửa VN-Index, {count} phiên",
+    "comingSoon": "Sắp có",
+    "subtitle": "Tổng quan thị trường chứng khoán Việt Nam",
+    "vsReference": "so với tham chiếu",
+    "reference": "Tham chiếu",
+    "ceiling": "Trần",
+    "floor": "Sàn",
+    "volumeUnit": "Cổ phiếu khớp hôm nay",
+    "low": "Thấp",
+    "high": "Cao",
+    "rangeLabel": "Khoảng thời gian biểu đồ",
+    "inRange": "trong {range}",
+    "market": {
+      "unknown": "Chưa rõ trạng thái",
+      "non_working": "Ngày nghỉ giao dịch",
+      "pre_open": "Chưa mở cửa",
+      "opening_auction": "Khớp lệnh định kỳ mở cửa (ATO)",
+      "continuous": "Đang giao dịch",
+      "lunch": "Nghỉ trưa",
+      "closing_auction": "Khớp lệnh định kỳ đóng cửa (ATC)",
+      "halted": "Tạm dừng giao dịch",
+      "closed": "Đã đóng cửa",
+      "next": "Phiên kế tiếp {date}"
+    }
+  },
+  "landing": {
+    "metaTitle": "Phân tích chứng khoán: bảng giá, biểu đồ và nhật ký giao dịch",
+    "metaDescription": "Bảng giá realtime, biểu đồ nến có chỉ báo, phân tích AI tham khảo và nhật ký giao dịch cho nhà đầu tư cá nhân.",
+    "title": "Phân tích chứng khoán",
+    "nav": {
+      "label": "Điều hướng trang giới thiệu",
+      "features": "Tính năng",
+      "how": "Cách dùng",
+      "faq": "Hỏi đáp"
+    },
+    "cta": {
+      "start": "Bắt đầu",
+      "signIn": "Đăng nhập",
+      "viewMarket": "Xem thị trường",
+      "openApp": "Vào bảng điều khiển"
+    },
+    "hero": {
+      "titleLine1": "Đọc thị trường bằng dữ liệu,",
+      "titleLine2": "không bằng cảm tính.",
+      "subtitle": "Bảng giá realtime, biểu đồ nến có chỉ báo và AI giúp diễn giải số liệu, gom về một nơi cho nhà đầu tư cá nhân.",
+      "note": "Không đặt lệnh thật, không giữ tiền. Nội dung AI chỉ mang tính tham khảo.",
+      "eyebrow": "Dữ liệu HOSE · HNX · UPCOM"
+    },
+    "features": {
+      "eyebrow": "Tính năng",
+      "title": "Mọi thứ cần để tự phân tích một mã",
+      "lead": "Từ giá khớp từng giây đến chỉ báo kỹ thuật, số liệu được đặt cạnh nhau để bạn tự đưa ra quyết định.",
+      "illustrative": "Hình minh hoạ, số liệu trong hình không phải dữ liệu thật.",
+      "items": {
+        "board": {
+          "title": "Bảng giá realtime",
+          "text": "Giá khớp, khối lượng, trần, sàn, tham chiếu cập nhật trực tiếp. Màu quen thuộc, luôn kèm dấu và mũi tên."
+        },
+        "chart": {
+          "title": "Biểu đồ nến và chỉ báo",
+          "text": "Nến ngày và tuần, phóng to, kéo xem quá khứ, cùng MA, Bollinger, RSI và MACD."
+        },
+        "analysis": {
+          "title": "Phân tích theo phong cách",
+          "text": "Chọn phong cách dài hạn, chu kỳ hay lướt sóng. AI chỉ đánh giá số liệu đáp ứng tiêu chí đến đâu, không nói nên mua hay bán."
+        },
+        "journal": {
+          "title": "Nhật ký và chơi ảo",
+          "text": "Ghi lại từng giao dịch, xem tỷ lệ thắng và lãi/lỗ theo tháng, luyện tay với tài khoản tiền ảo."
+        }
+      }
+    },
+    "how": {
+      "eyebrow": "Cách dùng",
+      "title": "Ba bước, theo nhịp của bạn",
+      "tabsLabel": "Các bước sử dụng",
+      "stepNumber": "Bước {n}",
+      "steps": {
+        "follow": {
+          "label": "Theo dõi",
+          "title": "Theo dõi những mã bạn quan tâm",
+          "text": "Tạo danh sách theo dõi, tìm mã trong toàn bộ danh mục cổ phiếu và ETF, xem giá cập nhật trực tiếp.",
+          "p1": "Danh sách theo dõi có giá realtime",
+          "p2": "Chỉ số VN-Index, HNX-Index, UPCOM-Index",
+          "p3": "Tìm nhanh theo mã hoặc tên doanh nghiệp"
+        },
+        "analyse": {
+          "label": "Phân tích",
+          "title": "Đặt số liệu cạnh nhau",
+          "text": "Trang chi tiết mã gom biểu đồ, chỉ báo kỹ thuật và tin tức liên quan.",
+          "p1": "Biểu đồ nến với MA, Bollinger, RSI, MACD",
+          "p2": "AI diễn giải theo phong cách đầu tư",
+          "p3": "Tin tức theo mã, có link tới bài gốc"
+        },
+        "practise": {
+          "label": "Rèn kỷ luật",
+          "title": "Ghi lại và học từ chính mình",
+          "text": "Nhật ký giao dịch giúp bạn thấy thói quen của mình. Tài khoản tiền ảo để thử ý tưởng mà không mất tiền thật.",
+          "p1": "Lãi/lỗ, tỷ lệ thắng, hiệu quả theo chiến lược",
+          "p2": "AI xem lại nhật ký, chỉ ra thói quen",
+          "p3": "Chơi ảo với lịch T+2 như thật"
+        }
+      }
+    },
+    "faq": {
+      "eyebrow": "Hỏi đáp",
+      "title": "Câu hỏi thường gặp",
+      "items": {
+        "orders": {
+          "q": "Tôi có đặt lệnh mua bán ở đây được không?",
+          "a": "Không. Ứng dụng không kết nối tài khoản chứng khoán, không đặt lệnh thật và không giữ tiền. Phần chơi ảo dùng tiền ảo để luyện tập."
+        },
+        "data": {
+          "q": "Dữ liệu giá lấy từ đâu?",
+          "a": "Giá, chỉ số và lịch giao dịch lấy từ DNSE LightSpeed API (phần dữ liệu thị trường). Máy chủ nhận dữ liệu rồi đẩy tới trình duyệt của bạn."
+        },
+        "ai": {
+          "q": "AI có khuyên tôi nên mua mã nào không?",
+          "a": "Không. AI chỉ diễn giải số liệu đã có: điểm mạnh, rủi ro, mức đáp ứng tiêu chí của phong cách bạn chọn. Thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư."
+        },
+        "privacy": {
+          "q": "Ai xem được nhật ký giao dịch của tôi?",
+          "a": "Chỉ bạn. Mọi truy vấn nhật ký đều lọc theo tài khoản của bạn, kể cả ảnh biểu đồ đính kèm."
+        }
+      },
+      "lead": "Những điều nên biết trước khi dùng. AI chỉ để tham khảo, không phải khuyến nghị đầu tư."
+    },
+    "finalCta": {
+      "title": "Sẵn sàng đọc thị trường theo cách của bạn?",
+      "text": "Xem bảng giá ngay, hoặc đăng nhập để dùng danh sách theo dõi, nhật ký và phân tích."
+    },
+    "footer": {
+      "disclaimer": "Thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư. Ứng dụng không đặt lệnh thật.",
+      "source": "Dữ liệu thị trường: DNSE LightSpeed API.",
+      "linksLabel": "Liên kết"
+    },
+    "art": {
+      "styleLongTerm": "Đầu tư dài hạn",
+      "criterion1": "Giá trên đường SMA200",
+      "criterion2": "Thanh khoản ổn định",
+      "criterion3": "Vượt đỉnh 250 phiên",
+      "disclaimer": "Chỉ mang tính tham khảo",
+      "journal": "Lãi/lỗ theo tháng",
+      "winRate": "Tỷ lệ thắng",
+      "trades": "Giao dịch",
+      "paperCash": "Tiền ảo"
+    },
+    "market": {
+      "windowTitle": "Chỉ số thị trường",
+      "statusUnknown": "Chưa rõ trạng thái",
+      "noData": "Chưa có dữ liệu",
+      "high": "Cao",
+      "low": "Thấp",
+      "value": "GT khớp (đ)",
+      "breadth": "Độ rộng",
+      "updated": "Cập nhật {time} · Nguồn DNSE",
+      "source": "Nguồn: DNSE LightSpeed API"
+    },
+    "strip": {
+      "realOrders": {
+        "label": "Lệnh thật được đặt",
+        "detail": "Không kết nối tài khoản, không giữ tiền"
+      },
+      "exchanges": {
+        "label": "Sàn giao dịch",
+        "detail": "HOSE, HNX và UPCOM"
+      },
+      "languages": {
+        "label": "Ngôn ngữ",
+        "detail": "Tiếng Việt và tiếng Anh"
+      }
+    },
+    "showcase": {
+      "eyebrow": "Sản phẩm",
+      "title": "Một màn hình, đủ dữ liệu để bạn tự quyết",
+      "lead": "Bảng giá, biểu đồ, phân tích và nhật ký nằm trong cùng một khung làm việc, chuyển qua lại không mất mạch."
+    }
+  },
+  "stocks": {
+    "metaTitle": "Cổ phiếu",
+    "title": "Cổ phiếu",
+    "subtitle": "Các mã đang được theo dõi theo thời gian thực",
+    "listEmpty": "Chưa có mã nào được theo dõi. Đặt MARKET_SYMBOLS trong .env của backend rồi khởi động lại worker.",
+    "colSymbol": "Mã",
+    "colPrice": "Giá",
+    "colChange": "Thay đổi",
+    "colVolume": "KL (cp)",
+    "back": "Tất cả cổ phiếu",
+    "notTracked": "Mã này chưa được theo dõi. Nhờ quản trị viên thêm vào MARKET_SYMBOLS.",
+    "noData": "Chưa có dữ liệu. Worker chưa lấy dữ liệu của mã này.",
+    "loadError": "Không tải được dữ liệu. Vui lòng thử lại sau.",
+    "halted": "Tạm ngừng giao dịch",
+    "priceTitle": "Giá",
+    "vsReference": "so với tham chiếu",
+    "ceiling": "Trần",
+    "reference": "Tham chiếu",
+    "floor": "Sàn",
+    "statsTitle": "Hôm nay",
+    "open": "Mở cửa",
+    "high": "Cao nhất",
+    "low": "Thấp nhất",
+    "volume": "KL (cp)",
+    "dayRange": "Biên độ trong ngày",
+    "chartTitle": "Biểu đồ giá",
+    "rangeLabel": "Khoảng thời gian biểu đồ",
+    "inRange": "trong {range}",
+    "chartAria": "Biểu đồ vùng giá đóng cửa {symbol}, {count} phiên",
+    "bookTitle": "Sổ lệnh",
+    "tradesTitle": "Khớp lệnh gần nhất",
+    "foreignTitle": "Nhà đầu tư nước ngoài",
+    "aboutTitle": "Thông tin",
+    "empty": "Chưa có dữ liệu",
+    "about": {
+      "name": "Doanh nghiệp",
+      "market": "Sàn",
+      "indices": "Chỉ số",
+      "listed": "Niêm yết"
+    },
+    "book": {
+      "bid": "Mua",
+      "offer": "Bán",
+      "totalBid": "Tổng mua",
+      "totalOffer": "Tổng bán"
+    },
+    "trades": {
+      "time": "Giờ",
+      "price": "Giá",
+      "quantity": "KL",
+      "side": "Bên",
+      "buy": "Mua",
+      "sell": "Bán"
+    },
+    "foreign": {
+      "buy": "Mua",
+      "sell": "Bán",
+      "net": "Ròng",
+      "roomLeft": "Room mua còn lại"
+    },
+    "chart": {
+      "type": "Kiểu biểu đồ",
+      "candle": "Nến",
+      "line": "Đường",
+      "timeframe": "Khung thời gian",
+      "day": "Ngày",
+      "week": "Tuần",
+      "support": "Đường hỗ trợ",
+      "resistance": "Đường kháng cự",
+      "indicators": "Chỉ báo",
+      "candleAria": "Biểu đồ nến {symbol}, {count} nến",
+      "terms": "Giải thích:",
+      "legend": "Nến: xanh tăng, đỏ giảm, vàng không đổi trong nến. Đường liền: MA20, nét đứt: MA50. Dải: Bollinger (20 phiên, 2 độ lệch chuẩn). Nét chấm S: đường hỗ trợ chạy dưới giá, nối từ hai đáy trở lên; nét gạch dài R: đường kháng cự chạy trên giá, nối từ hai đỉnh trở lên. Đường có thể dốc lên, xuống hoặc đi ngang, không cắt qua nến, và không hiện nếu không có đường nào hợp lệ (theo giá quá khứ, không phải dự báo). RSI 14 có mốc 30 / 70; MACD 12, 26, 9 gồm đường MACD, đường tín hiệu (nét đứt) và biểu đồ cột. DNSE không cung cấp nến tháng và năm."
+    },
+    "trackedTitle": "Đang theo dõi",
+    "pending": "Đang bắt đầu theo dõi mã này, dữ liệu sẽ có sau vài giây đến một phút.",
+    "catalog": {
+      "title": "Tìm mã",
+      "placeholder": "Mã hoặc tên công ty",
+      "exchange": "Sàn",
+      "kind": "Loại",
+      "all": "Tất cả",
+      "stock": "Cổ phiếu",
+      "count": "{count} mã",
+      "empty": "Không có mã phù hợp.",
+      "loadError": "Chưa tải được danh sách mã. Danh sách được đồng bộ từ DNSE khi hệ thống khởi động, hãy thử lại sau ít phút.",
+      "prev": "Trước",
+      "next": "Sau",
+      "hint": "Mở một mã chưa theo dõi sẽ yêu cầu hệ thống bắt đầu theo dõi mã đó. Số mã theo dõi theo yêu cầu có giới hạn và mã lâu không ai xem sẽ tự được gỡ.",
+      "basket": "Rổ chỉ số"
+    },
+    "tabsLabel": "Chế độ xem",
+    "catalogTab": "Tất cả mã",
+    "categoryLabel": "Danh mục",
+    "categoryAll": "Tất cả",
+    "summary": {
+      "tracked": "Đang theo dõi",
+      "advancers": "Tăng",
+      "unchanged": "Đứng giá",
+      "decliners": "Giảm"
+    }
+  },
+  "watchlist": {
+    "metaTitle": "Danh sách theo dõi",
+    "title": "Danh sách theo dõi",
+    "subtitle": "Các mã bạn theo dõi. Mã trong danh sách được cập nhật giá realtime.",
+    "listsTitle": "Danh sách của tôi",
+    "newListPlaceholder": "Tên danh sách mới",
+    "createList": "Tạo",
+    "noLists": "Bạn chưa có danh sách nào. Hãy tạo một danh sách để bắt đầu theo dõi mã.",
+    "rename": "Đổi tên",
+    "save": "Lưu",
+    "deleteList": "Xoá danh sách",
+    "confirmDelete": "Xoá danh sách \"{name}\"?",
+    "addPlaceholder": "Tìm mã hoặc tên công ty để thêm",
+    "add": "Thêm",
+    "added": "Đã thêm",
+    "addTitle": "Thêm mã",
+    "listEmpty": "Danh sách trống. Hãy tìm một mã để thêm.",
+    "colSymbol": "Mã",
+    "colPrice": "Giá",
+    "colChange": "Thay đổi",
+    "colVolume": "Khối lượng (cp)",
+    "colFeed": "Nguồn",
+    "colActions": "Thao tác",
+    "realtime": "Realtime",
+    "delayed": "Cập nhật mỗi phút",
+    "removeSymbol": "Bỏ {symbol} khỏi danh sách",
+    "realtimeNote": "Dữ liệu realtime có giới hạn. Khi nhiều mã được theo dõi, các mã được nhiều người theo dõi nhất sẽ có realtime, các mã còn lại cập nhật khoảng mỗi phút.",
+    "watch": "Theo dõi",
+    "watching": "Đang theo dõi",
+    "signInToWatch": "Đăng nhập để theo dõi",
+    "defaultName": "Danh sách của tôi",
+    "summary": {
+      "title": "Tóm tắt danh sách",
+      "symbols": "Số mã trong danh sách",
+      "realtime": "Có dữ liệu thời gian thực",
+      "lists": "Số danh sách"
+    },
+    "errors": {
+      "generic": "Có lỗi xảy ra. Hãy thử lại.",
+      "name_taken": "Bạn đã có danh sách với tên này.",
+      "too_many_lists": "Bạn đã đạt số danh sách tối đa.",
+      "too_many_items": "Danh sách này đã đầy.",
+      "unknown_symbol": "Mã này không có trong danh mục niêm yết.",
+      "catalog_unavailable": "Danh mục mã chưa sẵn sàng. Hãy thử lại sau ít phút.",
+      "validation_error": "Tên hoặc mã không hợp lệ.",
+      "not_found": "Không tìm thấy danh sách."
+    }
+  },
+  "insight": {
+    "metaTitle": "Phân tích",
+    "title": "Phân tích theo phong cách đầu tư",
+    "subtitle": "Tính chỉ báo kỹ thuật từ giá ngày, rồi đánh giá mức đáp ứng tiêu chí của phong cách bạn chọn. Không đưa khuyến nghị mua/bán hay giá mục tiêu.",
+    "symbol": "Mã cổ phiếu",
+    "open": "Xem dữ liệu",
+    "symbolHint": "Chỉ báo kỹ thuật cần dữ liệu giá. Mã chưa có giá sẽ được hệ thống lấy về, trang tự tải lại khi có. Gợi ý là các mã đang theo dõi.",
+    "picker": {
+      "title": "Truy cập nhanh",
+      "hint": "Chọn một mã đang theo dõi để xem chỉ báo và nhận định AI.",
+      "empty": "Chưa có mã nào đang theo dõi. Hãy thêm mã vào danh sách theo dõi hoặc nhập mã ở trên."
+    },
+    "data": "Dữ liệu của {symbol}",
+    "dataState": {
+      "stale": "Dữ liệu giá mới cập nhật đến ngày {date}, nên kết quả bên dưới chưa phải mới nhất. Hệ thống đang lấy giá mới, trang sẽ tự cập nhật.",
+      "no_new_trades": "Mã này không có khớp lệnh mới sau ngày {date}.",
+      "in_progress": "Phiên {date} chưa kết thúc, các số liệu bên dưới còn thay đổi.",
+      "unknown": "Chưa xác định được giá ngày {date} đã là giá đóng cửa hay chưa."
+    },
+    "trackHint": "Hệ thống đang lấy giá của {symbol}, trang sẽ tự tải lại khi có. Mở trang {symbol} để theo dõi thêm →",
+    "link": "Phân tích",
+    "styles": {
+      "long_term": {
+        "label": "Dài hạn",
+        "hint": "Nắm giữ nhiều năm: xu hướng giá dài hạn, biến động và thanh khoản. Không xét được tình hình doanh nghiệp."
+      },
+      "cyclical": {
+        "label": "Theo chu kỳ",
+        "hint": "Nắm giữ qua một chu kỳ giá (vài tháng đến vài quý): vị trí giá trung hạn, động lượng, khối lượng."
+      },
+      "swing": {
+        "label": "Lướt sóng",
+        "hint": "Nắm giữ vài ngày đến vài tuần: xu hướng ngắn, động lượng (RSI, MACD), khối lượng, biến động."
+      }
+    },
+    "reading": {
+      "title": "Nhận định AI theo phong cách",
+      "style": "Phong cách đầu tư",
+      "marginHelp": "Ký quỹ là gì?",
+      "margin": "Có dùng ký quỹ",
+      "run": "Phân tích",
+      "again": "Phân tích lại",
+      "running": "Đang phân tích…",
+      "wait": "Mô hình thường mất 15–40 giây.",
+      "unchanged": "Chưa có phiên giao dịch mới kể từ lần phân tích lúc {date}, nên không phân tích lại. Muốn có góc nhìn khác, hãy đổi phong cách hoặc ký quỹ.",
+      "shownFor": "Nhận định theo phong cách {style}.",
+      "shownForMargin": "Nhận định theo phong cách {style}, có dùng ký quỹ.",
+      "otherChoice": "Bấm Phân tích lại để phân tích theo lựa chọn mới.",
+      "loginRequired": "Đăng nhập để dùng nhận định AI.",
+      "meta": "Mô hình {model} · {date}",
+      "scope": "Nhận định chỉ diễn giải số liệu ở trên theo tiêu chí của phong cách đã chọn; không cho biết có nên mua, bán hay mua ở giá nào.",
+      "scopeVerdict": "Nhận định diễn giải số liệu ở trên theo tiêu chí của phong cách đã chọn. Mục Kết luận (chỉ tài khoản admin) chỉ nói nên mua hay chưa khi có ít nhất 2 số liệu trong dữ liệu đầu vào làm dẫn chứng; không đưa giá mục tiêu, giá vào lệnh hay mức cắt lỗ."
+    },
+    "technical": {
+      "trend": "Xu hướng (nghìn đồng)",
+      "momentum": "Động lượng",
+      "volatility": "Biến động và khối lượng",
+      "range": "Đỉnh, đáy (nghìn đồng)",
+      "change": "Thay đổi giá",
+      "note": "Tính từ {bars} phiên giá ngày đã lưu. Giá quá khứ đã điều chỉnh cổ tức, chia tách nên có thể khác giá khớp hôm đó.",
+      "rows": {
+        "close": "Giá đóng cửa",
+        "sma20": "SMA 20",
+        "sma50": "SMA 50",
+        "sma200": "SMA 200",
+        "rsi14": "RSI 14",
+        "macd": "MACD (12, 26)",
+        "macdSignal": "Đường tín hiệu (9)",
+        "macdHistogram": "Histogram",
+        "atr14": "ATR 14 (% giá)",
+        "volumeRatio": "KL phiên cuối / TB 20",
+        "avgVolume": "KL trung bình 20 phiên",
+        "high20": "Đỉnh 20 phiên",
+        "low20": "Đáy 20 phiên",
+        "high60": "Đỉnh 60 phiên",
+        "low60": "Đáy 60 phiên",
+        "pos20": "Giá đóng cửa trong vùng 20 phiên (0% đáy, 100% đỉnh)",
+        "pos60": "Giá đóng cửa trong vùng 60 phiên (0% đáy, 100% đỉnh)",
+        "change20": "20 phiên",
+        "change60": "60 phiên",
+        "change120": "120 phiên",
+        "change250": "250 phiên",
+        "adx14": "ADX 14",
+        "plusDi": "+DI 14",
+        "minusDi": "−DI 14",
+        "bbUpper": "Bollinger trên (20, 2)",
+        "bbLower": "Bollinger dưới (20, 2)",
+        "bbWidth": "Độ rộng Bollinger",
+        "obv20": "KL ròng 20 phiên"
+      }
+    },
+    "errors": {
+      "generic": "Có lỗi xảy ra, thử lại sau.",
+      "no_data": "Mã này chưa có dữ liệu giá. Nếu mã hợp lệ, hệ thống đang lấy giá và trang sẽ tự tải lại.",
+      "llm_not_configured": "Chưa cấu hình mô hình AI (LLM_MODEL_CHAT).",
+      "llm_failed": "Mô hình AI chưa trả lời được, thử lại sau.",
+      "advice_blocked": "AI viết nội dung không được phép (giá vào/ra lệnh hoặc khuyến nghị) nên câu trả lời đã bị chặn. Bạn có thể thử lại.",
+      "rate_limited": "Thao tác quá nhanh, thử lại sau ít phút.",
+      "validation_error": "Mã hoặc phong cách không hợp lệ.",
+      "unauthorized": "Hãy đăng nhập lại."
+    },
+    "signals": {
+      "title": "Nhận định tham khảo theo từng nhóm",
+      "note": "Phân loại theo quy tắc cố định từ giá và khối lượng đã qua. Đây không phải dự báo hay tín hiệu giao dịch, các nhóm có thể trái chiều nhau.",
+      "groups": {
+        "trend": "Xu hướng",
+        "momentum": "Động lượng",
+        "volume": "Dòng khối lượng",
+        "range": "Vị trí giá",
+        "volatility": "Độ biến động"
+      },
+      "bias": {
+        "positive": "Tích cực",
+        "neutral": "Trung lập",
+        "negative": "Tiêu cực",
+        "noData": "Thiếu dữ liệu",
+        "none": "Không xét hướng"
+      },
+      "codes": {
+        "no_data": "Chưa đủ số phiên để tính.",
+        "trend_up": "Giá và các đường trung bình cùng xếp theo chiều tăng, ADX {adx} cho thấy có xu hướng.",
+        "trend_down": "Giá và các đường trung bình cùng xếp theo chiều giảm, ADX {adx} cho thấy có xu hướng.",
+        "trend_mixed": "Giá và các đường trung bình chưa cùng chiều, ADX {adx}.",
+        "trend_weak": "ADX {adx} dưới 20: xu hướng yếu, giá chủ yếu đi ngang.",
+        "momentum_up": "RSI {rsi} trên 50 và histogram MACD dương ({hist}).",
+        "momentum_down": "RSI {rsi} dưới 50 và histogram MACD âm ({hist}).",
+        "momentum_mixed": "RSI {rsi} và histogram MACD {hist} chưa cùng chiều.",
+        "overbought": "RSI {rsi} từ 70 trở lên: giá đã tăng nhanh. Riêng mức này không cho biết hướng tiếp theo.",
+        "oversold": "RSI {rsi} từ 30 trở xuống: giá đã giảm nhanh. Riêng mức này không cho biết hướng tiếp theo.",
+        "volume_up": "Khối lượng nghiêng về phiên tăng: ròng {net} tổng khối lượng 20 phiên.",
+        "volume_down": "Khối lượng nghiêng về phiên giảm: ròng {net} tổng khối lượng 20 phiên.",
+        "volume_balanced": "Khối lượng phiên tăng và phiên giảm khá cân bằng: ròng {net} trong 20 phiên.",
+        "near_high": "Giá ở gần đỉnh 60 phiên: mức {pos} của vùng giá.",
+        "near_low": "Giá ở gần đáy 60 phiên: mức {pos} của vùng giá.",
+        "mid_range": "Giá ở khoảng giữa vùng 60 phiên: mức {pos}.",
+        "squeeze": "Dải Bollinger đang hẹp, chỉ rộng hơn {rank} số phiên trong 120 phiên trước. Không cho biết hướng.",
+        "expanded": "Dải Bollinger đang rộng, hơn {rank} số phiên trong 120 phiên trước. Không cho biết hướng.",
+        "normal_volatility": "Dải Bollinger rộng hơn {rank} số phiên trong 120 phiên trước: mức bình thường."
+      }
+    }
+  },
+  "news": {
+    "title": "Tin tức",
+    "loginRequired": "Đăng nhập để xem tin tức liên quan đến mã này.",
+    "searching": "Đang tìm tin mới nhất…",
+    "empty": "Chưa tìm thấy tin nào về mã này trong 30 ngày qua.",
+    "sourceNote": "Kết quả tìm kiếm từ các trang tin tài chính. Bấm tiêu đề để đọc bài gốc trên trang của nhà xuất bản.",
+    "summary": {
+      "title": "Tóm tắt tin bằng AI",
+      "run": "Tóm tắt",
+      "again": "Tóm tắt lại",
+      "running": "Đang đọc và tóm tắt…",
+      "meta": "Mô hình {model} · {date}. Chỉ dựa trên các bài viết được trích dẫn."
+    },
+    "errors": {
+      "generic": "Có lỗi xảy ra, thử lại sau.",
+      "validation_error": "Mã không hợp lệ.",
+      "unknown_symbol": "Mã này không có trong danh mục.",
+      "catalog_unavailable": "Danh mục mã chưa sẵn sàng, thử lại sau vài phút.",
+      "news_not_configured": "Tính năng tin tức chưa được cấu hình.",
+      "news_quota": "Đã hết lượt tìm tin trong hôm nay, thử lại vào ngày mai.",
+      "news_busy": "Hệ thống tìm tin đang bận, thử lại sau một phút.",
+      "news_failed": "Không tìm được tin lúc này, thử lại sau.",
+      "no_news": "Chưa có tin nào để tóm tắt.",
+      "llm_not_configured": "Mô hình AI chưa được cấu hình.",
+      "llm_failed": "Mô hình AI không trả lời được, thử lại sau.",
+      "rate_limited": "Bạn thao tác quá nhanh, thử lại sau ít phút."
+    },
+    "page": {
+      "title": "Tin tức",
+      "subtitle": "Tin mới nhất về một mã trong 30 ngày qua, từ các trang tin tài chính, kèm tóm tắt bằng AI khi bạn cần.",
+      "symbol": "Mã cổ phiếu",
+      "open": "Xem tin",
+      "panelTitle": "Tin tức {symbol}",
+      "stockLink": "Xem chi tiết mã {symbol}",
+      "pickerTitle": "Truy cập nhanh",
+      "pickerHint": "Chọn một mã đang theo dõi để xem tin mới nhất.",
+      "pickerEmpty": "Chưa có mã nào đang theo dõi. Hãy thêm mã vào danh sách theo dõi hoặc nhập mã ở trên."
+    }
+  },
+  "journal": {
+    "title": "Nhật ký giao dịch",
+    "subtitle": "Ghi lại lệnh đã đặt ở nơi khác để theo dõi lãi/lỗ và thói quen. Chỉ bạn xem được.",
+    "add": "Thêm giao dịch",
+    "side": {
+      "label": "Loại",
+      "buy": "Mua",
+      "sell": "Bán"
+    },
+    "form": {
+      "addTitle": "Thêm giao dịch",
+      "editTitle": "Sửa giao dịch",
+      "symbol": "Mã",
+      "date": "Ngày",
+      "price": "Giá (đồng/cp)",
+      "priceHint": "Nhập theo đồng: 47600, không phải 47,6",
+      "quantity": "Khối lượng (cp)",
+      "value": "Giá trị",
+      "fee": "Phí (đồng)",
+      "tax": "Thuế (đồng)",
+      "stopLoss": "Giá cắt lỗ dự kiến",
+      "takeProfit": "Giá chốt lời dự kiến",
+      "tags": "Chiến lược (cách nhau bằng dấu phẩy)",
+      "tagsPlaceholder": "lướt sóng, dài hạn",
+      "emotion": "Cảm xúc lúc giao dịch",
+      "reason": "Lý do",
+      "review": "Bài học sau giao dịch",
+      "save": "Lưu",
+      "cancel": "Hủy"
+    },
+    "emotion": {
+      "none": "Không ghi",
+      "calm": "Bình tĩnh",
+      "confident": "Tự tin",
+      "fomo": "Sợ lỡ cơ hội",
+      "fear": "Sợ hãi",
+      "greed": "Tham",
+      "impatient": "Nóng vội"
+    },
+    "filter": {
+      "symbol": "Mã",
+      "tag": "Chiến lược",
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "all": "Tất cả",
+      "clear": "Xóa bộ lọc"
+    },
+    "table": {
+      "title": "Giao dịch ({count})",
+      "pnl": "Lãi/lỗ đã chốt",
+      "actions": "Thao tác",
+      "details": "Chi tiết và ảnh",
+      "edit": "Sửa",
+      "delete": "Xóa",
+      "confirmDelete": "Xóa hẳn",
+      "empty": "Chưa có giao dịch nào.",
+      "noMatch": "Không có giao dịch khớp bộ lọc."
+    },
+    "holdings": {
+      "title": "Đang nắm giữ",
+      "empty": "Không có cổ phiếu nào đang nắm.",
+      "avgCost": "Giá vốn TB",
+      "last": "Giá khớp cuối",
+      "value": "Giá trị",
+      "unrealized": "Lãi/lỗ tạm tính",
+      "note": "Đơn vị: đồng. Giá vốn bình quân gia quyền, gồm phí mua. Lãi/lỗ tạm tính chưa trừ phí và thuế bán. Chưa tính cổ tức, chia tách. Mã chưa được theo dõi giá hiện dấu —."
+    },
+    "stats": {
+      "title": "Thống kê lệnh đã bán",
+      "empty": "Chưa có lệnh bán nào để thống kê.",
+      "total": "Tổng lãi/lỗ",
+      "winRate": "Tỷ lệ thắng",
+      "average": "Trung bình mỗi lệnh",
+      "avgWin": "Lãi trung bình",
+      "avgLoss": "Lỗ trung bình",
+      "best": "Lệnh lãi lớn nhất",
+      "worst": "Lệnh lỗ lớn nhất",
+      "monthly": "Lãi/lỗ đã chốt theo tháng",
+      "byTag": "Chiến lược",
+      "count": "Số lệnh"
+    },
+    "images": {
+      "add": "Thêm ảnh biểu đồ",
+      "uploading": "Đang tải lên…",
+      "remove": "Xóa ảnh",
+      "alt": "Ảnh biểu đồ đính kèm",
+      "failed": "Không tải được ảnh"
+    },
+    "review": {
+      "title": "AI xem lại thói quen",
+      "privacy": "Khi bấm, các lệnh đã bán (mã, ngày, % lãi/lỗ, số ngày giữ, chiến lược, cảm xúc và ghi chú của bạn) được gửi tới mô hình AI bên ngoài qua OpenRouter. Hệ thống không gửi số tiền, khối lượng, giá và ảnh; đừng viết chúng trong ghi chú nếu không muốn gửi đi. Kết quả không được lưu lại.",
+      "run": "Xem lại nhật ký",
+      "running": "Đang phân tích…",
+      "basis": "Dựa trên {count} lệnh đã bán gần nhất, không theo bộ lọc."
+    },
+    "errors": {
+      "validation_error": "Kiểm tra lại: mã, ngày, giá (theo đồng, từ 100), khối lượng, phí và thuế.",
+      "not_found": "Giao dịch không còn tồn tại.",
+      "unknown_symbol": "Mã không có trong danh mục niêm yết.",
+      "catalog_unavailable": "Chưa có danh mục mã để kiểm tra. Thử lại sau.",
+      "oversell": "Không đủ cổ phiếu: thay đổi này làm bạn bán nhiều hơn số đang có tại ngày đó.",
+      "too_many_trades": "Nhật ký đã đạt số giao dịch tối đa.",
+      "too_many_images": "Giao dịch này đã đủ số ảnh. Xóa bớt ảnh cũ.",
+      "image_type": "Chỉ nhận ảnh PNG, JPEG hoặc WebP.",
+      "image_too_large": "Ảnh quá lớn.",
+      "nothing_to_review": "Cần có ít nhất một lệnh bán để AI xem lại.",
+      "llm_not_configured": "Chưa cấu hình mô hình AI.",
+      "llm_failed": "AI không trả lời được. Thử lại sau.",
+      "rate_limited": "Bạn thao tác quá nhanh. Đợi một lát.",
+      "generic": "Có lỗi xảy ra. Thử lại."
+    }
+  },
+  "paper": {
+    "title": "Chơi ảo",
+    "subtitle": "Tập đầu tư bằng tiền ảo với giá thị trường. Không có lệnh thật và không có tiền thật.",
+    "side": {
+      "buy": "Mua",
+      "sell": "Bán"
+    },
+    "market": {
+      "open": "Đang trong phiên khớp lệnh liên tục: bạn đặt lệnh được.",
+      "closed": "Ngoài phiên khớp lệnh liên tục (9:15–11:30, 13:00–14:30): chưa đặt lệnh được. Ngày giao dịch kế tiếp: {date}."
+    },
+    "summary": {
+      "title": "Tài khoản ảo, vốn ban đầu {amount}",
+      "total": "Tổng tài sản",
+      "cash": "Tiền mặt ảo",
+      "pnl": "Lãi/lỗ so với vốn",
+      "realized": "Lãi/lỗ đã chốt"
+    },
+    "order": {
+      "title": "Đặt lệnh ảo",
+      "symbol": "Mã",
+      "quantity": "Khối lượng (cp)",
+      "price": "Giá khớp gần nhất",
+      "maxBuy": "Mua tối đa (cp)",
+      "sellable": "Bán được (cp)",
+      "fees": "Phí và thuế",
+      "pay": "Cần trả",
+      "receive": "Nhận về",
+      "buy": "Mua {symbol}",
+      "sell": "Bán {symbol}",
+      "lot": "Khối lượng phải là bội số của {lot}.",
+      "filled": "Đã khớp: {side} {quantity} {symbol} giá {price} ₫."
+    },
+    "holdings": {
+      "title": "Danh mục ảo",
+      "empty": "Chưa nắm cổ phiếu nào.",
+      "symbol": "Mã",
+      "quantity": "Khối lượng",
+      "sellable": "Bán được",
+      "avgCost": "Giá vốn TB",
+      "last": "Giá khớp cuối",
+      "value": "Giá trị",
+      "unrealized": "Lãi/lỗ tạm tính",
+      "arrives": "Hàng chờ về từ {when}"
+    },
+    "history": {
+      "title": "Lịch sử lệnh ({count})",
+      "empty": "Chưa có lệnh nào.",
+      "time": "Thời gian",
+      "symbol": "Mã",
+      "side": "Loại",
+      "quantity": "Khối lượng",
+      "price": "Giá",
+      "fees": "Phí + thuế",
+      "pnl": "Lãi/lỗ"
+    },
+    "reset": {
+      "button": "Chơi lại",
+      "ask": "Xóa toàn bộ danh mục và lịch sử ảo?",
+      "confirm": "Xóa và chơi lại",
+      "cancel": "Hủy"
+    },
+    "rules": "Luật chơi: lô 100 cổ phiếu; khớp ngay theo giá khớp gần nhất, chỉ trong phiên khớp lệnh liên tục; phí 0,15% mỗi lệnh, thuế 0,1% khi bán; cổ phiếu mua bán được từ 13:00 ngày T+2; tiền bán dùng được ngay. Không mô phỏng việc thiếu bên mua/bán ở giá trần, sàn, cổ tức hay chia tách.",
+    "errors": {
+      "validation_error": "Lệnh không hợp lệ: kiểm tra mã và khối lượng (bội số của 100).",
+      "unknown_symbol": "Mã không có trong danh mục niêm yết.",
+      "market_closed": "Thị trường không đang khớp lệnh liên tục.",
+      "price_unavailable": "Chưa có giá đủ mới: mã này chưa khớp lệnh nào trong 15 phút gần đây, hoặc hệ thống chưa tải xong giá. Thử lại sau.",
+      "calendar_unavailable": "Chưa có lịch giao dịch để tính ngày cổ phiếu về. Thử lại sau.",
+      "insufficient_cash": "Không đủ tiền ảo (gồm cả phí).",
+      "insufficient_shares": "Bạn không có đủ cổ phiếu này để bán.",
+      "not_settled": "Cổ phiếu chưa về (T+2).",
+      "too_many_orders": "Đã đạt số lệnh tối đa. Bấm Chơi lại để bắt đầu mới.",
+      "generic": "Có lỗi xảy ra. Thử lại."
+    }
+  },
+  "glossary": {
+    "ceiling": {
+      "title": "Giá trần",
+      "body": "Giá cao nhất được phép giao dịch trong phiên, tính từ giá tham chiếu theo biên độ của từng sàn."
+    },
+    "floor": {
+      "title": "Giá sàn",
+      "body": "Giá thấp nhất được phép giao dịch trong phiên, tính từ giá tham chiếu theo biên độ của từng sàn."
+    },
+    "reference": {
+      "title": "Giá tham chiếu",
+      "body": "Mốc để tính giá trần, giá sàn và mức tăng, giảm trong ngày."
+    },
+    "foreign": {
+      "title": "Nhà đầu tư nước ngoài",
+      "body": "Khối lượng cổ phiếu mà nhà đầu tư nước ngoài mua và bán trong ngày, thường gọi là khối ngoại."
+    },
+    "foreignNet": {
+      "title": "Mua / bán ròng",
+      "body": "Chênh lệch giữa khối lượng mua và bán của khối ngoại. Số dương là mua ròng, số âm là bán ròng.",
+      "formula": "Mua − Bán"
+    },
+    "foreignRoom": {
+      "title": "Room mua còn lại",
+      "body": "Số cổ phiếu nhà đầu tư nước ngoài còn được mua thêm trước khi chạm giới hạn sở hữu."
+    },
+    "indexReference": {
+      "title": "Tham chiếu của chỉ số",
+      "body": "Điểm đóng cửa phiên trước, dùng làm mốc tính mức tăng, giảm của chỉ số trong ngày."
+    },
+    "ceilingCount": {
+      "title": "Số mã giá trần",
+      "body": "Số cổ phiếu đang ở mức giá cao nhất được phép giao dịch trong phiên."
+    },
+    "floorCount": {
+      "title": "Số mã giá sàn",
+      "body": "Số cổ phiếu đang ở mức giá thấp nhất được phép giao dịch trong phiên."
+    },
+    "orderBook": {
+      "title": "Sổ lệnh",
+      "body": "Các mức giá đặt mua và chào bán tốt nhất đang chờ khớp, kèm khối lượng ở từng mức."
+    },
+    "continuous": {
+      "title": "Khớp lệnh liên tục",
+      "body": "Phiên mà lệnh mua và bán được khớp ngay khi giá gặp nhau."
+    },
+    "ato": {
+      "title": "ATO: khớp lệnh định kỳ mở cửa",
+      "body": "Lệnh được gom lại rồi khớp một lần ở một mức giá, dùng để xác định giá mở cửa."
+    },
+    "atc": {
+      "title": "ATC: khớp lệnh định kỳ đóng cửa",
+      "body": "Lệnh được gom lại rồi khớp một lần ở một mức giá, dùng để xác định giá đóng cửa."
+    },
+    "breadth": {
+      "title": "Độ rộng thị trường",
+      "body": "Số mã tăng, đứng giá và giảm. Cho biết đà tăng hay giảm lan rộng hay chỉ tập trung ở ít mã."
+    },
+    "liquidity": {
+      "title": "Thanh khoản",
+      "body": "Mức độ mua bán sôi động, ở đây đo bằng tổng khối lượng cổ phiếu đã khớp."
+    },
+    "vnindex": {
+      "title": "VN-Index",
+      "body": "Chỉ số phản ánh biến động chung của cổ phiếu niêm yết trên sàn HOSE, tính theo vốn hóa."
+    },
+    "sma": {
+      "title": "SMA / MA: đường trung bình",
+      "body": "Trung bình giá đóng cửa của N phiên gần nhất, giúp nhìn xu hướng bớt nhiễu.",
+      "formula": "Tổng giá đóng cửa N phiên ÷ N"
+    },
+    "rsi": {
+      "title": "RSI: chỉ số sức mạnh tương đối",
+      "body": "Đo tương quan giữa mức tăng và mức giảm giá gần đây (cách tính Wilder, 14 phiên), giá trị từ 0 đến 100. Biểu đồ kẻ mốc tham chiếu ở 30 và 70.",
+      "formula": "100 − 100 ÷ (1 + Tăng TB ÷ Giảm TB)"
+    },
+    "macd": {
+      "title": "MACD",
+      "body": "Khoảng cách giữa hai đường trung bình lũy thừa 12 và 26 phiên. Số dương là trung bình ngắn hạn đang cao hơn dài hạn.",
+      "formula": "EMA 12 − EMA 26"
+    },
+    "macdSignal": {
+      "title": "Đường tín hiệu",
+      "body": "Trung bình lũy thừa 9 phiên của chính đường MACD, dùng để thấy MACD đang đổi hướng ra sao.",
+      "formula": "EMA 9 của MACD"
+    },
+    "macdHistogram": {
+      "title": "Histogram MACD",
+      "body": "Khoảng cách giữa MACD và đường tín hiệu, vẽ thành các cột.",
+      "formula": "MACD − Đường tín hiệu"
+    },
+    "bollinger": {
+      "title": "Dải Bollinger",
+      "body": "Dải quanh đường trung bình 20 phiên, rộng ra khi giá biến động mạnh và hẹp lại khi giá đi ngang.",
+      "formula": "MA 20 ± 2 × Độ lệch chuẩn"
+    },
+    "atr": {
+      "title": "ATR: biên độ dao động trung bình",
+      "body": "Mức dao động trung bình mỗi phiên (cách tính Wilder, 14 phiên, có tính cả khoảng trống giá), đổi ra phần trăm giá đóng cửa. Không cho biết hướng tăng hay giảm.",
+      "formula": "ATR 14 ÷ Giá đóng cửa × 100"
+    },
+    "volumeRatio": {
+      "title": "Khối lượng so với trung bình",
+      "body": "Khối lượng phiên cuối gấp mấy lần trung bình 20 phiên trước đó. Phiên đang giao dịch chưa đủ khối lượng cả ngày.",
+      "formula": "KL phiên cuối ÷ KL TB 20 phiên trước"
+    },
+    "avgVolume": {
+      "title": "Khối lượng trung bình 20 phiên",
+      "body": "Số cổ phiếu khớp trung bình mỗi phiên, tính trên 20 phiên trước phiên cuối."
+    },
+    "highLow": {
+      "title": "Đỉnh và đáy N phiên",
+      "body": "Giá cao nhất và thấp nhất trong N phiên gần nhất, gồm cả phiên cuối. Số phần trăm bên cạnh là giá đóng cửa đang cách mốc đó bao xa."
+    },
+    "priceChange": {
+      "title": "Thay đổi giá N phiên",
+      "body": "Giá đóng cửa hiện tại so với giá đóng cửa N phiên trước.",
+      "formula": "Giá hiện tại ÷ Giá N phiên trước − 1"
+    },
+    "margin": {
+      "title": "Ký quỹ (margin)",
+      "body": "Vay tiền của công ty chứng khoán để mua cổ phiếu. Lãi và lỗ đều bị khuếch đại, và có thể bị bán giải chấp khi giá giảm sâu."
+    },
+    "avgCost": {
+      "title": "Giá vốn trung bình",
+      "body": "Giá mua bình quân gia quyền của số cổ phiếu đang giữ, đã gồm phí mua.",
+      "formula": "(Tiền mua + Phí mua) ÷ Số cổ phiếu"
+    },
+    "unrealized": {
+      "title": "Lãi/lỗ tạm tính",
+      "body": "Lãi hoặc lỗ của cổ phiếu chưa bán, theo giá khớp gần nhất. Chưa trừ phí và thuế bán."
+    },
+    "realized": {
+      "title": "Lãi/lỗ đã chốt",
+      "body": "Lãi hoặc lỗ của những cổ phiếu đã bán."
+    },
+    "winRate": {
+      "title": "Tỷ lệ thắng",
+      "body": "Phần trăm lệnh bán có lãi. Tỷ lệ cao chưa chắc tổng đã lãi nếu mỗi lần lỗ lớn hơn mỗi lần lãi.",
+      "formula": "Số lệnh bán có lãi ÷ Tổng số lệnh bán"
+    },
+    "sellable": {
+      "title": "Số bán được và T+2",
+      "body": "Cổ phiếu mua về chỉ bán được từ 13:00 ngày làm việc thứ hai sau ngày mua (không tính cuối tuần, ngày lễ)."
+    },
+    "adx": {
+      "title": "ADX: độ mạnh của xu hướng",
+      "body": "Đo xu hướng mạnh hay yếu trên thang 0 đến 100, không cho biết hướng. Dưới 20 thường coi là đi ngang. +DI và −DI cho biết phía tăng hay phía giảm đang mạnh hơn.",
+      "formula": "TB Wilder 14 của |+DI − −DI| ÷ (+DI + −DI) × 100"
+    },
+    "obv": {
+      "title": "Khối lượng ròng (theo OBV)",
+      "body": "Lấy khối lượng các phiên tăng trừ các phiên giảm trong 20 phiên, chia cho tổng khối lượng. Số dương là khối lượng dồn vào phiên tăng nhiều hơn.",
+      "formula": "(KL phiên tăng − KL phiên giảm) ÷ Tổng KL × 100"
+    }
+  }
+}

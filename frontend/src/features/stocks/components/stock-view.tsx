@@ -1,0 +1,249 @@
+'use client';
+
+import { ChevronLeft } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
+import { DeltaBadge, RangeBar, StreamStatusText } from '@/shared/components/data';
+import { EmptyValue, Panel, Skeleton, Term } from '@/shared/components/ui';
+import { ApiError } from '@/shared/lib/http-client';
+import { cn } from '@/shared/utils/cn';
+import { formatDate, formatNumber, formatSigned } from '@/shared/utils/format';
+import { useStock } from '../hooks/use-stocks';
+import { useStockStream } from '../hooks/use-stock-stream';
+import { MARKET_NAMES, STATE_CLASS, STATE_GLYPH, basisOf, changeOf, priceState } from '../lib/price-state';
+import { ForeignPanel } from './foreign-panel';
+import { OrderBook } from './order-book';
+import { PriceChartPanel } from './price-chart-panel';
+import { RecentTrades } from './recent-trades';
+
+function Empty({ text }: { text: string }) {
+  return (
+    <div className="mt-4 grid flex-1 place-items-center rounded-lg bg-surface-2 p-4 text-center text-sm text-text-muted">
+      {text}
+    </div>
+  );
+}
+
+/** Everything about one tracked symbol, live from the backend cache and the realtime stream. */
+export function StockView({ symbol, actions }: { symbol: string; actions?: ReactNode }) {
+  const t = useTranslations('stocks');
+  const locale = useLocale();
+  const live = useStockStream(symbol);
+  const q = useStock(symbol);
+  const s = q.data;
+
+  const back = (
+    <Link
+      href="/stocks"
+      className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-focus"
+    >
+      <ChevronLeft aria-hidden className="size-4" />
+      {t('back')}
+    </Link>
+  );
+
+  if (q.error instanceof ApiError && q.error.code === 'not_tracked') {
+    return (
+      <div className="space-y-4">
+        {back}
+        <Panel title={symbol}>
+          <p className="mt-3 text-sm text-text-muted">{t('notTracked')}</p>
+        </Panel>
+      </div>
+    );
+  }
+
+  const limits = s?.limits ?? null;
+  const price = s?.price ?? null;
+  // What the last price (and the book and matches of that session) is measured against.
+  const basis = basisOf(s);
+  const state = price ? priceState(price.last, basis) : null;
+  const change = price ? changeOf(price.last, basis) : null;
+  const tone = state ? STATE_CLASS[state] : '';
+  const status = q.error
+    ? q.error instanceof ApiError && q.error.code === 'no_data'
+      ? t('noData')
+      : t('loadError')
+    : undefined;
+  const name = s?.instrument?.shortName || s?.instrument?.name;
+
+  return (
+    <div className="space-y-4">
+      {back}
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-hairline pb-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">{symbol}</h1>
+          <p className="mt-1 text-sm text-text-muted">
+            {[name, s?.instrument && (MARKET_NAMES[s.instrument.marketId] ?? s.instrument.marketId)]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {actions}
+          <StreamStatusText status={live} />
+          {price && (
+            <p className="text-xs text-text-muted">
+              {formatDate(locale, price.time, { dateStyle: 'short', timeStyle: 'medium' })}
+            </p>
+          )}
+        </div>
+      </header>
+
+      <div className="grid items-stretch gap-4 lg:grid-cols-12">
+        <Panel
+          title={t('priceTitle')}
+          action={change && <DeltaBadge percent={change.pct} />}
+          className="flex h-full flex-col justify-between lg:col-span-7"
+        >
+          {q.isLoading ? (
+            <div className="mt-4 space-y-3">
+              <Skeleton className="h-10 w-48" />
+              <Skeleton className="h-4 w-64" />
+            </div>
+          ) : price ? (
+            <div className="mt-3">
+              <p className={cn('num text-4xl font-semibold tracking-tight', tone)}>
+                {state && <span className="mr-2 text-2xl align-middle">{STATE_GLYPH[state]}</span>}
+                {formatNumber(locale, price.last, 2)}
+              </p>
+              {change && (
+                <p className={cn('num mt-2 text-sm font-medium', tone)}>
+                  {formatSigned(locale, change.abs, 2)}
+                  <span className="ml-1.5 font-normal text-text-muted">{t('vsReference')}</span>
+                </p>
+              )}
+              {limits && (
+                <dl className="num mt-5 grid grid-cols-3 gap-4 border-t border-hairline pt-4 text-sm">
+                  <div>
+                    <dt className="text-xs text-text-muted">
+                      <Term id="ceiling">{t('ceiling')}</Term>
+                    </dt>
+                    <dd className="mt-0.5 font-medium text-price-ceil">
+                      {formatNumber(locale, limits.ceiling, 2)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-text-muted">
+                      <Term id="reference">{t('reference')}</Term>
+                    </dt>
+                    <dd className="mt-0.5 font-medium text-price-ref">
+                      {formatNumber(locale, limits.reference, 2)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-text-muted">
+                      <Term id="floor">{t('floor')}</Term>
+                    </dt>
+                    <dd className="mt-0.5 font-medium text-price-floor">
+                      {formatNumber(locale, limits.floor, 2)}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+              {limits?.status === 'HALT' && (
+                <p className="mt-3 text-xs font-medium text-warning">{t('halted')}</p>
+              )}
+            </div>
+          ) : s?.pending ? (
+            <EmptyValue message={t('pending')} />
+          ) : (
+            <EmptyValue message={status} />
+          )}
+        </Panel>
+
+        <Panel title={t('statsTitle')} className="flex h-full flex-col justify-between lg:col-span-5">
+          {price ? (
+            <div className="mt-3">
+              <dl className="num grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                {(
+                  [
+                    ['open', price.open],
+                    ['high', price.high],
+                    ['low', price.low],
+                  ] as const
+                ).map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-xs text-text-muted">{t(k)}</dt>
+                    <dd className="mt-0.5 font-medium">{formatNumber(locale, v, 2)}</dd>
+                  </div>
+                ))}
+                <div>
+                  <dt className="text-xs text-text-muted">{t('volume')}</dt>
+                  <dd className="mt-0.5 font-medium">{formatNumber(locale, price.volume)}</dd>
+                </div>
+              </dl>
+              {price.high > price.low && (
+                <div className="mt-4">
+                  <p className="mb-2 text-xs text-text-muted">{t('dayRange')}</p>
+                  <RangeBar low={price.low} high={price.high} value={price.last} />
+                </div>
+              )}
+            </div>
+          ) : (
+            <EmptyValue message={q.isLoading ? undefined : status} />
+          )}
+        </Panel>
+      </div>
+
+      <div className="grid items-stretch gap-4 lg:grid-cols-12">
+        <PriceChartPanel symbol={symbol} className="lg:col-span-8" />
+
+        <div className="flex flex-col gap-4 lg:col-span-4">
+          <Panel title={<Term id="orderBook">{t('bookTitle')}</Term>} className="flex flex-1 flex-col">
+            {s?.quote && (s.quote.bids.length > 0 || s.quote.offers.length > 0) ? (
+              <div className="mt-4">
+                <OrderBook quote={s.quote} limits={basis} />
+              </div>
+            ) : (
+              <Empty text={t('empty')} />
+            )}
+          </Panel>
+          <Panel title={<Term id="foreign">{t('foreignTitle')}</Term>} className="flex flex-1 flex-col">
+            {s?.foreign ? <ForeignPanel foreign={s.foreign} /> : <Empty text={t('empty')} />}
+          </Panel>
+        </div>
+      </div>
+
+      <div className="grid items-stretch gap-4 lg:grid-cols-12">
+        <Panel title={t('tradesTitle')} className="flex h-full flex-col lg:col-span-7">
+          {s && s.trades.length > 0 ? (
+            <RecentTrades trades={s.trades} limits={basis} />
+          ) : (
+            <Empty text={t('empty')} />
+          )}
+        </Panel>
+
+        <Panel title={t('aboutTitle')} className="flex h-full flex-col lg:col-span-5">
+          {s?.instrument ? (
+            <dl className="mt-3 space-y-2 text-sm">
+              <div>
+                <dt className="text-xs text-text-muted">{t('about.name')}</dt>
+                <dd className="mt-0.5">{s.instrument.name || s.instrument.shortName}</dd>
+              </div>
+              <div className="flex justify-between gap-4 border-t border-hairline pt-2">
+                <dt className="text-text-muted">{t('about.market')}</dt>
+                <dd>{MARKET_NAMES[s.instrument.marketId] ?? s.instrument.marketId}</dd>
+              </div>
+              {s.instrument.indices.length > 0 && (
+                <div className="flex justify-between gap-4 border-t border-hairline pt-2">
+                  <dt className="text-text-muted">{t('about.indices')}</dt>
+                  <dd>{s.instrument.indices.join(', ')}</dd>
+                </div>
+              )}
+              {s.instrument.listedDate && (
+                <div className="flex justify-between gap-4 border-t border-hairline pt-2">
+                  <dt className="text-text-muted">{t('about.listed')}</dt>
+                  <dd className="num">{s.instrument.listedDate}</dd>
+                </div>
+              )}
+            </dl>
+          ) : (
+            <Empty text={t('empty')} />
+          )}
+        </Panel>
+      </div>
+    </div>
+  );
+}

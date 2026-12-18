@@ -1,0 +1,37 @@
+package config
+
+import (
+	"fmt"
+	"time"
+)
+
+// LLM is the OpenRouter setup. Everything is optional at start: without a key or a model the app runs
+// and says so where the model would be used. Models are never hard-coded.
+type LLM struct {
+	APIKey          string        `envconfig:"OPENROUTER_API_KEY"`
+	BaseURL         string        `envconfig:"OPENROUTER_BASE_URL" default:"https://openrouter.ai/api/v1"`
+	ModelChat       string        `envconfig:"LLM_MODEL_CHAT"`
+	MaxOutputTokens int           `envconfig:"LLM_MAX_OUTPUT_TOKENS" default:"16000"`
+	Timeout         time.Duration `envconfig:"LLM_TIMEOUT" default:"5m"`
+}
+
+// Storage is MinIO, where journal chart images are kept.
+type Storage struct {
+	Endpoint  string `envconfig:"MINIO_ENDPOINT" default:"localhost:9000"`
+	AccessKey string `envconfig:"MINIO_ACCESS_KEY"`
+	SecretKey string `envconfig:"MINIO_SECRET_KEY"`
+	UseSSL    bool   `envconfig:"MINIO_USE_SSL" default:"false"`
+}
+
+// Insight limits the style-based AI reading per client IP; it costs money per call.
+type Insight struct {
+	InsightRateMax int           `envconfig:"INSIGHT_RATE_LIMIT" default:"10"`
+	InsightRateWin time.Duration `envconfig:"INSIGHT_RATE_WINDOW" default:"1m"`
+}
+
+func (i Insight) validate() error {
+	if i.InsightRateMax < 1 {
+		return fmt.Errorf("INSIGHT_RATE_LIMIT must be at least 1")
+	}
+	return nil
+}

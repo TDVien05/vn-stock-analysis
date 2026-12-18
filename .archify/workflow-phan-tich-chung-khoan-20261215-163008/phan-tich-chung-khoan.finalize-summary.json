@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\stock-analysis\\.archify\\workflow-phan-tich-chung-khoan-20261215-163008\\candidate.json",
+    "sha256": "6fd0d2dedc895a19895136bf2994d1915135b2cc626af70cba9804b17d8b3ddb",
+    "bytes": 6041
+  },
+  "artifact": {
+    "path": "D:\\stock-analysis\\.archify\\workflow-phan-tich-chung-khoan-20261215-163008\\phan-tich-chung-khoan.html",
+    "sha256": "87b8b4196caa42eab1282fc176cfde77ee1b8baf3594e44dbf5a6dc5fb0977ac",
+    "bytes": 951113
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\stock-analysis\\.archify\\workflow-phan-tich-chung-khoan-20261215-163008\\phan-tich-chung-khoan.finalize.json",
+    "summaryReceipt": "D:\\stock-analysis\\.archify\\workflow-phan-tich-chung-khoan-20261215-163008\\phan-tich-chung-khoan.finalize-summary.json",
+    "browserCheckReceipt": "D:\\stock-analysis\\.archify\\workflow-phan-tich-chung-khoan-20261215-163008\\phan-tich-chung-khoan.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-15T09:30:09.478Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 8945,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

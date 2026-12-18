@@ -1,0 +1,132 @@
+'use client';
+
+import { Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { useSession } from '@/features/auth';
+import { useStreamingSymbols } from '@/features/stocks';
+import { Button, Input, Label, Panel, Select, Skeleton } from '@/shared/components/ui';
+import { useJournal, useJournalActions } from '../hooks/use-journal';
+import { errorKey } from '../lib/errors';
+import type { Filters, Trade } from '../types';
+import { Holdings, Statistics } from './overview';
+import { ReviewPanel } from './review-panel';
+import { TradeForm } from './trade-form';
+import { TradeTable } from './trade-table';
+
+const NO_FILTER: Filters = { symbol: '', tag: '', from: '', to: '' };
+
+export function JournalView() {
+  const t = useTranslations('journal');
+  const { user } = useSession();
+  const [filters, setFilters] = useState<Filters>(NO_FILTER);
+  // undefined: form closed; null: adding
+  const [editing, setEditing] = useState<Trade | null | undefined>(undefined);
+  const journal = useJournal(filters);
+  const actions = useJournalActions();
+  const tracked = useStreamingSymbols();
+  const j = journal.data;
+  const set = (k: keyof Filters) => (e: { target: { value: string } }) =>
+    setFilters((f) => ({ ...f, [k]: e.target.value }));
+  const filtered = Object.values(filters).some(Boolean);
+  const error = journal.error ?? actions.remove.error;
+
+  const open = (trade: Trade | null) => {
+    actions.save.reset();
+    setEditing(trade);
+    window.scrollTo?.({ top: 0 });
+  };
+
+  const choice = (k: 'symbol' | 'tag', values: string[]) => (
+    <div>
+      <Label htmlFor={`f-${k}`}>{t(`filter.${k}`)}</Label>
+      <Select id={`f-${k}`} value={filters[k]} onChange={set(k)} wrapperClassName="mt-1.5" className="h-9">
+        <option value="">{t('filter.all')}</option>
+        {values.map((v) => (
+          <option key={v}>{v}</option>
+        ))}
+      </Select>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-hairline pb-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">{t('title')}</h1>
+          <p className="mt-1 text-sm text-text-muted">{t('subtitle')}</p>
+        </div>
+        {editing === undefined && (
+          <Button onClick={() => open(null)}>
+            <Plus aria-hidden className="size-4" />
+            {t('add')}
+          </Button>
+        )}
+      </header>
+
+      {editing !== undefined && (
+        <TradeForm
+          key={editing?.id ?? 'new'}
+          trade={editing ?? undefined}
+          symbols={[...new Set([...(j?.symbols ?? []), ...(tracked.data ?? [])])]}
+          pending={actions.save.isPending}
+          error={actions.save.error}
+          onCancel={() => setEditing(undefined)}
+          onSubmit={(input) =>
+            actions.save.mutate({ input, id: editing?.id }, { onSuccess: () => setEditing(undefined) })
+          }
+        />
+      )}
+
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {t(`errors.${errorKey(error)}`)}
+        </p>
+      )}
+
+      {!j ? (
+        !journal.isError && <Skeleton className="h-64 w-full" />
+      ) : (
+        <>
+          <div className="surface grid items-end gap-3 px-4 py-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+            {choice('symbol', j.symbols)}
+            {choice('tag', j.tags)}
+            {(['from', 'to'] as const).map((k) => (
+              <div key={k}>
+                <Label htmlFor={`f-${k}`}>{t(`filter.${k}`)}</Label>
+                <Input
+                  id={`f-${k}`}
+                  type="date"
+                  value={filters[k]}
+                  onChange={set(k)}
+                  className="mt-1.5 h-9"
+                />
+              </div>
+            ))}
+            <Button size="sm" variant="ghost" disabled={!filtered} onClick={() => setFilters(NO_FILTER)}>
+              {t('filter.clear')}
+            </Button>
+          </div>
+
+          <div className="grid items-stretch gap-4 lg:grid-cols-12">
+            <Holdings journal={j} className="lg:col-span-7" />
+            <Statistics journal={j} className="lg:col-span-5" />
+          </div>
+
+          <div className="grid items-stretch gap-4 lg:grid-cols-12">
+            <Panel title={t('table.title', { count: j.trades.length })} className="lg:col-span-7">
+              {j.trades.length === 0 ? (
+                <p className="mt-3 text-sm text-text-muted">
+                  {filtered ? t('table.noMatch') : t('table.empty')}
+                </p>
+              ) : (
+                <TradeTable trades={j.trades} onEdit={open} onDelete={(id) => actions.remove.mutate(id)} />
+              )}
+            </Panel>
+            <ReviewPanel key={user?.id} className="lg:col-span-5" />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

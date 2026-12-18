@@ -1,0 +1,113 @@
+# Dev stack: backend (Go), frontend (Next.js), PostgreSQL (TimescaleDB + pgvector), Redis, MinIO.
+# Env files: backend/.env and frontend/.env (copy from each .env.example). No root .env.
+# Postgres / Redis / MinIO use fixed dev credentials below; keep them in sync with backend/.env.
+# Usage: docker compose up -d --build
+# Postgres, Redis, MinIO and the API are published on 127.0.0.1 only (their dev passwords are public, and
+# Redis holds the login sessions). Only the frontend listens on all interfaces.
+name: stock-analysis
+
+services:
+  postgres:
+    image: timescale/timescaledb-ha:pg17
+    environment:
+      POSTGRES_USER: stock
+      POSTGRES_PASSWORD: stock
+      POSTGRES_DB: stock
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/home/postgres/pgdata/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stock -d stock"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    # The official minio/minio image is no longer published on Docker Hub; pgsty/minio is a
+    # community-maintained build of the same server. Change the image here if you prefer another.
+    image: pgsty/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    env_file:
+      - path: ./backend/.env
+        required: true
+    # Inside Docker the services are reached by name, not localhost: these override backend/.env.
+    environment:
+      HTTP_ADDR: ":8080"
+      DATABASE_URL: postgres://stock:stock@postgres:5432/stock?sslmode=disable
+      REDIS_ADDR: redis:6379
+      MINIO_ENDPOINT: minio:9000
+      # Dev credentials of the minio service above.
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Market-data worker: the only process that calls DNSE (same image, /worker entrypoint). One instance.
+  worker:
+    build: ./backend
+    entrypoint: ["/worker"]
+    env_file:
+      - path: ./backend/.env
+        required: true
+    environment:
+      REDIS_ADDR: redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Baked into the build (next.config.ts rewrites); frontend/.env is not copied into the image.
+        BACKEND_INTERNAL_URL: http://backend:8080
+    env_file:
+      - path: ./frontend/.env
+        required: false
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:

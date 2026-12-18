@@ -1,0 +1,77 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import messages from '@/i18n/messages/vi.json';
+import { ApiError } from '@/shared/lib/http-client';
+import { useAuthStore } from '../store/auth-store';
+import { LoginForm } from './login-form';
+
+const replace = vi.fn();
+vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ replace }) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('next=/journal') }));
+
+const loginMock = vi.fn();
+vi.mock('../api/auth-api', () => ({ login: (...args: unknown[]) => loginMock(...args) }));
+
+function renderForm() {
+  return render(
+    <NextIntlClientProvider locale="vi" messages={messages}>
+      <QueryClientProvider client={new QueryClient()}>
+        <LoginForm />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  replace.mockReset();
+  loginMock.mockReset();
+  useAuthStore.setState({ accessToken: null, user: null, status: 'anonymous' });
+});
+
+describe('LoginForm', () => {
+  it('shows validation messages for empty fields', async () => {
+    renderForm();
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+    expect(await screen.findByText('Vui lòng nhập email.')).toBeInTheDocument();
+    expect(screen.getByText('Vui lòng nhập mật khẩu.')).toBeInTheDocument();
+    expect(loginMock).not.toHaveBeenCalled();
+  });
+
+  it('signs in, stores the token in memory and redirects to ?next', async () => {
+    loginMock.mockResolvedValue({
+      accessToken: 'at-1',
+      tokenType: 'Bearer',
+      expiresAt: new Date().toISOString(),
+      user: { id: 'u1', email: 'a@b.vn', fullName: 'A', role: 'user' },
+    });
+    renderForm();
+    await userEvent.type(screen.getByLabelText('Email'), 'a@b.vn');
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'secret');
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/journal'));
+    expect(loginMock).toHaveBeenCalledWith({ email: 'a@b.vn', password: 'secret' });
+    expect(useAuthStore.getState().accessToken).toBe('at-1');
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it('shows the backend error message', async () => {
+    loginMock.mockRejectedValue(new ApiError(401, 'invalid_credentials', ''));
+    renderForm();
+    await userEvent.type(screen.getByLabelText('Email'), 'a@b.vn');
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'bad');
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng.');
+  });
+
+  it('toggles password visibility', async () => {
+    renderForm();
+    const pw = screen.getByLabelText('Mật khẩu');
+    expect(pw).toHaveAttribute('type', 'password');
+    await userEvent.click(screen.getByRole('button', { name: 'Hiện mật khẩu' }));
+    expect(pw).toHaveAttribute('type', 'text');
+  });
+});

@@ -1,0 +1,168 @@
+@import 'tailwindcss';
+
+/* next-themes puts .dark on <html>; tell Tailwind's dark: variant to follow it. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light tokens (shared by landing and app). Dark overrides below are excluded on .landing. */
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-2: #fafafa;
+  /* Tile that sits above its track or page: selected segment, menus, definition card. */
+  --color-raised: #ffffff;
+  --color-glass: rgb(255 255 255 / 0.9);
+  --color-hairline: #eaeaea;
+  --color-fill: #f5f5f5;
+  --color-text: #111111;
+  --color-text-muted: #666666;
+  --color-primary: #111111;
+  --color-primary-text: #ffffff;
+  --color-accent: #ff4b1f;
+  --color-accent-soft: rgb(255 75 31 / 0.1);
+  --color-focus: #111111;
+  --color-danger: #ca1010;
+  --color-warning: #9a4d00;
+
+  /* Price colours: price data and P/L only. Never the only signal (add sign or arrow). */
+  --color-price-up: #1e843a;
+  --color-price-down: #ca1010;
+  --color-price-ref: #8a6100;
+  --color-price-ceil: #b01abd;
+  --color-price-floor: #0a7596;
+
+  --color-chart-line: #3a519a;
+  --color-chart-fill: rgb(58 81 154 / 0.1);
+  --color-chart-grid: rgb(0 0 0 / 0.06);
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.05);
+  --ease-apple: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* Landing is always light regardless of the app's dark theme. */
+.dark:not(:has(.landing)) {
+  --color-bg: #0a0a0a;
+  --color-surface: #141414;
+  --color-surface-2: #1c1c1c;
+  --color-raised: #303030;
+  --color-glass: rgb(10 10 10 / 0.82);
+  --color-hairline: #262626;
+  --color-fill: rgb(255 255 255 / 0.06);
+  --color-text: #ededed;
+  --color-text-muted: #a1a1a1;
+  --color-primary: #ededed;
+  --color-primary-text: #111111;
+  --color-accent: #ff6338;
+  --color-accent-soft: rgb(255 255 255 / 0.08);
+  --color-focus: #ededed;
+  --color-danger: #ff7a70;
+  --color-warning: #ff9f0a;
+
+  --color-price-up: #34c85e;
+  --color-price-down: #ff4242;
+  --color-price-ref: #ffad0d;
+  --color-price-ceil: #f365ff;
+  --color-price-floor: #40cbf9;
+
+  /* Series of charts that are not prices; price charts take the up or down colour. */
+  --color-chart-line: #7b8fd0;
+  --color-chart-fill: rgb(123 143 208 / 0.16);
+  --color-chart-grid: rgb(255 255 255 / 0.07);
+
+  --shadow-soft: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+}
+
+.glass {
+  background-color: var(--color-glass);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+.surface {
+  @apply rounded-xl border border-hairline bg-surface;
+  box-shadow: var(--shadow-soft);
+}
+
+/* Every number lines up in columns. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes flash-up {
+  from {
+    background-color: color-mix(in srgb, var(--color-price-up) 28%, transparent);
+  }
+}
+@keyframes flash-down {
+  from {
+    background-color: color-mix(in srgb, var(--color-price-down) 28%, transparent);
+  }
+}
+.flash-up {
+  animation: flash-up 400ms var(--ease-apple);
+}
+.flash-down {
+  animation: flash-down 400ms var(--ease-apple);
+}
+
+/* Definition card of a financial term (shared/components/ui/term.tsx). */
+@keyframes term-in-up {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+    scale: 0.97;
+  }
+}
+@keyframes term-in-down {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+    scale: 0.97;
+  }
+}
+.term-in-up {
+  animation: term-in-up 180ms var(--ease-apple);
+}
+.term-in-down {
+  animation: term-in-down 180ms var(--ease-apple);
+}
+
+/* CSS transitions (hover, colors, price flash) become instant for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Landing page backgrounds (features/landing) ----------------------------------------------------------- */
+
+/* Faint square grid that fades out at the edges (hero). */
+.landing-grid {
+  background-image:
+    linear-gradient(to right, rgb(0 0 0 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000 30%, transparent 100%);
+}
+
+/* Faint square grid for feature illustration panels. */
+.landing-grid-panel {
+  background-image:
+    linear-gradient(to right, rgb(0 0 0 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Subtle dotted background for alternate #fafafa bands. */
+.landing-dots {
+  background-image: radial-gradient(rgb(0 0 0 / 0.09) 1px, transparent 1px);
+  background-size: 20px 20px;
+}

@@ -1,0 +1,217 @@
+// Package bootstrap wires adapters into use cases and runs the API server.
+package bootstrap
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
+	goredis "github.com/redis/go-redis/v9"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"os"
+	"stock-analysis/backend/db"
+	authhttp "stock-analysis/backend/internal/auth/adapter/in/http"
+	authpg "stock-analysis/backend/internal/auth/adapter/out/postgres"
+	authredis "stock-analysis/backend/internal/auth/adapter/out/redis"
+	"stock-analysis/backend/internal/auth/adapter/out/security"
+	auth "stock-analysis/backend/internal/auth/application"
+	insighthttp "stock-analysis/backend/internal/insight/adapter/in/http"
+	journalhttp "stock-analysis/backend/internal/journal/adapter/in/http"
+	markethttp "stock-analysis/backend/internal/market/adapter/in/http"
+	marketredis "stock-analysis/backend/internal/market/adapter/out/redis"
+	marketapp "stock-analysis/backend/internal/market/application"
+	newshttp "stock-analysis/backend/internal/news/adapter/in/http"
+	paperhttp "stock-analysis/backend/internal/paper/adapter/in/http"
+	"stock-analysis/backend/internal/platform/config"
+	"stock-analysis/backend/internal/platform/httpx"
+	platformpg "stock-analysis/backend/internal/platform/postgres"
+	platformredis "stock-analysis/backend/internal/platform/redis"
+	watchlisthttp "stock-analysis/backend/internal/watchlist/adapter/in/http"
+	watchlistpg "stock-analysis/backend/internal/watchlist/adapter/out/postgres"
+	watchlistredis "stock-analysis/backend/internal/watchlist/adapter/out/redis"
+	watchlist "stock-analysis/backend/internal/watchlist/application"
+	"strings"
+	"time"
+)
+
+// NewLogger returns a JSON slog logger at the configured level.
+func NewLogger(level string) *slog.Logger {
+	var l slog.Level
+	if err := l.UnmarshalText([]byte(strings.ToUpper(level))); err != nil {
+		l = slog.LevelInfo
+	}
+	return slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: l}))
+}
+
+type redisPinger struct{ rdb *goredis.Client }
+
+func (p redisPinger) Ping(ctx context.Context) error { return p.rdb.Ping(ctx).Err() }
+
+// RunAPI starts the HTTP server and blocks until ctx is cancelled, then shuts down gracefully.
+func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
+	if cfg.MigrateOnStart {
+		sub, err := fs.Sub(db.Migrations, "migrations")
+		if err != nil {
+			return err
+		}
+		if err := platformpg.Migrate(sub, cfg.DatabaseURL); err != nil {
+			return err
+		}
+		log.Info("migrations applied")
+	}
+
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("connect postgres: %w", err)
+	}
+	defer pool.Close()
+
+	rdb := goredis.NewClient(&goredis.Options{Addr: cfg.RedisAddr, Password: cfg.RedisPassword, DB: cfg.RedisDB})
+	defer rdb.Close()
+
+	users := authpg.NewUserRepository(pool)
+	authSvc := auth.NewService(
+		users,
+		authredis.NewSessionStore(rdb),
+		security.NewBcryptHasher(0),
+		security.NewJWTIssuer(cfg.JWTSecret, cfg.JWTIssuer, cfg.AccessTTL),
+		cfg.RefreshTTL,
+	)
+
+	if created, err := authSvc.EnsureAdmin(ctx, cfg.SeedAdminEmail, cfg.SeedAdminPassword, cfg.SeedAdminName); err != nil {
+		return err
+	} else if created {
+		log.Info("seed admin account created")
+	}
+
+	if cfg.AppEnv == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+	catalog := marketredis.NewCatalog(rdb)
+	catalogSvc := marketapp.NewCatalogService(catalog)
+	router := httpx.NewEngine(httpx.EngineOptions{
+		Log:            log,
+		CORSOrigins:    cfg.CORSOrigins,
+		TrustedProxies: cfg.TrustedProxies,
+		Ready:          map[string]httpx.Pinger{"postgres": pool, "redis": redisPinger{rdb}},
+	})
+	v1 := router.Group("/api/v1")
+	authhttp.Routes(v1, authhttp.Deps{
+		Log:           log,
+		Auth:          authSvc,
+		RateLimiter:   platformredis.NewRateLimiter(rdb),
+		Cookie:        authhttp.CookieOptions{Secure: cfg.CookieSecure, Domain: cfg.CookieDomain},
+		LoginRateMax:  cfg.LoginRateMax,
+		LoginRateSpan: cfg.LoginRateSpan,
+	})
+	marketQuery := marketapp.NewQuery(marketredis.NewMarketCache(rdb))
+	marketStatus := marketapp.NewMarketStatus(marketredis.NewCalendarCache(rdb))
+	stockQuery := marketapp.NewStockQuery(marketredis.NewStockCache(rdb)).
+		WithTracking(catalogSvc, catalog).WithDailySeries(marketredis.NewMarketCache(rdb))
+	markethttp.Routes(v1, markethttp.Deps{
+		Log:       log,
+		Market:    marketQuery,
+		Feed:      marketapp.NewFeed(marketredis.NewMarketEvents(ctx, rdb)),
+		Stocks:    stockQuery,
+		Catalog:   catalogSvc,
+		Streaming: marketapp.NewStreaming(marketredis.NewWatch(rdb)),
+		Status:    marketStatus,
+	})
+
+	watchSvc := watchlist.NewService(
+		watchlistpg.NewRepository(pool),
+		catalogDirectory{catalogSvc},
+		watchlistredis.NewPublisher(rdb),
+		watchlist.Limits{MaxLists: cfg.WatchlistMaxLists, MaxItems: cfg.WatchlistMaxItems},
+		log,
+	)
+	watchlisthttp.Routes(v1, watchlisthttp.Deps{
+		Log:    log,
+		UC:     watchSvc,
+		Auth:   authhttp.RequireAuth(authSvc),
+		UserID: authhttp.UserID,
+	})
+	go reconcileWatched(ctx, watchSvc, log)
+
+	chat, err := newChatClient(cfg.LLM)
+	if err != nil {
+		return err
+	}
+	insighthttp.Routes(v1, insighthttp.Deps{
+		Log:         log,
+		Analyst:     newInsight(rdb, chat, marketQuery, stockQuery, marketStatus, log),
+		Auth:        authhttp.RequireAuth(authSvc),
+		IsAdmin:     authhttp.IsAdmin,
+		RateLimiter: platformredis.NewRateLimiter(rdb),
+		RateMax:     cfg.InsightRateMax,
+		RateWin:     cfg.InsightRateWin,
+	})
+
+	newsSvc, err := newNews(pool, rdb, cfg, chat, catalogSvc, log)
+	if err != nil {
+		return err
+	}
+	go cleanNews(ctx, pool, cfg.News, log)
+	newshttp.Routes(v1, newshttp.Deps{
+		Log:            log,
+		News:           newsSvc,
+		Auth:           authhttp.RequireAuth(authSvc),
+		UserID:         authhttp.UserID,
+		RateLimiter:    platformredis.NewRateLimiter(rdb),
+		ListRateMax:    cfg.NewsRateMax,
+		SummaryRateMax: cfg.NewsSummaryRateMax,
+		RateWin:        cfg.NewsRateWin,
+	})
+
+	paperhttp.Routes(v1, paperhttp.Deps{
+		Log:    log,
+		UC:     newPaper(pool, rdb, cfg, catalogSvc),
+		Auth:   authhttp.RequireAuth(authSvc),
+		UserID: authhttp.UserID,
+	})
+
+	journalSvc, err := newJournal(pool, rdb, cfg, chat, catalogSvc, log)
+	if err != nil {
+		return err
+	}
+	journalhttp.Routes(v1, journalhttp.Deps{
+		Log:           log,
+		UC:            journalSvc,
+		Auth:          authhttp.RequireAuth(authSvc),
+		UserID:        authhttp.UserID,
+		RateLimiter:   platformredis.NewRateLimiter(rdb),
+		ReviewRateMax: cfg.JournalReviewMax,
+		RateWin:       cfg.JournalRateWin,
+		MaxImageBytes: int64(cfg.JournalMaxImageMB) << 20,
+	})
+
+	srv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           router,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	errCh := make(chan error, 1)
+	go func() {
+		log.Info("api listening", "addr", cfg.HTTPAddr)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+		close(errCh)
+	}()
+
+	select {
+	case err := <-errCh:
+		return err
+	case <-ctx.Done():
+	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	log.Info("shutting down")
+	return srv.Shutdown(shutdownCtx)
+}

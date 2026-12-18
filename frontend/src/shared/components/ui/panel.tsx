@@ -1,0 +1,35 @@
+import type { ReactNode } from 'react';
+import { cn } from '@/shared/utils/cn';
+
+/** Base card: small muted title, optional right-hand action, then content. */
+export function Panel({
+  title,
+  action,
+  children,
+  className,
+}: {
+  title: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn('surface p-5', className)}>
+      <div className="flex min-h-6 items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold tracking-[-0.01em] text-text">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Shown when a card has no data yet: a dash and a reason, never a fake 0. */
+export function EmptyValue({ message }: { message?: string }) {
+  return (
+    <div className="mt-3">
+      <p className="num text-3xl font-semibold tracking-tight text-text-muted">—</p>
+      {message && <p className="mt-2 text-xs text-text-muted">{message}</p>}
+    </div>
+  );
+}

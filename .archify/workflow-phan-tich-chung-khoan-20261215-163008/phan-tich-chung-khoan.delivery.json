@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d2e1cc1f-decd-4e37-a503-ca2ab11e9d40",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\stock-analysis\\.archify\\workflow-phan-tich-chung-khoan-20261215-163008\\candidate.json",
+  "output": "D:\\stock-analysis\\.archify\\workflow-phan-tich-chung-khoan-20261215-163008\\phan-tich-chung-khoan.html",
+  "specification": {
+    "sha256": "6fd0d2dedc895a19895136bf2994d1915135b2cc626af70cba9804b17d8b3ddb",
+    "bytes": 6041
+  },
+  "artifact": {
+    "sha256": "87b8b4196caa42eab1282fc176cfde77ee1b8baf3594e44dbf5a6dc5fb0977ac",
+    "bytes": 951113
+  }
+}
