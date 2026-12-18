@@ -22,7 +22,7 @@ Mọi hạng mục dưới đây phải giữ:
 
 | Feature | Model (env) | Đầu vào model | Kiểm tra sau khi model trả lời | Prompt | Chi phí đo được |
 |---|---|---|---|---|---|
-| `insight` (phân tích phong cách) | `LLM_MODEL_CHAT` | Chỉ báo kỹ thuật do code tính | Người dùng thường: lớp chặn khuyến nghị, hỏi lại 1 lần. Admin: lớp chặn giá + kiểm số trong mục Kết luận (xem dưới) | `insight-v8` (`insight/application/prompts.go`) | 0,0029 USD (Haiku 5.5, FPT, v4); 0,031 USD (Sonnet 5.5, TCB, v7) |
+| `insight` (phân tích phong cách) | `LLM_MODEL_CHAT` | Chỉ báo kỹ thuật do code tính | Mọi tài khoản: kiểm số cả bài (P4). Người dùng thường: lớp chặn khuyến nghị, hỏi lại 1 lần. Admin: lớp chặn giá + kiểm số trong mục Kết luận (xem dưới) | `insight-v9` (`insight/application/prompts.go`) | 0,0029 USD (Haiku 5.5, FPT, v4); 0,031 USD (Sonnet 5.5, TCB, v7) |
 | `news` (tóm tắt tin) | `LLM_MODEL_CHAT` | 5 bài đầu danh sách đã xếp hạng (nội dung TinyFetch hoặc snippet) | Lớp chặn khuyến nghị (bỏ `[n]` trước khi kiểm tra) | `news-v2` (`news/application/prompts.go`) | 0,0025 USD (1 bản) |
 | `journal` (nhận xét nhật ký) | `LLM_MODEL_CHAT` | Tỷ lệ %, ngày, tag, cảm xúc, ghi chú | Lớp chặn khuyến nghị | `journal-v1` | chưa đo |
 
@@ -122,7 +122,9 @@ Theo hướng dẫn chọn file đã thống nhất (chỉ báo cáo **hợp nh�
 
 **Tiêu chí xong**: mọi câu ở trên cho kết quả đúng; test của `insight`, `news`, `journal` đều qua.
 
-### [ ] P4. Thân bài chưa được kiểm tra (nối với Q3)
+### [x] P4. Thân bài chưa được kiểm tra (xong 19/12/2026)
+
+**Kết quả**: `domain.CheckBody` kiểm mọi số của bài cho mọi tài khoản; sai thì hỏi lại một lần, vẫn sai thì bỏ dòng hoặc câu đó và FE báo số ý đã bỏ. "Gần đỉnh hay gần đáy hơn" do code tính (`closerTo20Bar`, `closerTo60Bar`). Mới thử bằng câu trả lời giả, chưa đo bằng model thật. Không kiểm được nhận định không có số.
 
 **Vấn đề**: chỉ mục Kết luận của admin được kiểm số. Nhận định TCB viết giá "sát vùng đáy 20 và 60 phiên hơn" so với đỉnh, trong khi ở vùng 20 phiên giá cách đỉnh 5,0% và cách đáy 5,6%.
 
@@ -130,13 +132,13 @@ Theo hướng dẫn chọn file đã thống nhất (chỉ báo cáo **hợp nh�
 
 **Tiêu chí xong**: số sai trong thân bài bị hỏi lại một lần, vẫn sai thì bỏ dòng đó và FE báo có dòng bị bỏ.
 
-### [ ] P5. Thêm dữ liệu đầu vào
+### [x] P5. Thêm dữ liệu đầu vào (xong 19/12/2026)
 
 Đều tính được từ nến ngày đã có trong Redis, không cần nguồn mới:
-- [ ] **Mức sụt giảm từ đỉnh** (lớn nhất và hiện tại, kèm số phiên của dữ liệu). `marginRule` yêu cầu dùng "drawdown figures" nhưng facts không có. Tham khảo giá đóng cửa 272 nến: FPT -53,2%, VCB -38,0%, HPG -25,3%.
-- [ ] **So với VN-Index**: chênh lệch thay đổi giá 20/60/120/250 phiên, căn theo ngày (`mkt:ohlc:INDEX:VNINDEX:1D`).
-- [ ] **Giá trị giao dịch bình quân 20 phiên** (tỷ đồng; giá là nghìn đồng nên nhân 1000). Là số gần đúng: khối lượng × giá đóng cửa.
-- [ ] **Hỗ trợ/kháng cự**: FE đã tính cho biểu đồ (hàm `trendlines` trong `shared/components/charts/indicators.ts`), backend chưa có. Hai nơi phải cùng công thức. Chỉ nêu như dữ kiện, không thành giá vào/ra lệnh.
+- [x] **Mức sụt giảm từ đỉnh** (lớn nhất và hiện tại, kèm số phiên của dữ liệu). `marginRule` yêu cầu dùng "drawdown figures" nhưng facts không có. Tham khảo giá đóng cửa 272 nến: FPT -53,2%, VCB -38,0%, HPG -25,3%.
+- [x] **So với VN-Index**: chênh lệch thay đổi giá 20/60/120/250 phiên, căn theo ngày (`mkt:ohlc:INDEX:VNINDEX:1D`).
+- [x] **Giá trị giao dịch bình quân 20 phiên** (tỷ đồng; giá là nghìn đồng nên nhân 1000). Là số gần đúng: khối lượng × giá đóng cửa.
+- [x] **Hỗ trợ/kháng cự**: FE `trendlines` trong `shared/components/charts/indicators.ts`, backend `insight/domain/trendline.go`. Hai nơi phải cùng công thức. Chỉ nêu như dữ kiện, không thành giá vào/ra lệnh.
 
 **Tiêu chí xong**: mỗi chỉ số có test với số tính tay, có ở bảng số liệu, API, facts và từ điển thuật ngữ (vi/en).
 

@@ -260,6 +260,7 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 
 ### B9. Giao diện AI
 
+- Hỏi đáp AI (`AskPanel`, tab Phân tích): ô câu hỏi, ba câu gợi ý điền sẵn vào ô, câu trả lời mới nhất ở trên. Khi có ý bị bỏ vì sai số thì hiện một dòng `DroppedNotice` dưới bài.
 - Mọi khối nội dung AI (tóm tắt, nhận định, chat, nhận xét nhật ký) đi kèm component `AiDisclaimer` cố định, hiện đúng câu trong BUSINESS.md §4: *"Thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư."* (và bản tiếng Anh tương ứng trong file i18n). Không cho ẩn đi.
 - Nội dung AI hiển thị dạng **text thuần**. Nếu cần Markdown thì phải qua sanitizer, không dùng `dangerouslySetInnerHTML` với dữ liệu chưa làm sạch.
 - Nhận định tham khảo (tích cực / trung lập / tiêu cực) hiện bằng chữ kèm icon trung tính, **không** dùng màu giá xanh/đỏ, để không trông giống tín hiệu mua/bán.
