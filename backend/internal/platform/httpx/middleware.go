@@ -74,6 +74,17 @@ func CORS(origins []string) gin.HandlerFunc {
 	}
 }
 
+// MaxJSONBody is the size cap for plain JSON routes.
+const MaxJSONBody = 64 << 10
+
+// LimitBody makes reading more than n bytes of the request body fail, so binding it answers 400.
+func LimitBody(n int64) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, n)
+		c.Next()
+	}
+}
+
 // RateLimit allows limit requests per client IP and route in each window.
 // If Redis is down the request goes through (fail open) and the error is logged.
 func RateLimit(rl RateLimiter, name string, limit int, window time.Duration, log *slog.Logger) gin.HandlerFunc {

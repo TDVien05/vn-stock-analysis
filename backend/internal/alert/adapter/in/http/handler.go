@@ -39,12 +39,12 @@ type Deps struct {
 // Routes registers /alerts and /notifications on the API group.
 func Routes(v1 *gin.RouterGroup, d Deps) {
 	h := &handler{Deps: d}
-	g := v1.Group("/alerts", d.Auth)
+	g := v1.Group("/alerts", d.Auth, httpx.LimitBody(httpx.MaxJSONBody))
 	g.GET("", h.list)
 	g.POST("", h.create)
 	g.PATCH("/:id", h.update)
 	g.DELETE("/:id", h.remove)
-	n := v1.Group("/notifications", d.Auth)
+	n := v1.Group("/notifications", d.Auth, httpx.LimitBody(httpx.MaxJSONBody))
 	n.GET("", h.notifications)
 	n.POST("/read", h.markRead)
 }

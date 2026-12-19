@@ -72,3 +72,24 @@ func TestNewClientRequiresCredentials(t *testing.T) {
 		t.Fatal("expected missing credentials error")
 	}
 }
+
+// Several worker loops share the client: after a 429 none of them may call before the wait is over.
+func TestRateLimitAnswerHoldsEveryCaller(t *testing.T) {
+	var n atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if n.Add(1) == 1 {
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte(`[]`))
+	})
+	c.cfg.MaxRetries = 0
+	c.backoff = func(int) time.Duration { return 150 * time.Millisecond }
+	if _, err := c.Get(context.Background(), "/x", nil); err == nil {
+		t.Fatal("expected the rate-limit error")
+	}
+	start := time.Now()
+	if _, err := c.Get(context.Background(), "/y", nil); err != nil || time.Since(start) < 100*time.Millisecond {
+		t.Fatalf("second caller waited %v, err=%v", time.Since(start), err)
+	}
+}

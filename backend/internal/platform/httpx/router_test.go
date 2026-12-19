@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -35,5 +36,22 @@ func TestClientIPTrustsOnlyListedProxies(t *testing.T) {
 	// No trusted proxies at all: always the socket address.
 	if got := clientIP(t, nil, "10.0.0.5", "1.2.3.4"); got != "10.0.0.5" {
 		t.Errorf("no proxies: got %s", got)
+	}
+}
+
+func TestLimitBodyRejectsAnOversizedBody(t *testing.T) {
+	r := gin.New()
+	r.POST("/x", LimitBody(20), func(c *gin.Context) {
+		var b struct{ A string }
+		if c.ShouldBindJSON(&b) != nil {
+			c.Status(http.StatusBadRequest)
+		}
+	})
+	for body, want := range map[string]int{`{"a":"ok"}`: http.StatusOK, `{"a":"` + strings.Repeat("x", 50) + `"}`: http.StatusBadRequest} {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/x", strings.NewReader(body)))
+		if w.Code != want {
+			t.Errorf("%d bytes: got %d, want %d", len(body), w.Code, want)
+		}
 	}
 }

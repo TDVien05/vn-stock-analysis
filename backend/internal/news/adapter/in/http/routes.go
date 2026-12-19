@@ -53,7 +53,7 @@ type Deps struct {
 // Routes registers /news. Both routes need a signed-in user.
 func Routes(v1 *gin.RouterGroup, d Deps) {
 	h := &handler{d: d}
-	g := v1.Group("/news", d.Auth)
+	g := v1.Group("/news", d.Auth, httpx.LimitBody(httpx.MaxJSONBody))
 	g.GET("/:symbol", h.perUser("news", d.ListRateMax), h.list)
 	g.POST("/:symbol/summary", h.perUser("news-summary", d.SummaryRateMax), h.summary)
 }

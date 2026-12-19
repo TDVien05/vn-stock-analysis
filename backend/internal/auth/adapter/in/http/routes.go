@@ -26,7 +26,7 @@ type Deps struct {
 func Routes(v1 *gin.RouterGroup, d Deps) {
 	h := NewAuthHandler(d.Auth, d.Cookie, d.Log)
 	h.registration = d.RegistrationEnabled
-	a := v1.Group("/auth", func(c *gin.Context) { c.Header("Cache-Control", "no-store") })
+	a := v1.Group("/auth", httpx.LimitBody(httpx.MaxJSONBody), func(c *gin.Context) { c.Header("Cache-Control", "no-store") })
 	limit := func(name string) gin.HandlerFunc {
 		return httpx.RateLimit(d.RateLimiter, name, d.LoginRateMax, d.LoginRateSpan, d.Log)
 	}

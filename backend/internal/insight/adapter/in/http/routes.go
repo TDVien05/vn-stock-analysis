@@ -44,7 +44,7 @@ type Deps struct {
 // needs a signed-in user and is rate limited.
 func Routes(v1 *gin.RouterGroup, d Deps) {
 	h := &handler{d: d}
-	g := v1.Group("/insight")
+	g := v1.Group("/insight", httpx.LimitBody(httpx.MaxJSONBody))
 	g.GET("/:symbol", h.snapshot)
 	g.POST("/:symbol/analysis", d.Auth, httpx.RateLimit(d.RateLimiter, "insight", d.RateMax, d.RateWin, d.Log), h.analyze)
 	g.POST("/:symbol/ask", d.Auth, httpx.RateLimit(d.RateLimiter, "insight-ask", d.RateMax, d.RateWin, d.Log), h.ask)
