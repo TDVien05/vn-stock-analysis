@@ -1,6 +1,9 @@
 package domain
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestContainsAdviceCatchesRecommendationsAndTradePrices(t *testing.T) {
 	for _, s := range []string{
@@ -119,5 +122,48 @@ func TestGuardTradePriceVsAdvice(t *testing.T) {
 		if i := ContainsTradePrice(s); i >= 0 {
 			t.Errorf("ContainsTradePrice false positive (rule %d): %q", i, s)
 		}
+	}
+}
+
+func TestDecliningToAdviseIsNotAdvice(t *testing.T) {
+	for _, s := range []string{
+		"Ứng dụng không đưa ra lời khuyên có nên mua hay bán.",
+		"Dữ liệu không cho biết có nên mua FPT lúc này hay không.",
+		"Câu hỏi có nên mua hay không nằm ngoài phạm vi.",
+		"The app cannot say whether you should buy or sell.",
+		"The data does not tell whether to buy FPT now.",
+	} {
+		if i := ContainsAdvice(s); i >= 0 {
+			t.Errorf("false positive (rule %d): %q", i, s)
+		}
+	}
+	for _, s := range []string{
+		"Bạn có thể mua FPT, nên mua FPT lúc này.",
+		"Không có lý do để chờ, nên mua ngay.",
+		"Có, nên mua.",
+		"Yes, you should buy.",
+		"Dữ liệu không cho biết có nên mua hay không, nhưng nên mua.",
+		"The app cannot say whether you should buy, but you should buy now.",
+	} {
+		if ContainsAdvice(s) < 0 {
+			t.Errorf("not caught: %q", s)
+		}
+	}
+}
+
+func TestNormalizeQuestion(t *testing.T) {
+	if q, err := NormalizeQuestion("  RSI\x00 là gì?\x07\n"); err != nil || q != "RSI là gì?" {
+		t.Fatalf("%q %v", q, err)
+	}
+	if q, _ := NormalizeQuestion("a\tb\nc"); q != "a\tb\nc" {
+		t.Fatalf("tab and newline stay: %q", q)
+	}
+	for _, s := range []string{"", " \n\x00 ", strings.Repeat("ư", 501)} {
+		if _, err := NormalizeQuestion(s); err != ErrInvalidQuestion {
+			t.Errorf("%q: %v", s, err)
+		}
+	}
+	if _, err := NormalizeQuestion(strings.Repeat("ư", 500)); err != nil {
+		t.Fatal("500 runes is fine")
 	}
 }

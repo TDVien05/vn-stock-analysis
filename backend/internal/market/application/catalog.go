@@ -21,6 +21,7 @@ const (
 	// Exchanges and security groups listed: HOSE, HNX, UPCOM x stock, ETF.
 	catalogMemoryTTL = 5 * time.Minute
 	maxSearchResults = 100
+	maxPage          = 1_000_000 // keeps page*size far from overflowing
 )
 
 var (
@@ -147,11 +148,8 @@ func (c *CatalogService) Search(ctx context.Context, f market.CatalogFilter) (ma
 	if f.PageSize <= 0 || f.PageSize > maxSearchResults {
 		f.PageSize = 50
 	}
-	if f.Page < 1 {
-		f.Page = 1
-	}
+	f.Page = min(max(f.Page, 1), maxPage)
 	q := Fold(strings.TrimSpace(f.Query))
-	qs := strings.ToLower(q)
 
 	type hit struct {
 		it   market.Instrument
@@ -159,32 +157,9 @@ func (c *CatalogService) Search(ctx context.Context, f market.CatalogFilter) (ma
 	}
 	var hits []hit
 	for _, it := range items {
-		if f.MarketID != "" && it.MarketID != f.MarketID {
-			continue
+		if rank, ok := matchCatalog(it, idx[it.Symbol], f, q); ok {
+			hits = append(hits, hit{it, rank})
 		}
-		if f.GroupID != "" && it.SecurityGroupID != f.GroupID {
-			continue
-		}
-		if f.Index != "" && !slices.Contains(it.Indices, f.Index) {
-			continue
-		}
-		rank := 0
-		if q != "" {
-			sym := strings.ToLower(it.Symbol)
-			switch {
-			case sym == qs:
-				rank = 0
-			case strings.HasPrefix(sym, qs):
-				rank = 1
-			case strings.Contains(sym, qs):
-				rank = 2
-			case strings.Contains(idx[it.Symbol], q):
-				rank = 3
-			default:
-				continue
-			}
-		}
-		hits = append(hits, hit{it, rank})
 	}
 	sort.SliceStable(hits, func(i, j int) bool { return hits[i].rank < hits[j].rank }) // items are already symbol-sorted
 
@@ -220,4 +195,28 @@ func Fold(s string) string {
 		b.WriteRune(r)
 	}
 	return b.String()
+}
+
+// matchCatalog applies the facet filters and the folded query q. rank 0 is the best match: exact symbol,
+// symbol prefix, symbol contains, then name matches (text is the folded searchable name of it).
+func matchCatalog(it market.Instrument, text string, f market.CatalogFilter, q string) (rank int, ok bool) {
+	if f.MarketID != "" && it.MarketID != f.MarketID || f.GroupID != "" && it.SecurityGroupID != f.GroupID ||
+		f.Index != "" && !slices.Contains(it.Indices, f.Index) {
+		return 0, false
+	}
+	if q == "" {
+		return 0, true
+	}
+	sym := strings.ToLower(it.Symbol)
+	switch {
+	case sym == q:
+		return 0, true
+	case strings.HasPrefix(sym, q):
+		return 1, true
+	case strings.Contains(sym, q):
+		return 2, true
+	case strings.Contains(text, q):
+		return 3, true
+	}
+	return 0, false
 }

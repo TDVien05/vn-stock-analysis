@@ -1,0 +1,147 @@
+# BACKLOG: đối chiếu BUSINESS.md với code
+
+> Nguồn sự thật cho việc hoàn thiện sản phẩm. Trạng thái chỉ dùng bốn chữ: `chưa làm`, `đang làm`, `xong`, `chờ tôi`.
+> Ưu tiên: P0 lỗi đang có, P1 làm trước, P2 làm sau, P3 nhỏ. Bằng chứng ghi `file:dòng` (đường dẫn tắt: `BE/` = `backend/internal/`, `FE/` = `frontend/src/`).
+> Nhánh làm việc: `feat/complete-draw-app`, chỉ commit local.
+
+## Lỗi đang có
+
+| ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| B1 | Nhãn cột lỗ đè tên tháng ở biểu đồ nhật ký | P0 | xong | `FE/shared/components/charts/bar-chart.tsx:12`, test `bar-chart.test.tsx` |
+| B2 | `/stocks/{mã}` sau giờ đóng cửa: ô Tham chiếu là của phiên sau, còn mức thay đổi tính theo phiên vừa đóng | P0 | xong | `FE/features/stocks/components/stock-view.tsx:117`, test `stock-view.test.tsx` |
+| B3 | Màn hình nhỏ không có menu điều hướng (sidebar ẩn, không có nút mở) | P0 | xong | `FE/features/dashboard/components/mobile-nav.tsx:9`, test `mobile-nav.test.tsx` |
+| B4 | Tải lại trang (hoặc mở hai tab) đúng lúc đang làm mới phiên thì bị đăng xuất: refresh token đã dùng nhưng trình duyệt chưa nhận cookie mới | P1 | xong | `BE/auth/adapter/out/redis/session_store.go` (ConsumeGrace 30 giây), test `session_store_test.go` |
+
+## §1 Tài khoản
+
+| ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| A1 | Đăng nhập email/mật khẩu, đăng xuất, làm mới phiên | P1 | xong | `BE/auth/application/service.go:46` |
+| A2 | Đăng ký email/mật khẩu | P1 | xong | `BE/auth/application/service.go` (Register), `FE/features/auth/components/register-form.tsx` |
+| A3 | Đăng nhập Google | P2 | chờ tôi | không có. Xem câu hỏi C1 |
+| A4 | Đổi mật khẩu | P1 | xong | `service.go` (ChangePassword), `FE/features/auth/components/account-view.tsx` |
+| A5 | Quên mật khẩu: token, màn hình đặt lại, gửi thư qua SMTP cấu hình bằng env | P1 | xong | `service.go` (RequestReset, ResetPassword), `FE/features/auth/components/password-reset.tsx`; gửi thật cần C2 |
+| A6 | Tài khoản SMTP thật để thư đi được | P2 | chờ tôi | Xem câu hỏi C2 |
+| A7 | Cập nhật thông tin cá nhân | P1 | xong | `service.go` (UpdateProfile), `account-view.tsx` |
+| A8 | Khách xem được bảng điện và thông tin cơ bản | P1 | xong | `BE/market/adapter/in/http/routes.go:26` (không cần đăng nhập) |
+
+## §2 Bảng điện
+
+| ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| D1 | Bảng giá realtime có trần, sàn, tham chiếu, giá khớp, khối lượng, % | P1 | xong | `FE/features/stocks/components/board-table.tsx`, realtime `hooks/use-stock-list-stream.ts` |
+| D2 | Lọc theo sàn và theo nhóm VN30, HNX30 trên bảng giá | P1 | xong | `FE/features/stocks/components/facet-picker.tsx`, `BE/market/application/board.go` |
+| D3 | Lọc theo ngành | P2 | chờ tôi | DNSE `/market/instruments` không có trường ngành. Xem câu hỏi C3 |
+| D4 | Sắp xếp theo giá, khối lượng, % thay đổi | P1 | xong | `FE/features/stocks/lib/board.ts`, `BE/market/application/board.go` |
+| D5 | Tìm nhanh mã theo tên hoặc mã | P1 | xong | `FE/features/dashboard/components/quick-search.tsx` |
+| D6 | Chỉ số VN-Index, HNX-Index, UPCOM-Index | P1 | xong | `FE/features/dashboard/components/dashboard-view.tsx` (INDICES) |
+| D7 | Màu giá và nháy khi đổi giá | P3 | xong | `board-table.tsx` (PriceCell) |
+
+## §3 Chi tiết một mã
+
+| ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| M1 | Tên, sàn, rổ chỉ số, ngày niêm yết | P1 | xong | `FE/features/stocks/components/stock-view.tsx:218` |
+| M2 | Ngành, vốn hóa, ban lãnh đạo, cổ đông lớn | P2 | chờ tôi | Không có trong spec DNSE 2026-09-15. Xem câu hỏi C3 |
+| M3 | Biểu đồ nến/đường theo ngày và tuần, MA, RSI, MACD, Bollinger | P1 | xong | `FE/features/stocks/components/price-chart-panel.tsx:130` |
+| M4 | Biểu đồ theo tháng và năm | P2 | xong | `BE/market/application/long_sync.go`, `BE/market/domain/aggregate.go`, `FE/features/stocks/components/price-chart-panel.tsx` |
+| M5 | Tin liên quan và AI tóm tắt | P1 | xong | `BE/news/application/articles.go:90`, `summary.go:35` |
+| M6 | Lịch chia cổ tức, đại hội cổ đông | P1 | xong | `BE/market/adapter/out/dnse/corporate_source.go`, `FE/features/stocks/components/events-panel.tsx`; chưa thử với DNSE thật |
+| M7 | Giải thích thuật ngữ | P1 | xong | `FE/shared/components/ui/term.tsx:23` |
+
+## §4 Gợi ý từ AI
+
+| ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| I1 | Điểm mạnh/yếu, rủi ro, nhận định kèm lý do, phân tích theo phong cách, Kết luận cho admin | P1 | xong | `BE/insight/application/analysis.go:102`, `BE/insight/domain/signal.go:37` |
+| I2 | Hỏi đáp với AI về một mã | P1 | xong | `BE/insight/application/ask.go`, `FE/insight/components/ask-panel.tsx` |
+| I3 | Tóm tắt tin mới nhất | P1 | xong | `BE/news/application/summary.go:35` |
+| I4 | Dòng nhắc chỉ mang tính tham khảo ở mọi khối AI | P1 | xong | `FE/shared/components/ai/ai-disclaimer.tsx:5` |
+| I5 | AI_QUALITY P4: kiểm số trong thân bài | P1 | xong | `BE/insight/domain/body.go`, test `body_test.go` |
+| I6 | AI_QUALITY P5: sụt giảm từ đỉnh, so với VN-Index, giá trị giao dịch, hỗ trợ/kháng cự | P1 | xong | `BE/insight/domain/technical.go`, `trendline.go` |
+| I7 | AI_QUALITY P6: ngưỡng chấm tiêu chí | P2 | chờ tôi | Xem câu hỏi C4 |
+| I8 | AI_QUALITY P7: chỉ tính trên phiên đã đóng | P2 | chờ tôi | Xem câu hỏi C5 |
+| I9 | AI_QUALITY P8: viết lại Q1-Q11 cho đúng phạm vi, bộ eval Q4 (phần không gọi model) | P2 | xong | `BE/cmd/ai-eval`, `BE/insight/application/eval.go`, `docs/AI_QUALITY.md` |
+| I10 | AI_QUALITY P8: lưu nhận định | P2 | chờ tôi | `BE/insight/application/saved.go` có code, chưa có route. Xem câu hỏi C6 |
+| I11 | Đo baseline cho `insight-v9` bằng model thật (Q4) | P2 | chờ tôi | `BE/cmd/ai-eval` đã chạy được, mới thử với AI giả. Xem câu hỏi C8 |
+
+## §5 Danh sách theo dõi
+
+| ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| W1 | Nhiều danh sách, thêm/bớt mã, xem giá, realtime trong giới hạn | P1 | xong | `BE/watchlist/application/service.go:56`, `BE/market/application/watch_plan.go` |
+
+## §6 Cảnh báo
+
+| ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| N1 | Cảnh báo giá chạm ngưỡng, khối lượng tăng đột biến | P1 | xong | `BE/alert/application/evaluate.go`, `FE/features/alerts/components/alerts-view.tsx` |
+| N2 | Thông báo khi có tin quan trọng | P1 | xong | `BE/alert/application/news.go` |
+| N3 | Thông báo trên web | P1 | xong | `FE/features/alerts/components/notification-bell.tsx` |
+| N4 | Thông báo qua email (phần code, tắt khi chưa có SMTP) | P2 | xong | `BE/alert/application/email.go`, `BE/platform/mail/mail.go`; gửi thật cần C2 |
+
+## §7 Bộ lọc cổ phiếu
+
+| ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| S1 | Dữ liệu cuối ngày cho toàn danh mục (giá, %, khối lượng, thanh khoản) | P1 | xong | `BE/market/application/eod_sync.go`, `BE/bootstrap/worker_eod.go` |
+| S2 | Lọc theo sàn, rổ, giá, % thay đổi, khối lượng, thanh khoản | P1 | xong | `FE/features/screener/components/screener-view.tsx` |
+| S3 | Lưu bộ lọc để dùng lại | P1 | xong | `BE/screener/`, `FE/features/screener/components/saved-filters.tsx` |
+| S4 | Lọc theo ngành, vốn hóa | P2 | chờ tôi | Thiếu nguồn dữ liệu. Xem câu hỏi C3 |
+
+## §8 Nhật ký giao dịch
+
+| ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| J1 | Ghi, sửa, xóa, lọc, ảnh, danh mục, lãi/lỗ, thống kê, nhận xét, AI xem lại | P1 | xong | `BE/journal/application/service.go:80`, `review.go:13` |
+| J2 | Xuất nhật ký ra CSV (mở được bằng Excel) | P1 | xong | `BE/journal/domain/csv.go` (WriteCSV) |
+| J3 | Nhập giao dịch từ CSV | P1 | xong | `BE/journal/application/import.go`, `FE/features/trading-journal/components/csv-import.tsx` |
+| J4 | Đọc/ghi trực tiếp file `.xlsx` | P3 | chờ tôi | Xem câu hỏi C7 |
+
+## §8b Chơi ảo, §9 Quản trị
+
+| ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| V1 | Chơi ảo: vốn, khớp lệnh, phí, T+2, chơi lại | P1 | xong | `BE/paper/application/service.go:80` |
+| Q1 | Quản trị: chưa có màn hình riêng (đúng BUSINESS §9) | P3 | xong | `BE/auth/adapter/in/http/middleware.go` (`IsAdmin`) |
+
+## Câu hỏi cho chủ dự án
+
+| Mã | Câu hỏi | Phương án đề xuất |
+|---|---|---|
+| C1 | Đăng nhập Google cần OAuth client (Client ID/secret, redirect URI). Bạn tạo trên Google Cloud được không? | Tạo OAuth client loại Web, đặt vào `backend/.env`; luồng authorization code + PKCE ở backend, tài khoản trùng email đã xác minh thì gộp. |
+| C2 | Dùng SMTP nào để gửi thư quên mật khẩu và cảnh báo? | Gmail App Password cho dùng cá nhân; điền các biến `SMTP_*` trong `backend/.env`. Code chạy được ngay khi có. |
+| C3 | Ngành, vốn hóa, ban lãnh đạo, cổ đông lớn lấy từ nguồn nào? DNSE không có. | Nhập file CSV ngành (ICB) và số cổ phiếu lưu hành do bạn cung cấp, cập nhật theo quý; hoặc mua API (FiinGroup, SSI). Không cào web khi chưa xem điều khoản. |
+| C4 | Duyệt bảng ngưỡng chấm tiêu chí cho P6? | Đề xuất ở cuối file này. |
+| C5 | Nhận định và bảng chỉ báo chỉ tính trên phiên đã đóng (P7)? Đổi lại bảng số không chạy theo giá trong phiên. | Đồng ý: hai nơi luôn cùng một bộ số, ghi rõ "tính đến phiên ngày X". |
+| C6 | Lưu nhận định: làm nốt hay xoá code? | Làm nốt, tối đa 50 bản mỗi người, gộp với Q5 (bảng `ai_insights`). |
+| C7 | Có cần đọc/ghi thẳng `.xlsx` không? Cần thêm một thư viện Go. | Không cần: CSV UTF-8 có BOM mở đúng bằng Excel và Excel lưu lại được CSV. |
+| C8 | Cho chạy bộ đo AI với model thật không? Tốn tiền gọi model, 11 ca × 1-2 lượt. | Đồng ý một lần: trong `backend/`, nạp `.env` rồi `go run ./cmd/ai-eval -live -out eval.json`, ghi kết quả vào Nhật ký của AI_QUALITY.md. |
+
+### Bảng ngưỡng đề xuất cho C4
+
+| Tiêu chí | Đạt | Đạt một phần | Không đạt |
+|---|---|---|---|
+| Xu hướng dài hạn | giá và SMA50 cùng trên SMA200 | một trong hai | cả hai dưới SMA200 |
+| Thay đổi 120 và 250 phiên | cả hai dương | một dương | cả hai âm |
+| Biến động (ATR14, % giá) | dưới 2,5% | 2,5% đến 4% | trên 4% |
+| Thanh khoản (giá trị bình quân 20 phiên) | từ 20 tỷ đồng | 5 đến 20 tỷ | dưới 5 tỷ |
+| Xu hướng ngắn hạn | giá trên SMA20 và SMA20 trên SMA50, ADX từ 20 | một điều kiện | không điều kiện nào |
+| Động lượng | RSI 50 đến 70 và histogram MACD dương | một điều kiện | không điều kiện nào |
+
+## Đề xuất (ngoài BUSINESS.md, không làm khi chưa duyệt)
+
+- **Xác minh email khi đăng ký**: hiện ai cũng đăng ký được bằng email của người khác và thư cảnh báo sẽ tới địa chỉ đó. Cần SMTP (C2). Đề xuất: chỉ gửi email cảnh báo cho địa chỉ đã xác minh.
+
+## Nhật ký vòng
+
+| Vòng | Ngày | Nội dung | Lỗi tìm thấy khi rà soát |
+|---|---|---|---|
+| 1 | 19/12/2026 | Sửa B1, B2, B3 | Không có lỗi mới ngoài B3 (tìm thấy khi lập backlog) |
+| 2 | 19/12/2026 | Cảnh báo (§6): giá, khối lượng, tin, thông báo web, email | Gửi lại email khi QUIT lỗi; email chậm chặn vòng kiểm tra giá. Đã sửa cả hai |
+| 3 | 19/12/2026 | Bảng giá (§2) và bộ lọc (§7), ô tìm nhanh, 3 chỉ số; chạy thử stack riêng với dữ liệu giả | Số trang quá lớn làm tràn số (đã sửa); B4 (tìm thấy khi chạy thử) |
+| 4 | 19/12/2026 | Tài khoản (§1), nhập/xuất CSV (§8), B4 | Liên kết đặt lại mật khẩu cũ vẫn dùng được sau khi đã đổi mật khẩu (đã sửa, có test) |
+| 5 | 19/12/2026 | Nến tháng/năm và sự kiện quyền (§3) | Phân trang dừng sớm khi thiếu `totalRecords`; lỗi ghi Redis làm worker tải lại lịch sử liên tục. Đã sửa cả hai |
+| 6 | 19/12/2026 | Kiểm số cả bài (P4), thêm chỉ báo (P5), hỏi đáp AI (§4) | Nhận định viết lúc thiếu VN-Index bị giữ 6 giờ; "mạnh hơn" bị đọc thành dấu dương làm loại số đúng. Đã sửa, có test cho lỗi thứ hai |
+| 7 | 19/12/2026 | Bộ đo AI (Q4), viết lại Q1-Q11 (P8) | Bộ đo tính số so với VN-Index là sai dù đúng (đã sửa, có test) |

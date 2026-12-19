@@ -10,6 +10,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Alert struct {
+	ID              string
+	UserID          string
+	Symbol          string
+	Kind            string
+	Threshold       float64
+	Email           bool
+	Locale          string
+	Active          bool
+	ArmedAt         time.Time
+	LastTriggeredAt *time.Time
+	CreatedAt       time.Time
+}
+
 type JournalImage struct {
 	ID          string
 	TradeID     string
@@ -30,8 +44,8 @@ type JournalTrade struct {
 	Fee        int64
 	Tax        int64
 	Reason     string
-	TakeProfit pgtype.Int8
-	StopLoss   pgtype.Int8
+	TakeProfit *int64
+	StopLoss   *int64
 	Emotion    string
 	Tags       []string
 	Review     string
@@ -46,10 +60,10 @@ type NewsArticle struct {
 	Title            string
 	Snippet          string
 	Source           string
-	PublishedAt      pgtype.Timestamptz
+	PublishedAt      *time.Time
 	DateText         string
-	Content          pgtype.Text
-	ContentFetchedAt pgtype.Timestamptz
+	Content          *string
+	ContentFetchedAt *time.Time
 	FirstSeenAt      time.Time
 	LastSeenAt       time.Time
 }
@@ -68,6 +82,24 @@ type NewsSummary struct {
 	CreatedAt        time.Time
 }
 
+type Notification struct {
+	ID         string
+	UserID     string
+	AlertID    pgtype.UUID
+	Kind       string
+	Symbol     string
+	Ref        string
+	Threshold  float64
+	Value      float64
+	Title      string
+	Url        string
+	Locale     string
+	EmailState string
+	EmailTries int32
+	CreatedAt  time.Time
+	ReadAt     *time.Time
+}
+
 type PaperAccount struct {
 	UserID      string
 	InitialCash int64
@@ -84,17 +116,26 @@ type PaperFill struct {
 	Fee        int64
 	Tax        int64
 	FilledAt   time.Time
-	SellableAt pgtype.Timestamptz
+	SellableAt *time.Time
+}
+
+type ScreenerFilter struct {
+	ID        string
+	UserID    string
+	Name      string
+	Criteria  []byte
+	CreatedAt time.Time
 }
 
 type User struct {
-	ID           string
-	Email        string
-	PasswordHash string
-	FullName     string
-	Role         string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID                string
+	Email             string
+	PasswordHash      string
+	FullName          string
+	Role              string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	PasswordChangedAt *time.Time
 }
 
 type Watchlist struct {

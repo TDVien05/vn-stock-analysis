@@ -45,6 +45,18 @@ type technicalDTO struct {
 	Change60       *float64 `json:"change60"`
 	Change120      *float64 `json:"change120"`
 	Change250      *float64 `json:"change250"`
+	// Trading value in billion VND; vsIndex in percentage points against VN-Index over the same dates.
+	DrawdownMaxPct *float64 `json:"drawdownMaxPct"`
+	DrawdownNowPct *float64 `json:"drawdownNowPct"`
+	AvgValue20     *float64 `json:"avgValue20"`
+	Support        *float64 `json:"support"`
+	Resistance     *float64 `json:"resistance"`
+	VsSupport      *float64 `json:"vsSupport"`
+	VsResistance   *float64 `json:"vsResistance"`
+	VsIndex20      *float64 `json:"vsIndex20"`
+	VsIndex60      *float64 `json:"vsIndex60"`
+	VsIndex120     *float64 `json:"vsIndex120"`
+	VsIndex250     *float64 `json:"vsIndex250"`
 	// Signals are derived from the fields above, so saved readings get them too.
 	Signals []signalDTO `json:"signals"`
 }
@@ -75,6 +87,7 @@ func toTechnicalDTO(t *domain.Technical) *technicalDTO {
 		High20: t.High20, Low20: t.Low20, VsHigh20: t.VsHigh20, VsLow20: t.VsLow20,
 		High60: t.High60, Low60: t.Low60, VsHigh60: t.VsHigh60, VsLow60: t.VsLow60,
 		Change20: t.Change20, Change60: t.Change60, Change120: t.Change120, Change250: t.Change250,
+		DrawdownMaxPct: t.DrawdownMaxPct, DrawdownNowPct: t.DrawdownNowPct, AvgValue20: t.AvgValue20, Support: t.Support, Resistance: t.Resistance, VsSupport: t.VsSupport, VsResistance: t.VsResistance, VsIndex20: t.VsIndex20, VsIndex60: t.VsIndex60, VsIndex120: t.VsIndex120, VsIndex250: t.VsIndex250,
 	}
 }
 
@@ -108,4 +121,17 @@ type analysisDTO struct {
 	Sections []string `json:"sections"`
 	// Verdict is buy, not_yet or insufficient for the admin, absent for everyone else.
 	Verdict string `json:"verdict,omitempty"`
+	// DroppedParts counts lines and sentences removed because their numbers did not match the facts.
+	DroppedParts int `json:"droppedParts"`
+}
+
+// answerDTO is the reply to a question about one symbol.
+type answerDTO struct {
+	Symbol       string    `json:"symbol"`
+	Question     string    `json:"question"`
+	Answer       string    `json:"answer"`
+	Model        string    `json:"model"`
+	GeneratedAt  time.Time `json:"generatedAt"`
+	Data         dataDTO   `json:"data"`
+	DroppedParts int       `json:"droppedParts"`
 }

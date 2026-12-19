@@ -18,16 +18,23 @@ import {
 import { DeltaBadge } from '@/shared/components/data';
 import { Panel, Segmented, Skeleton, Term, ToggleButton } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
+import { formatDate } from '@/shared/utils/format';
 import { useStockSeries } from '../hooks/use-stocks';
 
-type Timeframe = '1D' | '1W';
+type Timeframe = '1D' | '1W' | '1M' | '1Y';
 type ChartType = 'candle' | 'line';
 
 // Bars shown per range. Indicators are computed on the whole series first, then cut, so the
 // moving averages are already warmed up at the left edge.
-const BARS: Record<Timeframe, Record<RangeKey, number>> = {
+const BARS: Record<'1D' | '1W', Record<RangeKey, number>> = {
   '1D': RANGES,
   '1W': { '1M': 4, '3M': 13, '6M': 26, '1Y': 52 },
+};
+
+// Month and year bars always show the whole history (about ten years), so they have no range tabs.
+const LONG: Partial<Record<Timeframe, Intl.DateTimeFormatOptions>> = {
+  '1M': { month: 'numeric', year: 'numeric' },
+  '1Y': { year: 'numeric' },
 };
 
 function cut<T>(arr: T[], n: number): T[] {
@@ -44,7 +51,7 @@ type Toggles = {
 };
 
 /**
- * Price chart of one symbol: candles or line, day or week bars, and optional indicators. `initial` picks
+ * Price chart of one symbol: candles or line, day, week, month or year bars, and optional indicators. `initial` picks
  * which indicators start on (the analysis tab turns on RSI and MACD to match its indicator table).
  */
 export function PriceChartPanel({
@@ -97,7 +104,8 @@ export function PriceChartPanel({
   }, [series.data, on]);
 
   const { all, ind } = view;
-  const bars = BARS[tf][range];
+  const dateOptions = LONG[tf];
+  const bars = tf === '1D' || tf === '1W' ? BARS[tf][range] : Infinity;
   const candles = cut(all, bars);
   const change =
     candles.length > 1 && candles[0].close
@@ -109,7 +117,7 @@ export function PriceChartPanel({
     <Panel
       title={t('chartTitle')}
       className={cn('flex h-full flex-col', className)}
-      action={<RangeTabs value={range} onChange={setRange} label={t('rangeLabel')} />}
+      action={!dateOptions && <RangeTabs value={range} onChange={setRange} label={t('rangeLabel')} />}
     >
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <Segmented<ChartType>
@@ -128,11 +136,16 @@ export function PriceChartPanel({
           options={[
             { value: '1D', label: t('chart.day') },
             { value: '1W', label: t('chart.week') },
+            { value: '1M', label: t('chart.month') },
+            { value: '1Y', label: t('chart.year') },
           ]}
         />
         {change !== undefined && (
           <span className="flex items-center gap-2 text-xs text-text-muted">
-            <DeltaBadge percent={change} /> {t('inRange', { range })}
+            <DeltaBadge percent={change} />{' '}
+            {dateOptions
+              ? t('chart.since', { date: formatDate(locale, candles[0].time, dateOptions) })
+              : t('inRange', { range })}
           </span>
         )}
       </div>
@@ -174,6 +187,7 @@ export function PriceChartPanel({
               candles={all}
               indicators={ind}
               initialBars={bars}
+              dateOptions={dateOptions}
               locale={locale}
               ariaLabel={t('chart.candleAria', { symbol, count: candles.length })}
             />
@@ -181,12 +195,13 @@ export function PriceChartPanel({
             <AreaChart
               data={candles.map((c) => ({ time: c.time, value: c.close }))}
               locale={locale}
+              dateOptions={dateOptions}
               ariaLabel={t('chartAria', { symbol, count: candles.length })}
             />
           )
         ) : (
           <div className="grid h-72 place-items-center rounded-lg bg-surface-2 px-4 text-center text-sm text-text-muted">
-            {t('noData')}
+            {dateOptions ? t('chart.longPending') : t('noData')}
           </div>
         )}
       </div>

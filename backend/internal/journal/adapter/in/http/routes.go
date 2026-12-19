@@ -3,6 +3,7 @@
 package http
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -30,7 +31,13 @@ const (
 	CodeNothingToReview    = "nothing_to_review"
 	CodeLLMNotConfigured   = "llm_not_configured"
 	CodeLLMFailed          = "llm_failed"
+	CodeImportInvalid      = "import_invalid"
+	CodeImportHeader       = "import_header"
+	CodeImportUnreadable   = "import_unreadable"
 )
+
+// maxImportBytes is the largest CSV an import takes.
+const maxImportBytes = 1 << 20
 
 const (
 	dateLayout   = "2006-01-02"
@@ -62,6 +69,8 @@ func Routes(v1 *gin.RouterGroup, d Deps) {
 	g.GET("/trades/:id/images/:imageId", h.image)
 	g.DELETE("/trades/:id/images/:imageId", h.removeImage)
 	g.POST("/review", h.limitReview, h.review)
+	g.GET("/export", h.export)
+	g.POST("/import", h.importCSV)
 }
 
 type handler struct{ d Deps }
@@ -373,12 +382,84 @@ func (h *handler) review(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"text": r.Text, "model": r.Model, "trades": r.Trades})
 }
 
+// csvFile is how an export is named and separated per language: Excel with Vietnamese regional
+// settings splits on ';' and would put everything in one column with ','.
+var csvFile = map[string]struct {
+	name  string
+	comma rune
+}{"vi": {"nhat-ky-giao-dich.csv", ';'}, "en": {"trading-journal.csv", ','}}
+
+func (h *handler) export(c *gin.Context) {
+	f, ok := csvFile[c.Query("locale")]
+	if !ok {
+		httpx.AbortError(c, http.StatusBadRequest, httpx.CodeValidation, "locale must be vi or en")
+		return
+	}
+	trades, err := h.d.UC.Export(c.Request.Context(), h.d.UserID(c))
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	var buf bytes.Buffer
+	if err := domain.WriteCSV(&buf, trades, f.comma); err != nil {
+		h.fail(c, err)
+		return
+	}
+	c.Header("Content-Disposition", `attachment; filename="`+f.name+`"`)
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Data(http.StatusOK, "text/csv; charset=utf-8", buf.Bytes())
+}
+
+func (h *handler) importCSV(c *gin.Context) {
+	dry := c.Query("dryRun") == "true"
+	if v := c.Query("dryRun"); v != "" && v != "true" && v != "false" {
+		httpx.AbortError(c, http.StatusBadRequest, httpx.CodeValidation, "dryRun must be true or false")
+		return
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxImportBytes)
+	data, err := io.ReadAll(c.Request.Body)
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		httpx.AbortError(c, http.StatusRequestEntityTooLarge, CodeImportUnreadable, "file is larger than 1 MB")
+		return
+	}
+	if err != nil {
+		httpx.AbortError(c, http.StatusBadRequest, CodeImportUnreadable, domain.ErrImportUnreadable.Error())
+		return
+	}
+	res, err := h.d.UC.Import(c.Request.Context(), h.d.UserID(c), data, dry)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"dryRun": dry, "rows": res.Rows, "added": res.Added, "duplicates": res.Duplicates})
+}
+
 func (h *handler) fail(c *gin.Context, err error) {
+	var rejected *domain.ImportInvalid
+	if errors.As(err, &rejected) {
+		type rowDTO struct {
+			Line int    `json:"line"`
+			Code string `json:"code"`
+		}
+		rows := make([]rowDTO, len(rejected.Rows))
+		for i, r := range rejected.Rows {
+			rows[i] = rowDTO{r.Line, r.Code}
+		}
+		c.AbortWithStatusJSON(http.StatusUnprocessableEntity, gin.H{
+			"error":      gin.H{"code": CodeImportInvalid, "message": "some rows are not valid; nothing was imported"},
+			"rows":       rows,
+			"errorCount": rejected.Count,
+		})
+		return
+	}
 	for _, m := range []struct {
 		err    error
 		status int
 		code   string
 	}{
+		{domain.ErrImportHeader, http.StatusBadRequest, CodeImportHeader},
+		{domain.ErrImportUnreadable, http.StatusBadRequest, CodeImportUnreadable},
 		{domain.ErrNotFound, http.StatusNotFound, httpx.CodeNotFound},
 		{domain.ErrInvalid, http.StatusBadRequest, httpx.CodeValidation},
 		{domain.ErrUnknownSymbol, http.StatusBadRequest, CodeUnknownSymbol},

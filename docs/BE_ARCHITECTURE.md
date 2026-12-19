@@ -61,7 +61,8 @@ backend/
 ├── cmd/
 │   ├── api/main.go               # HTTP + SSE server
 │   ├── worker/main.go            # Worker duy nhất gọi DNSE: REST + WebSocket, ghi Redis
-│   └── dnse-probe/main.go        # Kiểm tra nhanh thông tin đăng nhập DNSE
+│   ├── dnse-probe/main.go        # Kiểm tra nhanh thông tin đăng nhập DNSE
+│   └── ai-eval/main.go           # Bộ đo chất lượng AI (AI_QUALITY Q4); chỉ gọi model khi có -live
 │
 ├── internal/
 │   ├── auth/                     # Feature: đăng nhập, phiên, người dùng
@@ -69,7 +70,7 @@ backend/
 │   │   ├── port/
 │   │   │   ├── in/               # Use case mà adapter được gọi (AuthUseCase)
 │   │   │   └── out/              # UserRepository, SessionStore, PasswordHasher, TokenIssuer
-│   │   ├── application/          # Service (login, refresh, logout), seed admin
+│   │   ├── application/          # Service (đăng ký, login, refresh, logout, hồ sơ, đổi/đặt lại mật khẩu), seed admin
 │   │   └── adapter/
 │   │       ├── in/http/          # Handler /auth, RequireAuth, DTO, Routes()
 │   │       └── out/
@@ -94,12 +95,14 @@ backend/
 │   ├── news/                     # Tin tức theo mã: tìm (TinyFish Search), đọc bài (TinyFish Fetch), AI tóm tắt
 │   ├── journal/                  # Nhật ký giao dịch: lệnh tự nhập, lãi/lỗ, ảnh biểu đồ, AI xem lại
 │   ├── paper/                    # Chơi ảo: tài khoản tiền ảo, khớp theo giá cache, T+2
-│   ├── alert/                    # (dự kiến)
+│   ├── screener/                 # Bộ lọc cổ phiếu đã lưu (dữ liệu bảng giá lấy từ market/board)
+│   ├── alert/                    # Cảnh báo giá, khối lượng, tin tức; thông báo trên web và email
 │   │                             # Mỗi feature dự kiến có cùng bố cục: domain, port/{in,out}, application, adapter/...
 │   │
 │   ├── platform/                 # Dùng chung, không chứa nghiệp vụ của feature nào
 │   │   ├── config/               # Đọc env (API và worker)
 │   │   ├── openrouter/           # Client chat dùng chung (insight, news, journal)
+│   │   ├── mail/                 # Gửi email qua SMTP (chỉ TLS), tắt khi chưa có SMTP_HOST
 │   │   ├── httpx/                # Gin engine nền, middleware (request ID, log, CORS, rate limit), body lỗi, /healthz /readyz
 │   │   ├── postgres/             # Chạy migration
 │   │   └── redis/                # Rate limiter dùng chung
@@ -160,6 +163,8 @@ Trong mỗi tầng (`domain`, `port/in`, `port/out`, `application`, `adapter/...
 - **Realtime**: worker giữ một kết nối streaming tới DNSE, subscribe các mã cần thiết → chuẩn hóa dữ liệu → publish Redis Pub/Sub → SSE/WebSocket về FE, đồng thời ghi vào TimescaleDB.
   - Đã dựng (index + nến chỉ số): worker nối `wss://ws-openapi.dnse.com.vn/v1/stream` (welcome → auth HMAC → subscribe `market_index.{INDEX}.json` và `ohlc.{res}.json`), ghi cache Redis rồi publish kênh `mkt:events`; API giữ **một** subscription Redis và đẩy tới trình duyệt qua SSE `GET /api/v1/market/stream` (sự kiện `index`, `candle`). Reconnect backoff + jitter, ping 25s, cảnh báo log khi mất dữ liệu trong giờ giao dịch. DNSE chỉ ghi tài liệu market-data WebSocket cho host production; sandbox chưa xác nhận. Bật/tắt: `MARKET_STREAM_ENABLED`.
   - **Theo dõi từng mã** (`MARKET_SYMBOLS`, tối đa 50): worker poll REST `instruments`, `secdef` (trần/sàn/tham chiếu, 30 phút/lần), `trades/latest`, `quotes/latest`, `foreign-trading` (60 giây/lần trong giờ giao dịch) và `ohlc` 1D + 1W (nến tuần 3 năm, cho biểu đồ nến và chỉ báo); đồng thời subscribe WS `tick.G1`, `top_price.G1`, `ohlc.1D` cho các mã. Cache Redis `mkt:{inst|secdef|stats|quote|foreign}:{SYM}`, `mkt:trades:{SYM}` (list ≤50), `mkt:symbols`. API: `GET /api/v1/market/stocks`, `/market/stocks/{symbol}` (404 `not_tracked` / `no_data`); SSE thêm sự kiện `trade`, `quote`. Giá và giá trị đi qua đúng như DNSE trả. Khối lượng khớp và sổ lệnh G1 (tick, quote) DNSE trả theo đơn vị **10 cổ phiếu** (tài liệu không ghi; đo ngày 13/12/2026 trên HOSE, HNX, UPCOM) nên adapter nhân 10; khối lượng OHLC, chỉ số và khối ngoại đã là cổ phiếu. Ngoài giờ giao dịch `limits` thuộc phiên kế tiếp, nên API trả thêm `previousClose` (từ nến ngày) để FE tính thay đổi; dữ liệu REST cũ không ghi đè dữ liệu stream mới hơn.
+- **Nến tháng và năm** (`domain/aggregate.go`, `application/long_sync.go`, `bootstrap/worker_long.go`): DNSE không có, nên worker đọc nến ngày của mười năm gần nhất (từng năm một, cách nhau ít nhất 1 giây, dừng ở năm chưa niêm yết), gộp thành nến tháng và ghi `mkt:ohlc:STOCK:{mã}:1M` (TTL 7 ngày, làm lại sau 24 giờ và chỉ khi ngoài giờ giao dịch; mã mới mở thì lấy ngay). Thiếu một năm thì không ghi gì. API ghép các tháng gần đây từ nến ngày đang có, nên nến cuối theo giá mới nhất; nến năm gộp từ nến tháng lúc đọc.
+- **Sự kiện quyền** (`dnse/corporate_source.go`, `bootstrap/worker_corporate.go`): `GET /market/corporate-actions` mỗi `MARKET_CORPORATE_POLL` (mặc định 6 giờ), ghi `mkt:corporate` (TTL 72 giờ); lỗi thì giữ bản cũ. DNSE chỉ trả sự kiện sắp hoặc đang diễn ra; tham số `time_range` không có mô tả nên gửi đúng giá trị 30 trong SDK mẫu. API công khai: `GET /market/stocks/{mã}/events`.
 - **Nến 15 phút của chỉ số** (biểu đồ 1W / 1M ở Tổng quan): worker poll REST `ohlc` resolution `15`, lấy 40 ngày, mỗi `MARKET_INTRADAY_POLL` (mặc định và tối thiểu 1 phút) khi đang giao dịch, ngoài giờ theo `MARKET_OHLC_POLL`; ghi `mkt:ohlc:INDEX:{chỉ số}:15`. Không subscribe WebSocket cho khung này.
 - **Lịch sử**: job cron cuối ngày lấy OHLC/EOD lưu TimescaleDB; khi khởi tạo chạy job backfill dữ liệu nhiều năm.
 - **Đăng nhập & token**: lưu thông tin xác thực trong secret/env, tự làm mới token khi hết hạn, không log thông tin nhạy cảm.
@@ -225,7 +230,8 @@ Bảng chính (gợi ý):
 | Cache kết quả AI | `ai:{symbol}:{hash}` | 6-24h, giảm chi phí gọi LLM |
 | Tin tức theo mã | `news:articles:{mã}`, `news:summary:{mã}:{locale}:{hash}` | `NEWS_CACHE_TTL` (mặc định 60 phút) |
 | Rate limit | `rl:{user}:{route}`; ngân sách gọi TinyFish chung `rl:tinyfish:{search,fetch}` | Theo cửa sổ |
-| Session / refresh token | `sess:{id}` | Theo hạn token |
+| Session / refresh token | `sess:{sha256}` | Theo hạn token; sau lần dùng đầu còn 30 giây |
+| Token đặt lại mật khẩu | `pwreset:{sha256}` | 30 phút, dùng một lần |
 
 - Chiến lược: **cache-aside** (đọc Redis, miss thì đọc Postgres rồi ghi lại Redis).
 
@@ -260,7 +266,7 @@ Câu hỏi ──> embedding ──> pgvector tìm đoạn liên quan ──> gh
 
 
 - **Đầu vào**: chỉ nến ngày trong Redis (qua `Query.Series(STOCK, mã, 1D)` của `market`, không gọi DNSE). `insight` chỉ biết port `CandleSource`, `Chat`, `Cache` của nó; adapter nối ở `bootstrap/app_insight.go`.
-- **Chỉ báo do code tính** (`insight/domain/technical.go`, có test với số tính tay): SMA 20/50/200, RSI 14 (Wilder), MACD 12/26/9, ATR 14 (% giá), khối lượng so với trung bình 20 phiên, ADX/+DI/−DI 14 (Wilder), Bollinger 20/2 (độ rộng và thứ hạng so với 120 phiên trước), khối lượng ròng 20 phiên (theo OBV), đỉnh/đáy 20 và 60 phiên, vị trí giá trong vùng 60 phiên, thay đổi giá 20/60/120/250 phiên. Thiếu phiên thì chỉ báo là `null`. Giá theo đơn vị DNSE: nghìn đồng. **Nến ngày DNSE đã điều chỉnh lùi** theo cổ tức, chia tách (kiểm tra 18/12/2026 bằng dữ liệu, DNSE không ghi trong tài liệu: giá trước ngày không hưởng quyền lệch bước giá, từ ngày đó trở đi đúng bước giá; khớp ngày thật của FPT 27/11/2026 và VNM 17/12/2026). `MARKET_HISTORY_DAYS` mặc định 400 để đủ 251 phiên cho thay đổi giá 250 phiên.
+- **Chỉ báo do code tính** (`insight/domain/technical.go`, có test với số tính tay): SMA 20/50/200, RSI 14 (Wilder), MACD 12/26/9, ATR 14 (% giá), khối lượng so với trung bình 20 phiên, ADX/+DI/−DI 14 (Wilder), Bollinger 20/2 (độ rộng và thứ hạng so với 120 phiên trước), khối lượng ròng 20 phiên (theo OBV), đỉnh/đáy 20 và 60 phiên, vị trí giá trong vùng 60 phiên, thay đổi giá 20/60/120/250 phiên, sụt giảm lớn nhất và hiện tại so với đỉnh (giá đóng cửa, trên mọi nến đang có), giá trị giao dịch bình quân 20 phiên trước phiên cuối (tỷ đồng, gần đúng: khối lượng × giá đóng cửa), chênh lệch thay đổi giá so với VN-Index 20/60/120/250 phiên (điểm %, hai đầu khớp đúng ngày, thiếu ngày thì `null`), đường hỗ trợ/kháng cự tại phiên cuối (`domain/trendline.go`, phải giữ cùng công thức với `trendlines` trong `indicators.ts` của FE; `null` nghĩa là không có đường hợp lệ). Thiếu phiên thì chỉ báo là `null`. Giá theo đơn vị DNSE: nghìn đồng. **Nến ngày DNSE đã điều chỉnh lùi** theo cổ tức, chia tách (kiểm tra 18/12/2026 bằng dữ liệu, DNSE không ghi trong tài liệu: giá trước ngày không hưởng quyền lệch bước giá, từ ngày đó trở đi đúng bước giá; khớp ngày thật của FPT 27/11/2026 và VNM 17/12/2026). `MARKET_HISTORY_DAYS` mặc định 400 để đủ 251 phiên cho thay đổi giá 250 phiên.
 - **Nhận định tham khảo** (`insight/domain/signal.go`, `Assess`): code phân loại 5 nhóm theo quy tắc cố định, trả trong `technical.signals` (`group`, `bias`, `code`), AI chỉ giải thích chứ không chấm lại:
   - Xu hướng: ADX < 20 là trung lập; nếu không, giá và SMA20 cùng trên (dưới) SMA50, giá cùng phía với SMA200 thì tích cực (tiêu cực).
   - Động lượng: RSI ≥ 70 hoặc ≤ 30 là trung lập (riêng RSI không cho biết hướng); nếu không, RSI so với 50 và histogram MACD phải cùng chiều.
@@ -268,9 +274,11 @@ Câu hỏi ──> embedding ──> pgvector tìm đoạn liên quan ──> gh
   - Vị trí giá: trên 80% hoặc dưới 20% vùng 60 phiên.
   - Độ biến động: thứ hạng độ rộng Bollinger, không có hướng.
   - **Không gộp thành một điểm chung**: ngưỡng là ngưỡng sách giáo khoa, chưa được chứng minh dự báo được giá. Thử ngày 18/12/2026 trên 21 mã trong 1 năm (2041 phiên, quan sát chồng nhau, chủ yếu là giai đoạn giảm): lợi nhuận 10 phiên sau của nhóm "xu hướng tăng" (−1,5%) không tốt hơn "xu hướng giảm" (−0,5%). Đừng trình bày nhận định như tín hiệu giao dịch.
-- **Phong cách là enum** (`long_term`, `cyclical`, `swing`) cộng cờ `margin`, kiểm tra ở server; không có ô chữ tự do nào đi vào prompt. Tiêu chí của mỗi phong cách do code cố định (`application/prompts.go`), model không tự định nghĩa.
-- **Prompt** (`insight-v8`): facts có thêm `dataStatus` (trạng thái nến cuối, ngày nến cuối, câu giải thích, danh sách chỉ báo thiếu); model chỉ được nói phiên chưa kết thúc khi `lastBar` là `in_progress`, nói dữ liệu đã cũ khi `stale`, im lặng khi `unknown`, và ghi "không có dữ liệu" cho chỉ báo thiếu mà tiêu chí cần; chỉ dùng số trong dữ liệu; cấm nói mua/bán/giữ, xếp hạng, giá mục tiêu, giá hoặc vùng vào/ra lệnh, cắt lỗ, chốt lời, khối lượng vị thế, tỷ lệ ký quỹ; mức giá chỉ được nêu như sự kiện ("cao hơn đáy 20 phiên 4%"); với mỗi tiêu chí ghi đáp ứng / một phần / không / thiếu dữ liệu kèm số; nguyên tắc quản trị rủi ro viết dạng chung. Có `margin` thì thêm mục về rủi ro đòn bẩy.
+- **Phong cách là enum** (`long_term`, `cyclical`, `swing`) cộng cờ `margin`, kiểm tra ở server; không có ô chữ tự do nào đi vào prompt của bài phân tích (câu hỏi của người dùng chỉ đi vào prompt hỏi đáp, xem dưới). Tiêu chí của mỗi phong cách do code cố định (`application/prompts.go`), model không tự định nghĩa.
+- **Prompt** (`insight-v9`): facts có thêm `dataStatus` (trạng thái nến cuối, ngày nến cuối, câu giải thích, danh sách chỉ báo thiếu); model chỉ được nói phiên chưa kết thúc khi `lastBar` là `in_progress`, nói dữ liệu đã cũ khi `stale`, im lặng khi `unknown`, và ghi "không có dữ liệu" cho chỉ báo thiếu mà tiêu chí cần; chỉ dùng số trong dữ liệu; cấm nói mua/bán/giữ, xếp hạng, giá mục tiêu, giá hoặc vùng vào/ra lệnh, cắt lỗ, chốt lời, khối lượng vị thế, tỷ lệ ký quỹ; mức giá chỉ được nêu như sự kiện ("cao hơn đáy 20 phiên 4%"); với mỗi tiêu chí ghi đáp ứng / một phần / không / thiếu dữ liệu kèm số; nguyên tắc quản trị rủi ro viết dạng chung. Có `margin` thì thêm mục về rủi ro đòn bẩy.
 - **Lớp chặn thứ hai** (`domain/guard.go`): câu trả lời còn cụm khuyến nghị (vi, en, có/không dấu) hoặc giá kèm hành động thì gọi lại một lần với lời nhắc; vẫn còn thì trả `advice_blocked` (502, FE có thông báo riêng), không hiện, không cache. Giá vào/ra lệnh (kể cả "mua vào khi về 44") bị chặn với mọi tài khoản; các cụm khuyến nghị rộng hơn ("nên nắm giữ", "cơ hội mua", "good time to buy") chỉ chặn tài khoản thường, sau khi bỏ cách nói hợp lệ ("mua lại cổ phiếu quỹ", "tránh mua đuổi"); cách nói mô tả dữ liệu ("vùng bán quá mức", "bán ròng", "20 phiên") không bị tính. Log chỉ ghi số thứ tự luật, không ghi nội dung. Câu phủ định kiểu "không phải khuyến nghị mua hay bán", "not a buy or sell signal" được bỏ qua; prompt cũng dặn model không tự viết câu miễn trừ vì FE đã có `AiDisclaimer`.
+- **Kiểm số cả bài** (`domain/body.go`, `CheckBody`): mọi số trong bài (mọi tài khoản, cả hỏi đáp) được đối chiếu bằng cùng bộ đọc của mục Kết luận, nới hơn ở ngưỡng chỉ báo và số đếm. Sai thì hỏi lại một lần nêu số sai (tổng cộng tối đa 2 lượt gọi); vẫn sai thì bỏ cả dòng gạch đầu dòng hoặc chỉ bỏ câu chứa số sai trong đoạn văn, trả số phần đã bỏ ở `droppedParts` để FE báo. Giới hạn: số nguyên khớp trong ±0,5; số không kèm tên chỉ báo mà trùng một giá trị thì không bị loại; nhận định bằng chữ không có số thì không kiểm được.
+- **Hỏi đáp** (`application/ask.go`, `POST /api/v1/insight/{mã}/ask`): câu hỏi 1-500 ký tự, bọc trong `<question>` (chặn thẻ đóng giả), là dữ liệu không tin cậy; cùng facts, cùng lớp chặn khuyến nghị (kể cả admin) và kiểm số; giới hạn tần suất riêng với cùng `INSIGHT_RATE_*`; không cache, không lưu, không log nội dung; không còn ý nào khớp dữ liệu thì trả `answer_unverified`.
 - **Thiếu dữ liệu**: không có giá thì 404 `no_data`. Prompt dặn model không nói gì về doanh thu, lợi nhuận, nợ hay định giá.
 - **Độ mới của dữ liệu** (`insight/domain/freshness.go`, `AssessData`): nến cuối được gắn một trạng thái trả trong `data: {state, sessionDate}` ở cả snapshot và nhận định: `in_progress` (phiên mới nhất còn chạy, nến chưa chốt), `closed`, `stale` (có phiên mới hơn mà cache chưa theo kịp), `no_new_trades` (cache còn mới nhưng mã không khớp lệnh từ ngày nến cuối), `unknown` (lịch không đủ để kết luận, không đoán). Phiên mới nhất E là hôm nay nếu lịch DNSE đã có, hôm nay là ngày làm việc và phiên đã bắt đầu; ngược lại là ngày nến VNINDEX 1D mới nhất trong cache (mỗi ngày làm việc đều có một nến, kể cả sau ngày lễ; lịch DNSE chỉ liệt kê từ hôm nay trở đi). Nến được coi là đã chốt nếu lấy về sau 15:00 giờ VN của E; nến lấy giữa phiên mà không được làm mới là `stale` dù cùng ngày. Thiếu lịch, pha chưa rõ hoặc nến VNINDEX cũ quá 24 giờ thì chỉ trả `stale` khi chắc chắn nến cũ hơn E và chưa chốt, còn lại là `unknown`. Đầu vào là hai port `CandleSource` (trả thêm `FetchedAt`) và `MarketClock` (adapter ở `bootstrap/app_insight.go`, đọc `MarketStatus` và nến VNINDEX trong Redis); thiếu `Clock` hoặc lỗi thì `unknown`.
 - **Chạm mã**: adapter `CandleSource` gọi `StockQuery.Stock` như khi mở `/stocks/{mã}`, để mã hết hạn theo dõi được xếp lại hàng cho worker. Chỉ ghi hàng đợi trong Redis, không gọi DNSE theo request. FE tải lại snapshot mỗi 5 giây (tối đa 12 lần) khi `stale` hoặc `no_data`, sau đó mỗi 60 giây.
@@ -286,6 +294,7 @@ Câu hỏi ──> embedding ──> pgvector tìm đoạn liên quan ──> gh
 - **Lãi/lỗ** (`domain.Replay`): bình quân gia quyền, phí mua cộng vào giá vốn; lệnh cùng ngày tính mua trước; bán quá số đang có tại ngày đó thì từ chối (`oversell`), kể cả khi sửa hoặc xóa lệnh mua cũ. Tính lại từ toàn bộ lệnh mỗi lần đọc; ghi được khóa theo user (advisory lock). Tỷ lệ thắng = số lệnh bán có lãi/lỗ > 0 trên tổng số lệnh bán. Không tính cổ tức, chia tách.
 - **Giá hiện tại**: đọc cache Redis của `market` (nghìn đồng × 1000), không gọi DNSE và không thêm mã vào danh sách theo dõi; không có giá thì phần tạm tính để trống.
 - **Ảnh**: PNG/JPEG/WebP nhận diện bằng magic bytes, tối đa `JOURNAL_MAX_IMAGE_MB`, lưu MinIO bucket `JOURNAL_BUCKET`, chỉ trả qua route có đăng nhập.
+- **Nhập/xuất CSV** (`domain/csv.go`, `application/import.go`): `GET /journal/export` ghi UTF-8 có BOM, dấu `;` cho tiếng Việt và `,` cho tiếng Anh (theo cách Excel tách cột), ô chữ bắt đầu bằng `= + - @` được thêm dấu `'` để không chạy như công thức. `POST /journal/import` nhận tối đa 1 MB, mọi dòng qua cùng luật với tạo lệnh (kể cả bán quá số đang có) trong một transaction có khóa theo user: sai một dòng thì không ghi gì, trả 422 kèm số dòng và mã lỗi. Dòng trùng hệt lệnh đã có bị bỏ qua, nên nhập lại file vừa xuất không thêm gì. `dryRun=true` chỉ kiểm tra.
 - **AI xem lại** (`POST /api/v1/journal/review`, prompt `journal-v1`): chỉ khi bấm, giới hạn theo user. Model nhận tối đa 40 lệnh bán gần nhất dưới dạng %, ngày, số ngày giữ, tag, cảm xúc và ghi chú của người dùng (cắt 300 ký tự, đặt trong khối `<note>` là dữ liệu không tin cậy); không nhận số tiền, khối lượng, giá, ảnh. Câu trả lời đi qua lớp chặn khuyến nghị của `insight` sau khi bỏ số % và ngày (lời nhận xét quá khứ luôn chứa chúng); vi phạm thì hỏi lại một lần rồi `llm_failed`. Không lưu câu trả lời; chỉ log token và chi phí.
 
 ### Chơi ảo (feature `paper`)
@@ -294,6 +303,21 @@ Câu hỏi ──> embedding ──> pgvector tìm đoạn liên quan ──> gh
 - **Khớp lệnh** (`POST /api/v1/paper/orders {symbol, side, quantity}`): pha thị trường từ `mkt:calendar` phải là `continuous` (theo phiên HOSE, dùng chung cho HNX/UPCOM); giá là giá khớp gần nhất trong cache (nghìn đồng × 1000), phải của hôm nay và không cũ hơn `PAPER_MAX_PRICE_AGE`. Mã chưa theo dõi được xếp hàng cho worker (`StockQuery`), lệnh trả `price_unavailable`.
 - **T+2**: `sellable_at` = 13:00 của ngày làm việc thứ hai sau ngày mua theo danh sách ngày làm việc DNSE; danh sách không đủ dài thì `calendar_unavailable`.
 - **Sổ tiền**: tiền mặt, giá vốn (bình quân gia quyền), lãi/lỗ tính lại từ các lệnh đã khớp; kiểm tra và ghi trong một transaction có advisory lock theo user. Chơi lại = xóa tài khoản (cascade). Mọi truy vấn lọc theo `user_id`.
+
+### Bảng giá toàn thị trường và bộ lọc
+
+- **Quét cuối ngày** (`market/application/eod_sync.go`, `bootstrap/worker_eod.go`): worker gọi nến ngày một lần cho mỗi mã trong danh mục, chỉ ngoài giờ giao dịch (ngày làm việc: sau 15:30 hoặc trước 08:00), theo nhịp `MARKET_EOD_PER_HOUR` (mặc định 600, 0 là tắt) và cùng rate limiter. Thứ tự VN100, HNX30, HOSE, HNX, UPCOM. Kết quả ở hash Redis `mkt:eod` (giá đóng, giá phiên trước, khối lượng, giá trị giao dịch bình quân 20 phiên, ngày), có ghi ngày đã quét nên khởi động lại thì chạy tiếp. Gặp 429 thì nghỉ 5 phút; mỗi mã thử tối đa 3 lần một ngày.
+- **`GET /api/v1/market/board`** (công khai): ghép danh mục, `mkt:eod` và giá trong phiên của mã đang theo dõi; giữ trong bộ nhớ 5 giây. Tham chiếu theo đúng phiên của giá (`domain.BasisOf`, cùng quy tắc với `basisOf` ở FE). Giá trị chưa biết là `null`, luôn xếp cuối, và không lọt qua bộ lọc số. `coverage` cho biết bao nhiêu mã đã có giá.
+- **Bộ lọc đã lưu** (feature `screener`, bảng `screener_filters`, migration `000009`): tiêu chí có kiểu, kiểm tra như bảng giá, tối đa `SCREENER_MAX_FILTERS` mỗi người, lọc theo `user_id`.
+- Ngành và vốn hóa chưa có nguồn dữ liệu (BACKLOG.md, câu hỏi C3).
+
+### Cảnh báo (feature `alert`)
+
+- **Dữ liệu**: `alerts`, `notifications` (migration `000008`). Ngưỡng giá tính bằng nghìn đồng như cache giá. Mọi truy vấn của người dùng lọc theo `user_id`, của người khác thì 404. Tối đa `ALERT_MAX` cảnh báo mỗi người.
+- **Vòng kiểm tra** chạy trong API (`bootstrap/app_alert.go`), chỉ đọc Redis và DB, không gọi DNSE: giá và khối lượng mỗi `ALERT_INTERVAL`, tin mỗi `ALERT_NEWS_INTERVAL` (tối đa `ALERT_NEWS_MAX_SYMBOLS` mã một lượt, xoay vòng phần còn lại, qua cache và ngân sách TinyFish của `news`), email mỗi phút.
+- **Điều kiện**: chỉ dữ liệu mới hơn `armed_at` (lúc đặt hoặc bật lại) được tính. Giá: báo một lần rồi tắt; cảnh báo đặt từ ngày trước thì xét cả giá cao/thấp nhất trong ngày, để không bỏ sót lần chạm giữa hai lượt đọc; đặt trong ngày thì chỉ xét giá khớp gần nhất. Khối lượng: khối lượng trong ngày so với trung bình 20 phiên trước, mỗi ngày báo nhiều nhất một lần. Tin: tiêu đề có tác động cao (`news/domain/rank.go`) và nhắc mã hoặc tên công ty, có ngày đăng sau lúc đặt, mỗi link một lần.
+- **Không báo trùng**: bắn cảnh báo là một câu SQL (UPDATE có điều kiện rồi INSERT, `UNIQUE (alert_id, ref)`), nên nhiều instance hoặc sửa cùng lúc vẫn chỉ có một thông báo.
+- **Email**: `platform/mail` (stdlib, cổng 465 TLS hoặc bắt buộc STARTTLS, luôn kiểm tra chứng chỉ). Thiếu `SMTP_HOST` thì API trả `emailEnabled: false` và không gửi gì. Thử tối đa 3 lần, quá 24 giờ thì bỏ; không log địa chỉ hay nội dung.
 
 ### Tin tức theo mã (feature `news`)
 
@@ -322,7 +346,7 @@ Câu hỏi ──> embedding ──> pgvector tìm đoạn liên quan ──> gh
 ### Danh sách theo dõi và realtime
 
 - Feature `watchlist` (Postgres: `watchlists`, `watchlist_items`; migration `000002`). Mọi truy vấn lọc theo `user_id`; danh sách không phải của mình trả 404. Giới hạn mỗi người: `WATCHLIST_MAX_LISTS` (10), `WATCHLIST_MAX_ITEMS` mỗi danh sách (50). Mã phải có trong danh mục (`mkt:catalog`); chưa có danh mục thì trả 503 `catalog_unavailable`.
-- Hợp đồng với worker qua Redis, không import chéo feature: sau mỗi thay đổi (và mỗi 5 phút, khi API khởi động) `watchlist` thay toàn bộ sorted set `mkt:watched` (symbol → số người dùng đang theo dõi, TTL 1 giờ). Worker đọc key này mỗi 5 giây.
+- Hợp đồng với worker qua Redis, không import chéo feature: sau mỗi thay đổi (và mỗi 5 phút, khi API khởi động) `watchlist` thay toàn bộ sorted set `mkt:watched` (symbol → số người dùng đang theo dõi, TTL 1 giờ). Worker đọc key này mỗi 5 giây. Feature `alert` có key riêng cùng kiểu `mkt:alerted` (mã có cảnh báo giá hoặc khối lượng đang bật); worker lấy hợp của hai key, cộng điểm, nên dùng chung hạn mức `MARKET_WATCH_MAX`: mã vượt hạn mức không có giá mới thì cảnh báo cũng không chạy.
 - Worker lập kế hoạch (`PlanWatched`): `MARKET_SYMBOLS` luôn giữ chỗ realtime; các mã được theo dõi xếp theo số người theo dõi giảm dần rồi theo bảng chữ cái (kết quả ổn định), lấy vào realtime đến khi đủ `MARKET_STREAM_MAX_SYMBOLS` (mặc định và tối đa 50, vì DNSE cho 200 stream mỗi người dùng và mỗi mã tốn 3 kênh: `tick`, `top_price`, `ohlc`). Phần còn lại (tối đa `MARKET_WATCH_MAX` mã) chỉ poll REST như mã theo yêu cầu. Vượt 50 cần DNSE chấp thuận.
 - Streamer đổi danh sách mã khi đang kết nối (`SetSymbols`): gộp thay đổi trong 2 giây, gửi `unsubscribe` cho mã bị gỡ và `subscribe` kèm toàn bộ danh sách mới (đúng dù DNSE cộng dồn hay thay thế danh sách của kênh). Kết nối lại (kể cả hết hạn 8 giờ) dùng danh sách hiện tại. Log chỉ ghi số lượng mã.
 - Worker ghi tập mã đang có realtime vào `mkt:streaming`; `GET /api/v1/market/streaming` trả danh sách này để FE hiển thị mã nào realtime, mã nào chỉ cập nhật REST.

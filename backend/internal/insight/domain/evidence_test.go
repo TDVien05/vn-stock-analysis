@@ -67,6 +67,7 @@ func TestCheckEvidenceLines(t *testing.T) {
 		"1. Khối lượng trung bình 20 phiên là 12.1 triệu, hay 12,092,990 cổ phiếu (ngày 16/12/2026).",
 		"- MACD (12, 26, 9) là -0.131; Bollinger (20, 2) có độ rộng 8.2%.",
 		"- RSI 14 là 44.8.",
+		"- Áp lực bán mạnh hơn, khối lượng ròng 20 phiên 13.1%.",
 	}
 	for _, l := range ok {
 		if n, bad := CheckEvidence(l, realTechnical()); len(bad) != 0 || n == 0 {
@@ -185,5 +186,65 @@ func TestCheckEvidenceOnRealisticSentences(t *testing.T) {
 				t.Errorf("%q: unsupported %v, want %v", c.text, bad, c.unsupported)
 			}
 		})
+	}
+}
+
+// richTechnical is realTechnical plus the later indicators (as the model sees them: -12.3, -8.0, 45.3,
+// 20.12, 22.5, 3.1, -7.8, +5.2, -3.5, +1.0).
+func richTechnical() *Technical {
+	t := realTechnical()
+	t.DrawdownMaxPct, t.DrawdownNowPct, t.AvgValue20 = ptr(-12.34), ptr(-8.04), ptr(45.28)
+	t.Support, t.Resistance, t.VsSupport, t.VsResistance = ptr(20.1234), ptr(22.5), ptr(3.11), ptr(-7.78)
+	t.VsIndex20, t.VsIndex60, t.VsIndex120 = ptr(5.24), ptr(-3.46), ptr(1.0)
+	return t
+}
+
+func TestCheckEvidenceNewFacts(t *testing.T) {
+	cases := []struct {
+		text string
+		ok   bool
+	}{
+		{"- Mức sụt giảm lớn nhất từ đỉnh là -12.3% trong 247 phiên.", true},
+		{"- Giá hiện thấp hơn đỉnh 8.0%.", true},
+		{"- Maximum drawdown is -12.3% and the close is 8.0% below the peak.", true},
+		{"- Giá trị giao dịch trung bình 20 phiên đạt 45.3 tỷ đồng.", true},
+		{"- Thanh khoản trung bình 20 phiên khoảng 45.3 tỷ đồng, tức 12.1 triệu cổ phiếu.", true},
+		{"- Giá trị giao dịch bình quân 0.0453 nghìn tỷ đồng.", true},
+		{"- Average trading value over 20 bars is about 45.3 billion VND.", true},
+		{"- Đường hỗ trợ ở 20.12, giá cao hơn 3.1%.", true},
+		{"- Kháng cự ở 22.5, giá thấp hơn 7.8% so với kháng cự.", true},
+		{"- The close is 3.1% above support (20.12) and 7.8% below resistance (22.5).", true},
+		{"- So với VN-Index, giá mạnh hơn 5.2 điểm phần trăm trong 20 phiên.", true},
+		{"- Trong 60 phiên, cổ phiếu yếu hơn VN-Index 3.5 điểm %.", true},
+		{"- Cổ phiếu mạnh hơn 5.2 điểm % so với VN-Index trong 20 phiên.", true},
+		{"- Over 20 bars the stock outperformed VN-Index by 5.2 percentage points.", true},
+		{"- The stock was weaker than VN-Index by 3.5 points over 60 bars.", true},
+		{"- Giá đóng cửa 20,750 đồng, SMA20 là 20,860 đồng.", true},
+		{"- Giá đóng cửa 20.750 đồng.", true},
+
+		{"- Cổ phiếu yếu hơn VN-Index 5.2 điểm.", false},                         // the fact is positive
+		{"- The stock outperformed VN-Index by 3.5 points over 60 bars.", false}, // the fact is negative
+		{"- Trong 60 phiên, giá mạnh hơn VN-Index 5.2 điểm.", false},             // 5.2 is the 20-bar figure
+		{"- Giá trị giao dịch bình quân 12.1 tỷ.", false},                        // 12.1 is the volume in millions
+		{"- Khối lượng trung bình 45.3 triệu cổ phiếu.", false},                  // a million never reads as trading value
+		{"- Hỗ trợ ở 22.5.", false},                                              // the resistance value
+		{"- SMA20 là 45.3.", false},
+		{"- Mức sụt giảm lớn nhất là 3.1%.", false},
+		{"- Giá đóng cửa 20,700 đồng.", false},
+	}
+	for _, c := range cases {
+		if _, bad := CheckEvidence(c.text, richTechnical()); (len(bad) == 0) != c.ok {
+			t.Errorf("%q: unsupported %v, want ok=%v", c.text, bad, c.ok)
+		}
+	}
+}
+
+func TestVietnameseThousandsDotIsReadTwoWays(t *testing.T) {
+	tech := &Technical{Bars: 100, LastClose: 20, AvgVolume20: ptr(911500)}
+	if _, bad := CheckEvidence("- Khối lượng trung bình 20 phiên là 911.500 cổ phiếu.", tech); len(bad) != 0 {
+		t.Fatalf("911.500 shares: %v", bad)
+	}
+	if _, bad := CheckEvidence("- RSI14 là 911.500.", tech); len(bad) != 1 {
+		t.Fatalf("a number that is neither: %v", bad)
 	}
 }

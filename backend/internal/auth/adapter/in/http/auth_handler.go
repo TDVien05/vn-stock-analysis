@@ -28,7 +28,19 @@ type AuthHandler struct {
 	auth   in.AuthUseCase
 	cookie CookieOptions
 	log    *slog.Logger
+	// registration is set by Routes.
+	registration bool
 }
+
+// Error codes of the account routes.
+const (
+	CodeEmailTaken         = "email_taken"
+	CodeWrongPassword      = "wrong_password"
+	CodeRegistrationOff    = "registration_disabled"
+	CodeInvalidResetToken  = "invalid_reset_token"
+	CodeEmailNotConfigured = "email_not_configured"
+	maxAccountBody         = 4 << 10
+)
 
 // NewAuthHandler builds the handler.
 func NewAuthHandler(a in.AuthUseCase, cookie CookieOptions, log *slog.Logger) *AuthHandler {
@@ -125,4 +137,122 @@ func (h *AuthHandler) clearCookie(c *gin.Context) { h.setCookie(c, "", -1) }
 func (h *AuthHandler) internal(c *gin.Context, msg string, err error) {
 	h.log.ErrorContext(c.Request.Context(), msg, "err", err, "request_id", httpx.RequestIDOf(c))
 	httpx.AbortError(c, http.StatusInternalServerError, httpx.CodeInternal, "internal error")
+}
+
+// bind reads a small JSON body; on failure it answers 400 and returns false.
+func (h *AuthHandler) bind(c *gin.Context, req any) bool {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAccountBody)
+	if err := c.ShouldBindJSON(req); err != nil {
+		httpx.AbortError(c, http.StatusBadRequest, httpx.CodeValidation, "invalid request body")
+		return false
+	}
+	return true
+}
+
+// fail maps the errors the account use cases return; anything else is a 500.
+func (h *AuthHandler) fail(c *gin.Context, msg string, err error) {
+	switch {
+	case errors.Is(err, user.ErrValidation):
+		httpx.AbortError(c, http.StatusBadRequest, httpx.CodeValidation, err.Error())
+	case errors.Is(err, user.ErrEmailTaken):
+		httpx.AbortError(c, http.StatusConflict, CodeEmailTaken, "email already registered")
+	case errors.Is(err, auth.ErrInvalidResetToken):
+		httpx.AbortError(c, http.StatusBadRequest, CodeInvalidResetToken, "invalid or expired reset link")
+	case errors.Is(err, auth.ErrEmailNotConfigured):
+		httpx.AbortError(c, http.StatusServiceUnavailable, CodeEmailNotConfigured, "email is not configured")
+	case errors.Is(err, user.ErrNotFound):
+		httpx.AbortError(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "user no longer exists")
+	default:
+		h.internal(c, msg, err)
+	}
+}
+
+// Options handles GET /auth/options: what the sign-in pages may offer.
+func (h *AuthHandler) Options(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"registration": h.registration, "passwordReset": h.auth.PasswordResetEnabled()})
+}
+
+// Register handles POST /auth/register.
+func (h *AuthHandler) Register(c *gin.Context) {
+	if !h.registration {
+		httpx.AbortError(c, http.StatusForbidden, CodeRegistrationOff, "registration is closed")
+		return
+	}
+	var req registerRequest
+	if !h.bind(c, &req) {
+		return
+	}
+	tokens, err := h.auth.Register(c.Request.Context(), req.Email, req.Password, req.FullName)
+	if err != nil {
+		h.fail(c, "register failed", err)
+		return
+	}
+	h.writeTokens(c, tokens)
+}
+
+// UpdateProfile handles PATCH /auth/me.
+func (h *AuthHandler) UpdateProfile(c *gin.Context) {
+	var req profileRequest
+	if !h.bind(c, &req) {
+		return
+	}
+	u, err := h.auth.UpdateProfile(c.Request.Context(), identity(c).UserID, req.FullName)
+	if err != nil {
+		h.fail(c, "update profile failed", err)
+		return
+	}
+	c.JSON(http.StatusOK, toUserResponse(u))
+}
+
+// ChangePassword handles POST /auth/password. A wrong current password is 400, not 401: the frontend
+// refreshes its token on 401.
+func (h *AuthHandler) ChangePassword(c *gin.Context) {
+	var req changePasswordRequest
+	if !h.bind(c, &req) {
+		return
+	}
+	tokens, err := h.auth.ChangePassword(c.Request.Context(), identity(c).UserID, req.CurrentPassword, req.NewPassword)
+	if errors.Is(err, user.ErrInvalidCredentials) {
+		httpx.AbortError(c, http.StatusBadRequest, CodeWrongPassword, "current password is wrong")
+		return
+	}
+	if err != nil {
+		h.fail(c, "change password failed", err)
+		return
+	}
+	h.writeTokens(c, tokens)
+}
+
+// ForgotPassword handles POST /auth/password/forgot: the same 204 whether or not the account exists.
+func (h *AuthHandler) ForgotPassword(c *gin.Context) {
+	if !h.auth.PasswordResetEnabled() {
+		h.fail(c, "", auth.ErrEmailNotConfigured)
+		return
+	}
+	var req forgotRequest
+	if !h.bind(c, &req) {
+		return
+	}
+	if err := h.auth.RequestReset(c.Request.Context(), req.Email, req.Locale); err != nil {
+		h.fail(c, "password reset request failed", err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+// ResetPassword handles POST /auth/password/reset.
+func (h *AuthHandler) ResetPassword(c *gin.Context) {
+	if !h.auth.PasswordResetEnabled() {
+		h.fail(c, "", auth.ErrEmailNotConfigured)
+		return
+	}
+	var req resetRequest
+	if !h.bind(c, &req) {
+		return
+	}
+	if err := h.auth.ResetPassword(c.Request.Context(), req.Token, req.Password); err != nil {
+		h.fail(c, "password reset failed", err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }

@@ -2,7 +2,8 @@
 // docs/BUSINESS.md section 10).
 //
 // Docs version used: developers.dnse.com.vn and github.com/dnse-tech/openapi-sdk (python SDK, spec
-// 2026-09-15), read on 2026-12-11; default "version" header 2026-07-23.
+// 2026-09-15), read on 2026-12-11; GET /market/corporate-actions (developers.dnse.com.vn/docs/dnse/get-corporate-actions)
+// read on 2026-12-19; default "version" header 2026-07-23.
 //
 // Known gaps (confirm against DNSE before relying on them):
 //   - The docs do not show market-data endpoints on the sandbox host (sb-openapi.dnse.com.vn); only

@@ -39,3 +39,22 @@ func urls(l []Article) []string {
 	}
 	return out
 }
+
+func TestMentions(t *testing.T) {
+	for _, c := range []struct {
+		text, symbol, company string
+		want                  bool
+	}{
+		{"FPT báo lãi", "FPT", "", true},
+		{"Cổ phiếu FPT, tăng", "FPT", "", true},
+		{"FPTX báo lãi", "FPT", "", false},
+		{"Tập đoàn FPT", "FPT", "Tập đoàn FPT", true},
+		{"Hòa Phát báo lãi", "HPG", "hòa phát", true},
+		{"Ngân hàng báo lãi", "HPG", "hòa phát", false},
+		{"anything", "HPG", "", false},
+	} {
+		if got := Mentions(c.text, c.symbol, c.company); got != c.want {
+			t.Errorf("%+v: %v", c, got)
+		}
+	}
+}

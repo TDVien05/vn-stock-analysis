@@ -6,7 +6,7 @@ import { routing } from './i18n/routing';
 const intl = createIntlMiddleware(routing);
 
 /** Routes that need a signed-in user (BUSINESS.md: guests may still view the board). */
-const PROTECTED = ['/watchlist', '/news', '/alerts', '/journal', '/paper', '/admin'];
+const PROTECTED = ['/watchlist', '/news', '/alerts', '/journal', '/paper', '/account', '/admin'];
 
 function stripLocale(pathname: string): { locale: string; rest: string } {
   const [, maybeLocale, ...rest] = pathname.split('/');

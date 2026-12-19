@@ -15,6 +15,7 @@ import (
 	insightout "stock-analysis/backend/internal/insight/port/out"
 	marketapp "stock-analysis/backend/internal/market/application"
 	marketdomain "stock-analysis/backend/internal/market/domain"
+	"stock-analysis/backend/internal/platform/config"
 	"stock-analysis/backend/internal/platform/openrouter"
 )
 
@@ -30,7 +31,16 @@ type dailyCandles struct {
 
 func (d dailyCandles) Daily(ctx context.Context, symbol string) (insightdomain.History, error) {
 	_, _ = d.stocks.Stock(ctx, symbol) // best effort; only queues the symbol
-	s, err := d.q.Series(ctx, "STOCK", symbol, "1D")
+	return d.history(ctx, "STOCK", symbol)
+}
+
+// Index is the VN-Index daily history; no data is an empty history.
+func (d dailyCandles) Index(ctx context.Context) (insightdomain.History, error) {
+	return d.history(ctx, "INDEX", "VNINDEX")
+}
+
+func (d dailyCandles) history(ctx context.Context, typ, symbol string) (insightdomain.History, error) {
+	s, err := d.q.Series(ctx, typ, symbol, "1D")
 	if errors.Is(err, marketdomain.ErrNoData) {
 		return insightdomain.History{}, nil
 	}
@@ -105,4 +115,13 @@ func newInsight(rdb *goredis.Client, chat *openrouter.Client, market *marketapp.
 		Cache:   insightredis.NewCache(rdb),
 		Log:     log,
 	})
+}
+
+// NewInsightChat is the insight chat model built from the same config as the API, for cmd/ai-eval.
+func NewInsightChat(llm config.LLM) (insightout.Chat, error) {
+	c, err := newChatClient(llm)
+	if err != nil {
+		return nil, err
+	}
+	return insightChat{c}, nil
 }

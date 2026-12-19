@@ -10,6 +10,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Alert struct {
+	ID              string
+	UserID          string
+	Symbol          string
+	Kind            string
+	Threshold       float64
+	Email           bool
+	Locale          string
+	Active          bool
+	ArmedAt         time.Time
+	LastTriggeredAt pgtype.Timestamptz
+	CreatedAt       time.Time
+}
+
 type JournalImage struct {
 	ID          string
 	TradeID     string
@@ -68,6 +82,24 @@ type NewsSummary struct {
 	CreatedAt        time.Time
 }
 
+type Notification struct {
+	ID         string
+	UserID     string
+	AlertID    pgtype.UUID
+	Kind       string
+	Symbol     string
+	Ref        string
+	Threshold  float64
+	Value      float64
+	Title      string
+	Url        string
+	Locale     string
+	EmailState string
+	EmailTries int32
+	CreatedAt  time.Time
+	ReadAt     pgtype.Timestamptz
+}
+
 type PaperAccount struct {
 	UserID      string
 	InitialCash int64
@@ -87,14 +119,23 @@ type PaperFill struct {
 	SellableAt pgtype.Timestamptz
 }
 
+type ScreenerFilter struct {
+	ID        string
+	UserID    string
+	Name      string
+	Criteria  []byte
+	CreatedAt time.Time
+}
+
 type User struct {
-	ID           string
-	Email        string
-	PasswordHash string
-	FullName     string
-	Role         string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID                string
+	Email             string
+	PasswordHash      string
+	FullName          string
+	Role              string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	PasswordChangedAt pgtype.Timestamptz
 }
 
 type Watchlist struct {

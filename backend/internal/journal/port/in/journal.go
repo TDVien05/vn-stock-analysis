@@ -47,6 +47,13 @@ type Review struct {
 	Trades int // closed trades it was based on
 }
 
+// ImportResult counts what a CSV import did (or, for a dry run, would do).
+type ImportResult struct {
+	Rows       int // data rows in the file
+	Added      int
+	Duplicates int // rows already in the journal, skipped
+}
+
 // UseCase is everything the HTTP layer may do. userID always comes from the access token.
 type UseCase interface {
 	Journal(ctx context.Context, userID string, f domain.Filter) (Journal, error)
@@ -57,4 +64,9 @@ type UseCase interface {
 	Image(ctx context.Context, userID, tradeID, imageID string) (domain.Image, []byte, error)
 	DeleteImage(ctx context.Context, userID, tradeID, imageID string) error
 	Review(ctx context.Context, userID, locale string) (Review, error)
+	// Export returns every trade, oldest first.
+	Export(ctx context.Context, userID string) ([]domain.Trade, error)
+	// Import adds the trades of a CSV file, all or nothing. Errors: domain.ErrImportHeader,
+	// domain.ErrImportUnreadable, *domain.ImportInvalid, domain.ErrTooManyTrades.
+	Import(ctx context.Context, userID string, csv []byte, dryRun bool) (ImportResult, error)
 }

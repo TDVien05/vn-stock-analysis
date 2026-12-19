@@ -15,3 +15,5 @@ export const authResponseSchema = z.object({
   user: userSchema,
 });
 export type AuthResponse = z.infer<typeof authResponseSchema>;
+
+export const authOptionsSchema = z.object({ registration: z.boolean(), passwordReset: z.boolean() });

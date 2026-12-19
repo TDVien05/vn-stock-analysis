@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"stock-analysis/backend/db"
+	alerthttp "stock-analysis/backend/internal/alert/adapter/in/http"
 	authhttp "stock-analysis/backend/internal/auth/adapter/in/http"
 	authpg "stock-analysis/backend/internal/auth/adapter/out/postgres"
 	authredis "stock-analysis/backend/internal/auth/adapter/out/redis"
@@ -27,8 +28,12 @@ import (
 	paperhttp "stock-analysis/backend/internal/paper/adapter/in/http"
 	"stock-analysis/backend/internal/platform/config"
 	"stock-analysis/backend/internal/platform/httpx"
+	"stock-analysis/backend/internal/platform/mail"
 	platformpg "stock-analysis/backend/internal/platform/postgres"
 	platformredis "stock-analysis/backend/internal/platform/redis"
+	screenerhttp "stock-analysis/backend/internal/screener/adapter/in/http"
+	screenerpg "stock-analysis/backend/internal/screener/adapter/out/postgres"
+	screener "stock-analysis/backend/internal/screener/application"
 	watchlisthttp "stock-analysis/backend/internal/watchlist/adapter/in/http"
 	watchlistpg "stock-analysis/backend/internal/watchlist/adapter/out/postgres"
 	watchlistredis "stock-analysis/backend/internal/watchlist/adapter/out/redis"
@@ -72,6 +77,12 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	rdb := goredis.NewClient(&goredis.Options{Addr: cfg.RedisAddr, Password: cfg.RedisPassword, DB: cfg.RedisDB})
 	defer rdb.Close()
 
+	mailer := mail.New(mail.Config{
+		Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.SMTPFrom,
+	})
+	if !mailer.Configured() {
+		log.Info("email disabled: SMTP_HOST is not set")
+	}
 	users := authpg.NewUserRepository(pool)
 	authSvc := auth.NewService(
 		users,
@@ -79,7 +90,10 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		security.NewBcryptHasher(0),
 		security.NewJWTIssuer(cfg.JWTSecret, cfg.JWTIssuer, cfg.AccessTTL),
 		cfg.RefreshTTL,
-	)
+	).WithReset(auth.ResetDeps{
+		Mailer: mailer, Tokens: authredis.NewResetStore(rdb), Limiter: platformredis.NewRateLimiter(rdb),
+		AppURL: cfg.AppBaseURL, Log: log,
+	})
 
 	if created, err := authSvc.EnsureAdmin(ctx, cfg.SeedAdminEmail, cfg.SeedAdminPassword, cfg.SeedAdminName); err != nil {
 		return err
@@ -106,9 +120,12 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Cookie:        authhttp.CookieOptions{Secure: cfg.CookieSecure, Domain: cfg.CookieDomain},
 		LoginRateMax:  cfg.LoginRateMax,
 		LoginRateSpan: cfg.LoginRateSpan,
+
+		RegistrationEnabled: cfg.RegistrationEnabled,
 	})
 	marketQuery := marketapp.NewQuery(marketredis.NewMarketCache(rdb))
 	marketStatus := marketapp.NewMarketStatus(marketredis.NewCalendarCache(rdb))
+	streamingQuery := marketapp.NewStreaming(marketredis.NewWatch(rdb))
 	stockQuery := marketapp.NewStockQuery(marketredis.NewStockCache(rdb)).
 		WithTracking(catalogSvc, catalog).WithDailySeries(marketredis.NewMarketCache(rdb))
 	markethttp.Routes(v1, markethttp.Deps{
@@ -117,8 +134,10 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Feed:      marketapp.NewFeed(marketredis.NewMarketEvents(ctx, rdb)),
 		Stocks:    stockQuery,
 		Catalog:   catalogSvc,
-		Streaming: marketapp.NewStreaming(marketredis.NewWatch(rdb)),
+		Streaming: streamingQuery,
+		Board:     marketapp.NewBoardService(catalogSvc, marketredis.NewEODStore(rdb), stockQuery, streamingQuery),
 		Status:    marketStatus,
+		Corporate: marketapp.NewCorporateQuery(marketredis.NewCorporateCache(rdb)),
 	})
 
 	watchSvc := watchlist.NewService(
@@ -164,6 +183,25 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		ListRateMax:    cfg.NewsRateMax,
 		SummaryRateMax: cfg.NewsSummaryRateMax,
 		RateWin:        cfg.NewsRateWin,
+	})
+
+	alertSvc := newAlert(pool, rdb, cfg, catalogSvc, newsSvc, users, mailer, log)
+	alerthttp.Routes(v1, alerthttp.Deps{
+		Log:          log,
+		UC:           alertSvc,
+		Auth:         authhttp.RequireAuth(authSvc),
+		UserID:       authhttp.UserID,
+		EmailEnabled: mailer.Configured(),
+		Max:          cfg.AlertMax,
+	})
+	runAlerts(ctx, alertSvc, cfg.Alert, log)
+
+	screenerhttp.Routes(v1, screenerhttp.Deps{
+		Log:    log,
+		UC:     screener.NewService(screenerpg.NewRepository(pool), cfg.ScreenerMaxFilters),
+		Auth:   authhttp.RequireAuth(authSvc),
+		UserID: authhttp.UserID,
+		Max:    cfg.ScreenerMaxFilters,
 	})
 
 	paperhttp.Routes(v1, paperhttp.Deps{

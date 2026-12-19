@@ -36,7 +36,7 @@ type Deps struct {
 // Routes registers /watchlists on the API group.
 func Routes(v1 *gin.RouterGroup, d Deps) {
 	h := &handler{uc: d.UC, userID: d.UserID, log: d.Log}
-	g := v1.Group("/watchlists", d.Auth)
+	g := v1.Group("/watchlists", d.Auth, httpx.LimitBody(httpx.MaxJSONBody))
 	g.GET("", h.list)
 	g.POST("", h.create)
 	g.PATCH("/:id", h.rename)

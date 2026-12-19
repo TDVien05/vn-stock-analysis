@@ -3,8 +3,8 @@
 > Tài liệu này liệt kê những gì người dùng có thể làm trên hệ thống. Viết ngắn gọn, dễ hiểu, sẽ chỉnh sửa dần.
 
 ## 1. Tài khoản
-- Đăng ký, đăng nhập (email/mật khẩu hoặc Google).
-- Quên mật khẩu, đổi mật khẩu.
+- Đăng ký, đăng nhập (email/mật khẩu hoặc Google). *(Google chưa làm.)*
+- Quên mật khẩu (gửi liên kết dùng một lần qua email, hiệu lực 30 phút), đổi mật khẩu. Đổi hay đặt lại mật khẩu thì mọi thiết bị khác bị đăng xuất.
 - Cập nhật thông tin cá nhân.
 - Khách chưa đăng nhập vẫn xem được bảng điện và thông tin cơ bản.
 
@@ -18,17 +18,17 @@
 
 ## 3. Xem chi tiết một mã
 Khi bấm vào một mã, người dùng xem được:
-- **Tổng quan doanh nghiệp**: tên, ngành, vốn hóa, ban lãnh đạo, cổ đông lớn.
+- **Tổng quan doanh nghiệp**: tên, ngành, vốn hóa, ban lãnh đạo, cổ đông lớn. *(Mới có tên, sàn, rổ chỉ số, ngày niêm yết; phần còn lại chưa có nguồn dữ liệu.)*
 - **Biểu đồ giá**: nến, đường, theo ngày/tuần/tháng/năm, có các chỉ báo kỹ thuật cơ bản (MA, RSI, MACD, Bollinger).
-- **Tin tức & sự kiện**: tin liên quan, lịch chia cổ tức, đại hội cổ đông. Tin liên quan lấy từ tìm kiếm trên các trang tin tài chính và trang tin của DNSE trong 30 ngày gần nhất, ưu tiên tin có thể tác động đến giá cổ phiếu của mã (kết quả kinh doanh, cổ tức, tăng vốn, giao dịch cổ đông lớn, nhân sự, hợp đồng, pháp lý; sau đó là dòng tiền khối ngoại, thanh khoản), chỉ hiện tiêu đề, đoạn trích và link tới bài gốc; cần đăng nhập để xem (mỗi lần tìm mới tốn lượt của dịch vụ tìm kiếm). Có thể bấm để AI tóm tắt các bài chính, kèm trích dẫn nguồn (đã chốt ngày 13/12/2026).
+- **Tin tức & sự kiện**: tin liên quan, lịch chia cổ tức, đại hội cổ đông (các sự kiện sắp tới do DNSE công bố, không có sự kiện đã qua). Tin liên quan lấy từ tìm kiếm trên các trang tin tài chính và trang tin của DNSE trong 30 ngày gần nhất, ưu tiên tin có thể tác động đến giá cổ phiếu của mã (kết quả kinh doanh, cổ tức, tăng vốn, giao dịch cổ đông lớn, nhân sự, hợp đồng, pháp lý; sau đó là dòng tiền khối ngoại, thanh khoản), chỉ hiện tiêu đề, đoạn trích và link tới bài gốc; cần đăng nhập để xem (mỗi lần tìm mới tốn lượt của dịch vụ tìm kiếm). Có thể bấm để AI tóm tắt các bài chính, kèm trích dẫn nguồn (đã chốt ngày 13/12/2026).
 - **Giải thích thuật ngữ**: rê chuột (hoặc chạm, hoặc focus bằng bàn phím) vào thuật ngữ, chỉ số có gạch chân chấm để xem định nghĩa và công thức. Áp dụng ở tổng quan, trang mã, phân tích, nhật ký và chơi ảo.
 
 ## 4. Gợi ý từ AI
 - Chỉ ra điểm mạnh, điểm yếu, rủi ro đáng chú ý.
 - Đưa ra nhận định tham khảo (tích cực / trung lập / tiêu cực) kèm lý do.
-- Hỏi đáp với AI về một mã cụ thể (VD: "Xu hướng của FPT đang thế nào?").
+- Hỏi đáp với AI về một mã cụ thể (VD: "Xu hướng của FPT đang thế nào?"), ở tab Phân tích, cần đăng nhập. Câu trả lời chỉ dựa trên chỉ báo tính từ giá và khối lượng của mã đó; hỏi về tin tức, mã khác, dự báo thì trả lời là không có dữ liệu; hỏi có nên mua/bán thì không khuyên, với mọi tài khoản. Mỗi câu hỏi độc lập, không lưu lại.
 - Tóm tắt tin tức mới nhất liên quan đến mã.
-- **Phân tích theo phong cách đầu tư** (tab Phân tích): người dùng chọn mã, phong cách (dài hạn, theo chu kỳ, lướt sóng) và có dùng ký quỹ hay không. Hệ thống tính chỉ báo kỹ thuật từ giá ngày và nêu nhận định tham khảo (tích cực / trung lập / tiêu cực) kèm lý do cho từng nhóm: xu hướng, động lượng, khối lượng, vị trí giá (độ biến động chỉ mô tả, không có hướng), rồi AI đánh giá dữ liệu **đáp ứng tiêu chí của phong cách đó đến đâu**, điểm mạnh, rủi ro, điều cần theo dõi và nguyên tắc quản trị rủi ro chung. Nếu giá chưa phải mới nhất hoặc phiên chưa kết thúc, màn hình ghi rõ và hệ thống tự lấy giá mới. Với người dùng thường: **không** nói có nên mua/bán. **Riêng tài khoản admin** (app do một mình chủ dự án dùng; chốt ngày 14/12/2026): cuối nhận định có mục **Kết luận** là *Nên mua*, *Chưa nên mua* hoặc *Không đủ dữ liệu để kết luận*, kèm lý do; mỗi lý do dẫn số liệu có trong dữ liệu đầu vào, tối thiểu 2 số, có nêu điểm ngược chiều. Số trong Kết luận không khớp dữ liệu thì hỏi lại một lần, vẫn không khớp thì thay bằng *Không đủ dữ liệu để kết luận*: không có dẫn chứng thì không kết luận. Với mọi tài khoản: không đưa giá mục tiêu, giá vào/ra lệnh, mức cắt lỗ hay tỷ lệ ký quỹ. Nếu sau này mở cho người khác dùng thì phải xem lại, vì tư vấn đầu tư chứng khoán cho người khác là hoạt động cần giấy phép.
+- **Phân tích theo phong cách đầu tư** (tab Phân tích): người dùng chọn mã, phong cách (dài hạn, theo chu kỳ, lướt sóng) và có dùng ký quỹ hay không. Hệ thống tính chỉ báo kỹ thuật từ giá ngày và nêu nhận định tham khảo (tích cực / trung lập / tiêu cực) kèm lý do cho từng nhóm: xu hướng, động lượng, khối lượng, vị trí giá (độ biến động chỉ mô tả, không có hướng), cùng với mức sụt giảm từ đỉnh, so sánh với VN-Index, giá trị giao dịch và đường hỗ trợ/kháng cự, rồi AI đánh giá dữ liệu **đáp ứng tiêu chí của phong cách đó đến đâu**, điểm mạnh, rủi ro, điều cần theo dõi và nguyên tắc quản trị rủi ro chung. Nếu giá chưa phải mới nhất hoặc phiên chưa kết thúc, màn hình ghi rõ và hệ thống tự lấy giá mới. Mọi con số trong bài được đối chiếu với dữ liệu: sai thì hỏi lại một lần, vẫn sai thì bỏ ý đó và báo số ý đã bỏ. Với người dùng thường: **không** nói có nên mua/bán. **Riêng tài khoản admin** (app do một mình chủ dự án dùng; chốt ngày 14/12/2026): cuối nhận định có mục **Kết luận** là *Nên mua*, *Chưa nên mua* hoặc *Không đủ dữ liệu để kết luận*, kèm lý do; mỗi lý do dẫn số liệu có trong dữ liệu đầu vào, tối thiểu 2 số, có nêu điểm ngược chiều. Số trong Kết luận không khớp dữ liệu thì hỏi lại một lần, vẫn không khớp thì thay bằng *Không đủ dữ liệu để kết luận*: không có dẫn chứng thì không kết luận. Với mọi tài khoản: không đưa giá mục tiêu, giá vào/ra lệnh, mức cắt lỗ hay tỷ lệ ký quỹ. Nếu sau này mở cho người khác dùng thì phải xem lại, vì tư vấn đầu tư chứng khoán cho người khác là hoạt động cần giấy phép.
 - Luôn có dòng nhắc: *Thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.*
 
 ## 5. Danh sách theo dõi (Watchlist)
@@ -55,7 +55,7 @@ Nơi người dùng tự ghi lại quá trình trading của mình. Dữ liệu 
 - Thống kê: tỷ lệ thắng, lãi/lỗ trung bình mỗi lệnh, lệnh lãi/lỗ lớn nhất, hiệu quả theo từng chiến lược.
 - Viết nhận xét, bài học sau mỗi giao dịch.
 - Nhờ AI xem lại nhật ký và chỉ ra thói quen tốt/xấu (VD: hay cắt lỗ muộn).
-- Nhập giao dịch từ file Excel/CSV và xuất ra file. *(Chưa làm.)*
+- Nhập giao dịch từ file CSV và xuất ra CSV mở được bằng Excel (file `.xlsx` chưa làm). Nhập có bước kiểm tra trước; có một dòng sai thì không nhập dòng nào; dòng giống hệt giao dịch đã có thì bỏ qua.
 
 Cách tính đã chốt: tiền bằng đồng; giá vốn bình quân gia quyền (gồm phí mua); phí mặc định 0,15% và thuế bán 0,1% được điền sẵn, người dùng sửa được. Chưa tính cổ tức, chia tách.
 

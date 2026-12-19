@@ -24,6 +24,7 @@ export function useJournalActions() {
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: ['journal'] });
   return {
+    refresh,
     save: useMutation({
       mutationFn: ({ input, id }: { input: TradeInput; id?: string }) => api.saveTrade(input, id),
       onSuccess: refresh,

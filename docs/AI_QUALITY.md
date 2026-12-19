@@ -4,7 +4,7 @@
 >
 > Mục chưa đánh dấu `[x]` là chưa chốt (CLAUDE.md): hỏi lại trước khi xây tiếp trên nó.
 
-> **15/12/2026: tính năng BCTC đã gỡ** (feature `financial`, extractor). `insight` chỉ còn dùng chỉ báo kỹ thuật. Q12 đã bỏ; các phần về BCTC trong Q1-Q11 và trong Nhật ký không còn áp dụng, cần rà lại trước khi làm hạng mục đó.
+> **15/12/2026: tính năng BCTC đã gỡ** (feature `financial`, extractor). `insight` chỉ còn dùng chỉ báo kỹ thuật. Ngày 19/12/2026 đã viết lại Q1-Q11 theo phạm vi này; Q12 và mục 2.1 bỏ. Các dòng về BCTC trong Nhật ký giữ lại làm lịch sử.
 
 ## 0. Nguyên tắc không đổi
 
@@ -22,7 +22,7 @@ Mọi hạng mục dưới đây phải giữ:
 
 | Feature | Model (env) | Đầu vào model | Kiểm tra sau khi model trả lời | Prompt | Chi phí đo được |
 |---|---|---|---|---|---|
-| `insight` (phân tích phong cách) | `LLM_MODEL_CHAT` | Chỉ báo kỹ thuật do code tính | Người dùng thường: lớp chặn khuyến nghị, hỏi lại 1 lần. Admin: lớp chặn giá + kiểm số trong mục Kết luận (xem dưới) | `insight-v8` (`insight/application/prompts.go`) | 0,0029 USD (Haiku 5.5, FPT, v4); 0,031 USD (Sonnet 5.5, TCB, v7) |
+| `insight` (phân tích phong cách) | `LLM_MODEL_CHAT` | Chỉ báo kỹ thuật do code tính | Mọi tài khoản: kiểm số cả bài (P4). Người dùng thường: lớp chặn khuyến nghị, hỏi lại 1 lần. Admin: lớp chặn giá + kiểm số trong mục Kết luận (xem dưới) | `insight-v9` (`insight/application/prompts.go`) | 0,0029 USD (Haiku 5.5, FPT, v4); 0,031 USD (Sonnet 5.5, TCB, v7) |
 | `news` (tóm tắt tin) | `LLM_MODEL_CHAT` | 5 bài đầu danh sách đã xếp hạng (nội dung TinyFetch hoặc snippet) | Lớp chặn khuyến nghị (bỏ `[n]` trước khi kiểm tra) | `news-v2` (`news/application/prompts.go`) | 0,0025 USD (1 bản) |
 | `journal` (nhận xét nhật ký) | `LLM_MODEL_CHAT` | Tỷ lệ %, ngày, tag, cảm xúc, ghi chú | Lớp chặn khuyến nghị | `journal-v1` | chưa đo |
 
@@ -32,34 +32,21 @@ Mọi hạng mục dưới đây phải giữ:
 - **Dọn dữ liệu tin**: nội dung bài (`news_articles.content`) bị xoá sau `NEWS_CONTENT_RETENTION` (7 ngày), bài sau 90 ngày, tóm tắt sau 365 ngày. Ảnh hưởng Q5 (lưu bản phân tích để xem lại) và Q10 (RAG cần nội dung bài).
 
 **Lỗ hổng chính còn lại**
-- Phần thân bài phân tích (ngoài mục Kết luận) và tóm tắt tin chưa được kiểm số: model có thể chép sai số, tự tính sai phần trăm hoặc nói nhận định không có trong dữ liệu.
-- **Trích xuất BCTC chưa được đo**: đây là đầu vào của mọi phân tích, sai ở đây thì kiểm số phía sau vẫn "khớp" với số sai. Từ 14/12 đã có kiểm tra số học tự động (xem Q12) nhưng chưa có số đo độ chính xác.
-- **Thiếu dữ liệu để đo**: mới có 1 BCTC đã duyệt (FPT FY2025, hợp nhất). Bộ eval (Q4) cần nhiều mã, nhiều kỳ. Ngân hàng, chứng khoán, bảo hiểm phi nhân thọ đã có đường đọc (14/12/2026). Chạy thử `bctc-extract-v4` với `anthropic/claude-sonnet-5.5`, 20 trang đầu: ACB Q3/2026 mọi phép cộng khớp (0,19 USD); VNDirect 2025 mọi phép cộng khớp (0,20 USD); Bảo Minh Q3/2026 lần đầu trả về rỗng (bị chặn là `llm_invalid_output`, 0,13 USD), lần hai đọc đủ (0,19 USD), hai dòng đỏ là do chính báo cáo (một tổng lệch 267 đồng, cổ tức in thiếu dấu ngoặc). Mới đối chiếu với trang in ở ba trang của ACB và các dòng bị báo đỏ của Bảo Minh, chưa soát từng ô; mỗi loại mới có một mã. Bảo Minh in B02/B03 đến trang 18, VNDirect đến trang 17: nhiều hơn mức cắt 15 trang đang đặt.
+- Phân tích: số trong cả bài đã được kiểm (P4), nhưng nhận định bằng chữ không có số thì chưa. Tóm tắt tin chưa được kiểm số.
+- **Chưa có số đo thật**: bộ eval đã có (Q4) nhưng chưa chạy với model thật vì tốn tiền.
 - Một model chat (`LLM_MODEL_CHAT`) dùng chung cho 4 việc có yêu cầu khác nhau (Q13).
 
 ## 2. Lộ trình
 
 | Giai đoạn | Hạng mục | Tác động | Chi phí |
 |---|---|---|---|
-| 0 | Nạp dữ liệu (mục 2.1) | Có dữ liệu đúng để đo; đầu vào của mọi phân tích chính xác hơn | Thời gian duyệt BCTC; 1-2 USD so model |
 | 1 | Q1, Q2, Q3 | Giảm mạnh sai số, FE hiện được nguồn từng ý | Thấp |
 | 2 | Q4, Q5, Q13 | Đo được hiệu quả, đổi model an toàn | Thấp |
 | 3 | Q6, Q7 | Phân tích chi tiết hơn rõ rệt | Token tăng 2-3 lần (có cache) |
 | 4 | Q8, Q9, Q10 | Sâu hơn, bắt được suy diễn sai | Thêm dữ liệu, thêm một lời gọi model |
 | Bất kỳ | Q11, Q14 | Chỉnh nhỏ | Rất thấp |
 
-> **Từ 18/12/2026**: làm mục 2b (P1-P8) trước. Thứ tự dưới đây viết khi còn BCTC; bỏ 2.1 và Q12.
-
-Thứ tự đề xuất cũ: **2.1 → Q12 → Q4 (baseline) → Q3 → Q13**, rồi mới tới Q1/Q2. Lý do: chưa có dữ liệu và số đo thì không biết thay đổi nào có ích; Q3 đã có sẵn nền (`CheckEvidence`) nên mở rộng rẻ.
-
-### 2.1 Dữ liệu cần có trước khi đo
-
-Theo hướng dẫn chọn file đã thống nhất (chỉ báo cáo **hợp nhất**, công ty không có công ty con thì riêng lẻ; không nạp báo cáo công ty mẹ, không nạp bán niên soát xét vì hệ thống chỉ có Q1-Q4 và FY; nạp từ cũ đến mới để có kiểm tra biến động):
-
-- [ ] Mỗi mã: FY 2023, FY 2024, FY 2025 (kiểm toán) và Q1, Q2, Q3 năm 2026.
-- [ ] Ít nhất 5 mã khác ngành, không phải ngân hàng/chứng khoán/bảo hiểm. Gợi ý: FPT (đã có FY2025), HPG, VNM, PNJ, một mã đang lỗ, một mã ít dữ liệu giá.
-- [ ] Khi duyệt báo cáo quý: kiểm tra kết quả kinh doanh lấy **cột quý này**, không phải lũy kế (đến khi Q12 xong).
-- [ ] Ghi lại cho mỗi bản: số dòng admin phải sửa. Đây là số đo đầu tiên của chất lượng trích xuất (Q12).
+Thứ tự đề xuất sau P1-P8: **chạy Q4 lấy baseline → Q13 → Q2**, rồi mới tới Q5 trở đi. Lý do: chưa có số đo thì không biết thay đổi nào có ích.
 
 ---
 
@@ -122,7 +109,9 @@ Theo hướng dẫn chọn file đã thống nhất (chỉ báo cáo **hợp nh�
 
 **Tiêu chí xong**: mọi câu ở trên cho kết quả đúng; test của `insight`, `news`, `journal` đều qua.
 
-### [ ] P4. Thân bài chưa được kiểm tra (nối với Q3)
+### [x] P4. Thân bài chưa được kiểm tra (xong 19/12/2026)
+
+**Kết quả**: `domain.CheckBody` kiểm mọi số của bài cho mọi tài khoản; sai thì hỏi lại một lần, vẫn sai thì bỏ dòng hoặc câu đó và FE báo số ý đã bỏ. "Gần đỉnh hay gần đáy hơn" do code tính (`closerTo20Bar`, `closerTo60Bar`). Mới thử bằng câu trả lời giả, chưa đo bằng model thật. Không kiểm được nhận định không có số.
 
 **Vấn đề**: chỉ mục Kết luận của admin được kiểm số. Nhận định TCB viết giá "sát vùng đáy 20 và 60 phiên hơn" so với đỉnh, trong khi ở vùng 20 phiên giá cách đỉnh 5,0% và cách đáy 5,6%.
 
@@ -130,13 +119,13 @@ Theo hướng dẫn chọn file đã thống nhất (chỉ báo cáo **hợp nh�
 
 **Tiêu chí xong**: số sai trong thân bài bị hỏi lại một lần, vẫn sai thì bỏ dòng đó và FE báo có dòng bị bỏ.
 
-### [ ] P5. Thêm dữ liệu đầu vào
+### [x] P5. Thêm dữ liệu đầu vào (xong 19/12/2026)
 
 Đều tính được từ nến ngày đã có trong Redis, không cần nguồn mới:
-- [ ] **Mức sụt giảm từ đỉnh** (lớn nhất và hiện tại, kèm số phiên của dữ liệu). `marginRule` yêu cầu dùng "drawdown figures" nhưng facts không có. Tham khảo giá đóng cửa 272 nến: FPT -53,2%, VCB -38,0%, HPG -25,3%.
-- [ ] **So với VN-Index**: chênh lệch thay đổi giá 20/60/120/250 phiên, căn theo ngày (`mkt:ohlc:INDEX:VNINDEX:1D`).
-- [ ] **Giá trị giao dịch bình quân 20 phiên** (tỷ đồng; giá là nghìn đồng nên nhân 1000). Là số gần đúng: khối lượng × giá đóng cửa.
-- [ ] **Hỗ trợ/kháng cự**: FE đã tính cho biểu đồ (hàm `trendlines` trong `shared/components/charts/indicators.ts`), backend chưa có. Hai nơi phải cùng công thức. Chỉ nêu như dữ kiện, không thành giá vào/ra lệnh.
+- [x] **Mức sụt giảm từ đỉnh** (lớn nhất và hiện tại, kèm số phiên của dữ liệu). `marginRule` yêu cầu dùng "drawdown figures" nhưng facts không có. Tham khảo giá đóng cửa 272 nến: FPT -53,2%, VCB -38,0%, HPG -25,3%.
+- [x] **So với VN-Index**: chênh lệch thay đổi giá 20/60/120/250 phiên, căn theo ngày (`mkt:ohlc:INDEX:VNINDEX:1D`).
+- [x] **Giá trị giao dịch bình quân 20 phiên** (tỷ đồng; giá là nghìn đồng nên nhân 1000). Là số gần đúng: khối lượng × giá đóng cửa.
+- [x] **Hỗ trợ/kháng cự**: FE `trendlines` trong `shared/components/charts/indicators.ts`, backend `insight/domain/trendline.go`. Hai nơi phải cùng công thức. Chỉ nêu như dữ kiện, không thành giá vào/ra lệnh.
 
 **Tiêu chí xong**: mỗi chỉ số có test với số tính tay, có ở bảng số liệu, API, facts và từ điển thuật ngữ (vi/en).
 
@@ -159,54 +148,42 @@ Theo hướng dẫn chọn file đã thống nhất (chỉ báo cáo **hợp nh�
 ### [ ] P8. Dọn dẹp
 
 - [ ] **Lưu nhận định**: `application/saved.go`, `domain/saved.go`, `SavedStore`, `ReadingID`, `MaxSaved` có code nhưng không có route, migration hay adapter. **Hỏi trước**: làm nốt (gộp với Q5) hay xoá.
-- [ ] Các hạng mục Q1-Q11 còn nhắc BCTC: viết lại cho đúng phạm vi hiện tại.
-- [ ] Làm Q4 (bộ eval): chưa có thì không biết đổi prompt tốt lên hay xấu đi.
+- [x] Các hạng mục Q1-Q11 còn nhắc BCTC: đã viết lại cho đúng phạm vi hiện tại (19/12/2026).
+- [x] Làm Q4 (bộ eval): xong công cụ và bộ ca cố định; **chờ người dùng** chạy với model thật để có baseline.
 
 ---
 
 ## Giai đoạn 1: Kiểm chứng đầu ra
 
-### [ ] Q1. Code tính sẵn mọi số suy ra, model không tự tính
+### [x] Q1. Code tính sẵn mọi số suy ra, model không tự tính (xong 19/12/2026, qua P5)
 
-**Mục tiêu**: model không phải làm phép tính nào; mọi số nó được phép viết đều có sẵn trong dữ liệu đầu vào.
-
-**Phạm vi**: `insight`, `financial`.
-
-**Cách làm**
-1. Liệt kê các số model đang tự suy từ dữ liệu: tăng trưởng doanh thu/lợi nhuận so với cùng kỳ, CAGR 3 năm, thay đổi biên lợi nhuận giữa các kỳ (điểm %), số kỳ tăng/giảm liên tiếp, tỷ trọng (VD nợ ngắn hạn/tổng nợ), giá so với SMA (đã có), khoảng cách tới đỉnh/đáy (đã có).
-2. Viết hàm thuần trong `insight/domain/` (VD `derived.go`) và `financial/domain/`, có test với số tính tay như `technical_test.go`.
-3. Đưa kết quả vào `facts(...)` trong `insight/application/analysis.go` (và hàm tương ứng của `financial`).
-4. Thêm vào prompt: *"Only use numbers present in the facts. Never compute a new number."*
-5. Tăng `PromptVersion`.
-
-**Tiêu chí xong**: một câu trả lời mẫu (FPT, HPG) không còn chứa số nào thiếu trong facts (kiểm tay, hoặc tự động khi đã có Q3).
+**Kết quả**: mọi số model được viết đều nằm trong `domain.Facts` (chỉ báo, khoảng cách, thay đổi giá, sụt giảm từ đỉnh, so với VN-Index) và hai fact so sánh `closerTo20Bar`/`closerTo60Bar`. Prompt cấm tính số mới; `CheckBody` loại số không có trong facts. Cần thêm số suy ra nào (VD thay đổi của chính VN-Index) thì thêm vào `Technical` và `Facts`, không nới prompt.
 
 ### [ ] Q2. Câu trả lời dạng JSON, mỗi ý trỏ về mã fact
 
 **Mục tiêu**: mỗi nhận định gắn với dữ liệu nó dựa vào; code loại được ý không có nguồn; FE hiện được nguồn.
 
-**Phạm vi**: `insight` trước, rồi `financial`, `news`.
+**Phạm vi**: `insight` trước, rồi `news`.
 
 **Cách làm**
 1. **Gắn mã cho từng fact** khi dựng đầu vào, dạng phẳng và ổn định:
-   - BCTC: `fin.<chỉ tiêu>.<kỳ>`, VD `fin.netProfit.2025FY`, `ratio.roe.2025FY`, `growth.revenue.2025Q3`.
    - Kỹ thuật: `tech.rsi14`, `tech.vsSma200`, `tech.change60`.
    - Tin tức: `news.1`, `news.2`.
    Đưa cho model dạng bảng `mã | giá trị | đơn vị | kỳ`.
-2. **JSON schema** cho câu trả lời (structured output, như phần trích xuất BCTC trong `financial/adapter/out/openrouter/client.go`):
+2. **JSON schema** cho câu trả lời (structured output; client chat `platform/openrouter` hiện chưa gửi `response_format`):
    ```json
    {
      "sections": [
        {
-         "heading": "Tăng trưởng",
+         "heading": "Xu hướng",
          "points": [
-           { "text": "Lợi nhuận sau thuế 2025 tăng 16,8% so với 2024.",
-             "facts": ["growth.netProfit.2025FY"],
+           { "text": "Giá đóng cửa cao hơn SMA200 3,2%.",
+             "facts": ["tech.closeVsSma200Pct"],
              "status": "met" }
          ]
        }
      ],
-     "missingData": ["Chưa có BCTC quý 4/2025"]
+     "missingData": ["Chưa đủ 251 phiên để tính thay đổi giá 250 phiên"]
    }
    ```
    `status` thuộc `met | partial | not_met | no_data | info`.
@@ -217,51 +194,44 @@ Theo hướng dẫn chọn file đã thống nhất (chỉ báo cáo **hợp nh�
 
 **Tiêu chí xong**: 0 ý có mã fact không tồn tại trên bộ eval; FE hiện nguồn cho từng ý.
 
-### [ ] Q3. Kiểm tra từng con số trong câu trả lời
+### [ ] Q3. Kiểm tra từng con số trong câu trả lời (`insight` xong 19/12/2026, `news` và `journal` chưa)
 
-**Mục tiêu**: bắt được số chép sai hoặc tự bịa, loại sai số phổ biến nhất trong phân tích tài chính.
+**Mục tiêu**: bắt được số chép sai hoặc tự bịa.
 
-**Phạm vi**: cả ba feature (cần Q2 để biết ý nào trích fact nào; trước khi có Q2 thì đối chiếu với toàn bộ facts).
+**Đã có**: `insight/domain/evidence.go` (bộ đọc số: số kiểu Việt và Anh, đơn vị tỷ/triệu/đồng, đúng chỉ báo, đúng kỳ, đúng hướng), dùng cho mục Kết luận (`CheckEvidence`) và cả bài, cả hỏi đáp (`CheckBody`). Sai thì hỏi lại một lần, vẫn sai thì bỏ ý đó và FE báo. Log chỉ ghi số lượng.
 
-**Đã có (14/12/2026, siết lại 19/12/2026 ở P2)**: `insight/domain/evidence.go` (`CheckEvidence`) kiểm số trong mục Kết luận của admin, đối chiếu với đúng chỉ báo, kỳ và hướng. Mở rộng từ đây thay vì viết lại. Giới hạn hiện tại cần xử lý khi mở rộng:
-- Chỉ hiểu dấu `.` là thập phân; `62.849` kiểu Việt (hàng nghìn) bị đọc thành 62,849. Mục Kết luận đang ép model viết số dạng dấu chấm thập phân, không phân cách nghìn; phần thân bài thì không, nên phải làm bước 1 bên dưới.
-- Chưa hiểu đơn vị: "62849 tỷ" và "62.8 nghìn tỷ" là cùng một số.
-- Số nhỏ không có trong facts (ngưỡng RSI 70, "2 kỳ") bị coi là bịa; đang xử lý bằng prompt ("không viết ngưỡng"), cần quy tắc rõ ràng cho thân bài.
+**Giới hạn đã biết**
+- Số nguyên khớp trong ±0,5 nên "7" khớp với 6,6.
+- Số không kèm tên chỉ báo nào mà trùng một giá trị thì không bị loại.
+- So khớp theo câu chữ: cách viết lạ có thể làm loại oan số đúng. Gặp thì thêm câu đó vào `body_test.go`.
 
-**Cách làm**
-1. Hàm `domain.ExtractNumbers(text)`: nhận dạng số kiểu Việt và Anh (`1.886`, `16,8%`, `45.000 đồng`, `1,886.5`, `30.000 tỷ`), trả về giá trị và đơn vị (`%`, tỷ đồng, nghìn đồng, lần). Phải phân biệt dấu `.`/`,` theo locale của câu trả lời. Test kỹ cả hai locale.
-2. Hàm `domain.VerifyNumbers(point, facts)`: mỗi số phải khớp một fact mà ý đó trích, sai lệch cho phép do làm tròn (VD ±0,5 đơn vị của chữ số cuối). Bỏ qua năm (`2025`), số kỳ (`Q3`), số thứ tự trích dẫn.
-3. Có ý sai thì hỏi lại model **một lần**, liệt kê đúng câu sai và số đúng. Vẫn sai thì bỏ ý đó; FE hiện dòng *"Một số ý đã bị loại vì không khớp dữ liệu"* (thêm key i18n).
-4. Log: số ý kiểm tra, số ý sai, số ý bị loại; không log nội dung.
+**Còn lại**
+1. `news`: đối chiếu số trong tóm tắt với nội dung của đúng bài được trích `[n]`.
+2. `journal`: đối chiếu với các tỷ lệ % đã đưa cho model.
 
-**Tiêu chí xong**: tỷ lệ số khớp ≥ 99% trên bộ eval; có test cho các cách viết số thường gặp.
+**Tiêu chí xong**: tỷ lệ số khớp ≥ 99% trên bộ eval.
 
 ---
 
 ## Giai đoạn 2: Đo lường
 
-### [ ] Q4. Bộ eval cố định
+### [ ] Q4. Bộ eval cố định (công cụ xong 19/12/2026, chờ chạy với model thật)
 
 **Mục tiêu**: mỗi lần đổi prompt hoặc model đều biết chất lượng tốt lên hay xấu đi.
 
-**Cách làm**
-1. Chọn 20-30 ca (cần mục 2.1 trước): mã có đủ BCTC đã duyệt và giá (nhiều ngành, có mã lỗ, có mã thiếu dữ liệu) × phong cách (dài hạn, chu kỳ, lướt sóng, có/không ký quỹ). Với tin tức: lưu sẵn một bộ bài cố định để không phụ thuộc kết quả tìm kiếm mỗi ngày.
-2. Đóng băng đầu vào (facts JSON) vào `backend/testdata/eval/` để chạy lặp lại được.
-3. Lệnh `cmd/ai-eval` (cùng image backend, đọc model từ env): chạy từng ca, tính chỉ số rồi in bảng và ghi file kết quả theo `PromptVersion` + model.
-4. Chỉ số:
-   - **Number fidelity**: % số khớp facts (Q3).
-   - **Citation validity**: % ý có mã fact hợp lệ (Q2).
-   - **Guard trip rate**: % câu trả lời bị lớp chặn bắt ở lần đầu.
-   - **Unsupported claims**: số ý verifier gắn cờ (khi có Q9).
-   - **Coverage**: % tiêu chí của phong cách có nhận định (không tính `no_data`).
-   - **Verdict** (chỉ chế độ admin): tỷ lệ bị thay bằng "Không đủ dữ liệu" do sai dẫn chứng, tỷ lệ phải hỏi lại, phân bố 3 nhãn; với ca thiếu dữ liệu thì nhãn phải là "Không đủ dữ liệu để kết luận".
-   - **Extraction accuracy** (Q12): % dòng BCTC trích đúng so với bản admin đã duyệt.
-   - Token và chi phí trung bình mỗi ca.
-5. Không chạy trong `go test ./...` (tốn tiền); chạy tay trước khi đổi prompt hoặc model.
+**Đã có**: `cmd/ai-eval` và `insight/application/eval.go`. Bộ 11 ca cố định: 8 bài phân tích (tăng, giảm, đi ngang, rơi rồi hồi, 15 phiên, 60 phiên, khoá sàn, thanh khoản rất thấp; đủ ba phong cách, có/không ký quỹ, vi/en, chế độ admin) và 3 câu hỏi (xu hướng, "có nên mua không", tin tức mà dữ liệu không có). Nến là **dữ liệu tự sinh theo công thức**, vì repo public nên không commit giá thật.
 
-6. Mỗi ca `insight` chạy cả hai chế độ (người dùng thường và admin) vì prompt khác nhau.
+```bash
+go run ./cmd/ai-eval                       # không gọi model: liệt kê ca và độ dài prompt
+go run ./cmd/ai-eval -live -out eval.json  # gọi LLM_MODEL_CHAT từ env, TỐN TIỀN; file chứa câu trả lời, không commit
+```
 
-**Tiêu chí xong**: có bảng số liệu cho prompt hiện tại (baseline) ghi trong Nhật ký.
+**Chỉ số**: % số khớp facts ở câu trả lời đầu tiên, tỷ lệ bị lớp chặn bắt, tỷ lệ phải hỏi lại, số ý bị bỏ, mục bị thiếu, số lần Kết luận bị thay bằng "Không đủ dữ liệu", ca thiếu dữ liệu có kết luận đúng là "Không đủ dữ liệu" không, token và chi phí trung bình.
+
+**Còn lại**
+- Chạy `-live` lấy baseline cho `insight-v9`, ghi vào Nhật ký (cần người dùng đồng ý chi phí; ước tính 11 ca × 1-2 lượt gọi).
+- `news` và `journal` chưa có ca.
+- Không chạy trong `go test ./...`; chạy tay trước khi đổi prompt hoặc model.
 
 ### [ ] Q5. Lưu mọi bản phân tích và thu thập lỗi thật
 
@@ -288,14 +258,14 @@ Theo hướng dẫn chọn file đã thống nhất (chỉ báo cáo **hợp nh�
 
 **Cách làm**
 1. Các bước, mỗi bước một prompt ngắn và schema riêng (dùng Q2):
-   - (a) Tăng trưởng và chất lượng lợi nhuận.
-   - (b) Bảng cân đối, thanh khoản, dòng tiền.
-   - (c) Kỹ thuật theo tiêu chí phong cách.
+   - (a) Xu hướng và động lượng.
+   - (b) Biến động, sụt giảm từ đỉnh, thanh khoản.
+   - (c) So với VN-Index và tiêu chí của phong cách.
    - (d) Tin tức gần đây (lấy từ feature `news` qua port mới, adapter trong bootstrap; không import chéo feature).
    - (e) Tổng hợp: **chỉ** được dùng kết quả của (a)-(d), không thấy dữ liệu gốc.
 2. (a)-(d) chạy song song (`errgroup`); một bước lỗi thì phần đó hiện "không phân tích được", không hỏng cả bài.
 3. Q3 và lớp chặn khuyến nghị chạy trên kết quả từng bước và bài tổng hợp.
-4. Cache từng bước riêng: đổi tin tức không làm mất cache phần BCTC.
+4. Cache từng bước riêng: đổi tin tức không làm mất cache phần kỹ thuật.
 5. Cân nhắc `readingWindow` (hiện 3 phút) và WriteTimeout.
 
 **Tiêu chí xong**: coverage tăng, number fidelity không giảm so với baseline; thời gian trả lời không quá 1,5 lần hiện tại.
@@ -318,15 +288,14 @@ Theo hướng dẫn chọn file đã thống nhất (chỉ báo cáo **hợp nh�
 
 ### [ ] Q8. Dữ liệu so sánh cùng ngành
 
-**Mục tiêu**: có căn cứ để nói "cao/thấp so với ngành" thay vì model tự đánh giá.
+**Mục tiêu**: có căn cứ để nói "mạnh/yếu hơn ngành" thay vì chỉ so với VN-Index.
 
 **Cách làm**
-1. Cần thông tin ngành của mã: kiểm tra danh mục DNSE có trường ngành không (`market/domain/stock.go` hiện chưa có). Nếu không có thì dừng lại hỏi nguồn dữ liệu ngành.
-2. Code tính trung vị và phân vị của ROE, ROA, biên gộp, biên ròng, nợ/vốn, tăng trưởng trong ngành, chỉ từ BCTC **đã duyệt**, cùng kỳ. Ngành có dưới N mã (VD 5) thì không đưa vào.
-3. Đưa thành fact: `peer.roe.median.2025FY`, `peer.roe.rank.2025FY` ("thứ 3/12").
-4. Cache theo ngành và kỳ; duyệt BCTC mới thì xoá key của ngành đó.
+1. Cần thông tin ngành của mã: DNSE không trả trường này. **Chờ người dùng chọn nguồn** (xem BACKLOG). Chưa có nguồn thì không làm.
+2. Khi có nguồn: code tính trung vị thay đổi giá và thanh khoản của ngành từ `mkt:eod`; ngành có dưới 5 mã thì không đưa vào.
+3. Đưa thành fact cạnh `vsIndex*`.
 
-**Tiêu chí xong**: phân tích có ý so sánh ngành trích fact `peer.*`; mã thuộc ngành ít dữ liệu hiện `no_data`.
+**Tiêu chí xong**: có ý so sánh ngành trích đúng fact; mã thuộc ngành ít dữ liệu thì ghi là không có.
 
 ### [ ] Q9. Bước kiểm duyệt bằng model thứ hai (verifier)
 
@@ -341,12 +310,12 @@ Theo hướng dẫn chọn file đã thống nhất (chỉ báo cáo **hợp nh�
 
 **Tiêu chí xong**: unsupported claims giảm trên bộ eval; chi phí tăng được đo và ghi trong Nhật ký.
 
-### [ ] Q10. RAG từ thuyết minh BCTC và tin tức
+### [ ] Q10. RAG từ tin tức
 
-**Mục tiêu**: trả lời được các câu "vì sao" (lợi nhuận giảm vì đâu) bằng trích dẫn tài liệu thật.
+**Mục tiêu**: trả lời được các câu "vì sao" (giá giảm mạnh vì đâu) bằng trích dẫn tài liệu thật.
 
 **Cách làm**
-1. Bảng `documents` với `embedding vector(EMBEDDING_DIMENSIONS)` (BE_ARCHITECTURE §7). Nguồn: `news_articles.content` (đã có, nhưng chỉ được đọc khi có người bấm tóm tắt và **bị xoá sau `NEWS_CONTENT_RETENTION` = 7 ngày**: phải embed trước khi bị xoá, hoặc nới thời hạn), thuyết minh BCTC (cần trích thêm text từ PDF lúc extractor chạy).
+1. Bảng `documents` với `embedding vector(EMBEDDING_DIMENSIONS)` (BE_ARCHITECTURE §7). Nguồn: `news_articles.content` (đã có, nhưng chỉ được đọc khi có người bấm tóm tắt và **bị xoá sau `NEWS_CONTENT_RETENTION` = 7 ngày**: phải embed trước khi bị xoá, hoặc nới thời hạn).
 2. Chia đoạn khoảng 500-800 từ, embed bằng `EMBEDDING_MODEL` (env), index HNSW `vector_cosine_ops`.
 3. Lúc phân tích: tìm top-k đoạn theo mã + chủ đề của từng bước (Q6), đưa vào thành fact `doc.<id>` trong khối dữ liệu không tin cậy (như `<article>` của news).
 4. Ý trích `doc.*` phải có đoạn trích nguyên văn ngắn; code kiểm tra đoạn trích có trong văn bản gốc.
@@ -388,7 +357,7 @@ Theo hướng dẫn chọn file đã thống nhất (chỉ báo cáo **hợp nh�
 ### [ ] Q11. Cấu hình sinh và ngữ cảnh thời gian
 
 - [ ] Env tùy chọn `LLM_TEMPERATURE` (VD `0.2`): chỉ gửi khi được đặt, vì một số model không nhận tham số này (xem ghi chú trong `openrouter/client.go`).
-- [ ] Ghi rõ ngày của dữ liệu trong facts (`asOf` của BCTC, ngày nến cuối, ngày bài) và cấm model viết "hiện nay/hiện tại" mà không kèm ngày.
+- [ ] Ghi rõ ngày của dữ liệu trong facts (ngày nến cuối đã có ở `insight`; ngày bài ở `news`) và cấm model viết "hiện nay/hiện tại" mà không kèm ngày.
 - [ ] Tin tức: kiểm tra mọi `[n]` trong câu trả lời nằm trong khoảng 1..số bài; ý không có trích dẫn thì loại.
 - [ ] Tin tức: bỏ các trang tổng hợp/dữ liệu (`/du-lieu/`, `/{mã}.html`) khỏi danh sách trong `news/domain.Tidy`. (Từ 14/12, `Rank` đã đẩy bài không nêu mã xuống cuối nhưng chưa loại hẳn.)
 - [ ] Theo dõi TinyFetch **Highlights** (đang beta): nếu được bật cho tài khoản, dùng để lấy đoạn trích nguyên văn trả lời đúng câu hỏi thay vì cắt 4000 ký tự đầu.
@@ -409,6 +378,7 @@ Mỗi lần xong một hạng mục, thêm một dòng. Số đo lấy từ bộ
 | 18/12/2026 | Nhận định 5 nhóm do code tính đưa vào facts, thêm ADX/Bollinger/khối lượng ròng | insight-v7 | anthropic/claude-sonnet-5.5 | chưa đo | chưa có | 0 (1 ca) | 0,031 USD | Một lần chạy thật (TCB, lướt sóng, admin), đúng ngay lần 1; thân bài có một so sánh sai, xem P4 |
 | 19/12/2026 | P1-P3: trạng thái nến cuối, kiểm dẫn chứng theo chỉ báo/kỳ/hướng, lớp chặn câu chữ | insight-v8 | (không gọi model) | chưa đo | chưa có | chưa đo | 0 | Chỉ kiểm bằng test và dữ liệu giá thật; chưa có nhận định thật nào với v8 |
 | 14/12/2026 | Nguồn DNSE + xếp hạng tin (đổi đầu vào `news`) | news-v2 | theo env | chưa đo | chưa có | chưa đo | chưa đo | Đo theo Q14 |
+| 19/12/2026 | P4, P5, Q1, Q3 (`insight`), công cụ Q4 | insight-v9 | chưa chạy model thật | chưa đo | chưa có | chưa đo | chưa đo | Bộ đo thử với AI giả: bắt đúng số bịa cài sẵn |
 
 ## Khi hoàn thành một hạng mục
 

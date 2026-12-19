@@ -20,8 +20,9 @@ import (
 )
 
 type fakeAnalyst struct {
-	err error
-	got domain.Request
+	err   error
+	got   domain.Request
+	asked domain.Question
 }
 
 func (f *fakeAnalyst) Snapshot(context.Context, string) (in.Snapshot, error) {
@@ -33,6 +34,12 @@ func (f *fakeAnalyst) Analyze(_ context.Context, r domain.Request) (in.Analysis,
 	f.got = r
 	return in.Analysis{Symbol: "FPT", Style: r.Style, Margin: r.Margin, Locale: "vi", Text: "ok", GeneratedAt: time.Unix(1, 0),
 		Data: domain.DataStatus{State: domain.DataStale, SessionDate: "2026-12-17"}}, f.err
+}
+
+func (f *fakeAnalyst) Ask(_ context.Context, q domain.Question) (in.Answer, error) {
+	f.asked = q
+	return in.Answer{Symbol: "FPT", Question: q.Text, Text: "answer", GeneratedAt: time.Unix(1, 0),
+		Data: domain.DataStatus{State: domain.DataClosed, SessionDate: "2026-12-17"}, Dropped: 2}, f.err
 }
 
 func (f *fakeAnalyst) Save(context.Context, string, string) (domain.SavedReading, error) {
@@ -123,5 +130,36 @@ func TestErrorsMapToStatusCodes(t *testing.T) {
 	}
 	if w := do(router(true, &fakeAnalyst{err: domain.ErrNoData}), "GET", "/api/v1/insight/FPT", ""); w.Code != 404 || !strings.Contains(w.Body.String(), `"no_data"`) {
 		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+}
+
+func TestAskNeedsSignInAndMapsItsErrors(t *testing.T) {
+	a := &fakeAnalyst{}
+	const path = "/api/v1/insight/FPT/ask"
+	if w := do(router(false, a), "POST", path, `{"question":"RSI là gì?"}`); w.Code != 401 {
+		t.Fatalf("anonymous: %d", w.Code)
+	}
+	if w := do(router(true, a), "POST", path, `not json`); w.Code != 400 {
+		t.Fatalf("bad body: %d", w.Code)
+	}
+	w := do(router(true, a), "POST", path, `{"question":"RSI là gì?","locale":"en"}`)
+	if w.Code != 200 || a.asked.Symbol != "FPT" || a.asked.Text != "RSI là gì?" || a.asked.Locale != "en" {
+		t.Fatalf("%d %+v", w.Code, a.asked)
+	}
+	for _, want := range []string{`"answer":"answer"`, `"question":"RSI là gì?"`, `"droppedParts":2`, `"data":{"state":"closed"`} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Errorf("body lacks %s: %s", want, w.Body)
+		}
+	}
+	for err, want := range map[error]int{domain.ErrInvalidQuestion: 422, domain.ErrUnverified: 502, domain.ErrAdvice: 502, domain.ErrNoData: 404} {
+		if w := do(router(true, &fakeAnalyst{err: err}), "POST", path, `{"question":"x"}`); w.Code != want {
+			t.Errorf("%v: %d, want %d", err, w.Code, want)
+		}
+	}
+	if w := do(router(true, &fakeAnalyst{err: domain.ErrUnverified}), "POST", path, `{"question":"x"}`); !strings.Contains(w.Body.String(), `"answer_unverified"`) {
+		t.Fatal(w.Body)
+	}
+	if w := do(router(true, a), "POST", "/api/v1/insight/FPT/analysis", `{"style":"swing"}`); !strings.Contains(w.Body.String(), `"droppedParts":0`) {
+		t.Fatalf("every reading says how much was dropped: %s", w.Body)
 	}
 }

@@ -83,7 +83,9 @@ Thang `gray-50 … gray-950`: tạo đủ 11 bậc từ `text-muted` (ví dụ d
 | Đăng nhập / đăng ký `(auth)` | Theo theme | Form gọn, không animate form |
 | Bảng điện (trang chủ `(main)/page.tsx`) | Theo theme | Mật độ cao, header bảng dính (`sticky`), không smooth scroll |
 | Chi tiết mã `stocks/[symbol]/*` | Theo theme | Biểu đồ nến + tab Tổng quan / AI / Tin tức (hiện Tin tức là panel xếp dọc, chưa có hệ tab) |
-| Watchlist, Screener, Alerts | Theo theme | Dùng chung component bảng với bảng điện |
+| Cổ phiếu `stocks` | Theo theme | Bảng giá chung `BoardTable`: trần, TC, sàn (từ `lg`), giá, thay đổi, khối lượng; bấm tiêu đề để sắp xếp; giá đổi thì nháy nền bằng CSS (`flash-up`, `flash-down`). Tab Toàn thị trường thêm GTGD và ngày của giá |
+| Watchlist, Screener | Theo theme | Dùng chung component bảng với bảng điện |
+| Cảnh báo `alerts` | Theo theme | Trái: form đặt cảnh báo; phải: danh sách đang đặt và hộp thông báo, mục mới có chấm `primary`. Số chưa đọc trên chuông ở sidebar và thanh trên điện thoại |
 | Nhật ký giao dịch `journal` | Theo theme | Bảng giao dịch, thống kê, biểu đồ lãi/lỗ |
 | Chơi ảo `paper` | Theo theme | Tài khoản tiền ảo, đặt lệnh, danh mục; luôn ghi rõ là tiền ảo |
 
@@ -249,7 +251,7 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 - Màu lấy từ token `chart-line` / `chart-fill` / `chart-grid`, nên đổi theme là tự đổi. Biểu đồ vùng của chỉ số dùng màu đơn sắc, không dùng màu giá.
 - Chọn khoảng thời gian (1M / 3M / 6M / 1Y) tính theo số phiên của nến ngày; FE chỉ cắt dữ liệu, không tự gộp nến. Riêng biểu đồ VN-Index ở Tổng quan có thêm **1W**, và 1W / 1M vẽ bằng **nến 15 phút** (cùng độ chi tiết với biểu đồ của DNSE): lấy đúng một tuần / một tháng lịch tính ngược từ nến cuối, có cột khối lượng khớp mờ ở đáy, tooltip hiện ngày giờ, điểm và khối lượng.
 - `CandleChart` (nến + khối lượng, SVG, `shared/components/charts/candle-chart.tsx`) và các chỉ báo thuần trong `indicators.ts` (có test): MA20 / MA50 và Bollinger (20, 2) vẽ đè trên khung giá; RSI 14 (mốc 30 / 70) và MACD 12/26/9 (đường, tín hiệu, cột) ở pane riêng dưới cùng trục thời gian. Chỉ báo tính trên toàn bộ chuỗi rồi mới cắt theo khoảng đang xem, nên đường MA không bị hụt ở mép trái. Tham số mặc định ghi trên nút bật/tắt và trong chú thích.
-- Khung thời gian: **Ngày** và **Tuần** (DNSE chỉ có 1, 3, 5, 15, 30 phút, 1H, 1D, 1W; không có nến tháng/năm, và FE không tự gộp nến). Nến tuần do worker lấy từ DNSE (`1W`, 3 năm). Trang mã chưa có nến phút trong ngày.
+- Khung thời gian: **Ngày** và **Tuần** (DNSE chỉ có 1, 3, 5, 15, 30 phút, 1H, 1D, 1W; không có nến tháng/năm, và FE không tự gộp nến), thêm **Tháng** và **Năm** do backend gộp từ nến ngày: luôn hiện cả lịch sử nên không có nút chọn khoảng, trục và ô chú thích ghi tháng/năm. Nến tuần do worker lấy từ DNSE (`1W`, 3 năm). Trang mã chưa có nến phút trong ngày.
 - Có `aria-label` tóm tắt cho trình đọc màn hình; không animation khi dữ liệu realtime đổ vào.
 - `BarChart` (cột nhóm, SVG, `bar-chart.tsx`): cho số liệu thống kê (nhật ký giao dịch). Màu đơn sắc từ `chart-line` / `text-muted`, không dùng màu giá; mỗi cột ghi giá trị ngay trên cột, số âm (lỗ) nằm dưới trục 0. Riêng dữ liệu lãi/lỗ (tháng, ở `/journal`) dùng prop `signed`: cột `price-up` / `price-down` theo dấu, nhãn phải có dấu +/− (`formatSignedCompact`).
 - Tab Phân tích (`/analysis`): `PriceChartPanel` của trang mã với MA, RSI, MACD bật sẵn (cùng công thức và cùng nến với bảng chỉ báo và dữ liệu đưa cho AI), và nhận định AI tách theo các mục cố định thành từng khối có tiêu đề; dòng "Tiêu chí: nhận xét" in đậm phần tiêu chí. Mọi thứ vẫn render dạng text, không Markdown. Không vẽ đỉnh/đáy 20, 60 phiên thành đường ngang, để không trông như vùng mua hay mức cắt lỗ.
@@ -258,6 +260,7 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 
 ### B9. Giao diện AI
 
+- Hỏi đáp AI (`AskPanel`, tab Phân tích): ô câu hỏi, ba câu gợi ý điền sẵn vào ô, câu trả lời mới nhất ở trên. Khi có ý bị bỏ vì sai số thì hiện một dòng `DroppedNotice` dưới bài.
 - Mọi khối nội dung AI (tóm tắt, nhận định, chat, nhận xét nhật ký) đi kèm component `AiDisclaimer` cố định, hiện đúng câu trong BUSINESS.md §4: *"Thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư."* (và bản tiếng Anh tương ứng trong file i18n). Không cho ẩn đi.
 - Nội dung AI hiển thị dạng **text thuần**. Nếu cần Markdown thì phải qua sanitizer, không dùng `dangerouslySetInnerHTML` với dữ liệu chưa làm sạch.
 - Nhận định tham khảo (tích cực / trung lập / tiêu cực) hiện bằng chữ kèm icon trung tính, **không** dùng màu giá xanh/đỏ, để không trông giống tín hiệu mua/bán.

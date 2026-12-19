@@ -64,6 +64,17 @@ const tech = {
   bbWidthRank120: 55,
   obv20Pct: 12.4,
   rangePos60: 19.4,
+  drawdownMaxPct: -53.2,
+  drawdownNowPct: -41.3,
+  avgValue20: 812.4,
+  support: 44.1,
+  resistance: null,
+  vsSupport: 7.9,
+  vsResistance: null,
+  vsIndex20: -3.4,
+  vsIndex60: -12.6,
+  vsIndex120: null,
+  vsIndex250: null,
   signals: [
     { group: 'trend', bias: 'negative', code: 'trend_down' },
     { group: 'volatility', bias: '', code: 'normal_volatility' },
@@ -85,6 +96,7 @@ const analysis = {
   generatedAt: '2026-12-12T08:00:00Z',
   technical: tech,
   data: { state: 'closed', sessionDate: '2026-12-11' },
+  droppedParts: 0,
 };
 
 function renderView() {
@@ -117,7 +129,7 @@ describe('InsightView', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1); // the snapshot only: the AI runs on request
     // The price chart comes from the stocks feature, with the same indicators as the table.
     expect(screen.getByTestId('price-chart')).toHaveTextContent('FPT {"ma":true,"rsi":true,"macd":true}');
-    expect(screen.getByText(en.common.aiDisclaimer)).toBeInTheDocument();
+    expect(screen.getAllByText(en.common.aiDisclaimer)).toHaveLength(2); // the reading and the questions
   });
 
   it('sends the chosen style and margin, and shows the reading with the disclaimer', async () => {
@@ -140,7 +152,7 @@ describe('InsightView', () => {
     const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(url).toContain('/insight/FPT/analysis');
     expect(JSON.parse(init.body as string)).toEqual({ style: 'swing', margin: true, locale: 'en' });
-    expect(screen.getByText(en.common.aiDisclaimer)).toBeInTheDocument();
+    expect(screen.getAllByText(en.common.aiDisclaimer)).toHaveLength(2); // the reading and the questions
   });
 
   it('says so when a re-run returns the same reading', async () => {
@@ -160,7 +172,13 @@ describe('InsightView', () => {
   });
 
   it('keeps the labeled reading when the style changes, and replaces it on a re-run', async () => {
-    const next = { ...analysis, style: 'cyclical', margin: false, generatedAt: '2026-12-12T09:00:00Z', text: 'Overview\nA new one.' };
+    const next = {
+      ...analysis,
+      style: 'cyclical',
+      margin: false,
+      generatedAt: '2026-12-12T09:00:00Z',
+      text: 'Overview\nA new one.',
+    };
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(json(200, snapshot))
@@ -180,6 +198,46 @@ describe('InsightView', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     const [, init] = fetchMock.mock.calls[2] as [string, RequestInit];
     expect(JSON.parse(init.body as string)).toMatchObject({ style: 'cyclical' });
+  });
+
+  it('answers a question next to the disclaimer, and says when parts were removed', async () => {
+    const answer = {
+      symbol: 'FPT',
+      question: 'How is the trend?',
+      answer: 'The close is 2.8% above SMA20.\n<b>Not HTML</b>',
+      model: 'test/chat',
+      generatedAt: '2026-12-12T08:00:00Z',
+      data: { state: 'closed', sessionDate: '2026-12-11' },
+      droppedParts: 2,
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, snapshot))
+      .mockResolvedValueOnce(json(200, answer));
+    vi.stubGlobal('fetch', fetchMock);
+    renderView();
+    await screen.findByText('47.60');
+    const send = screen.getByRole('button', { name: en.insight.ask.send });
+    expect(send).toBeDisabled(); // nothing typed yet
+    const box = screen.getByRole('textbox', { name: en.insight.ask.label });
+    fireEvent.change(box, { target: { value: '  How is the trend?  ' } });
+    fireEvent.click(send);
+
+    expect(await screen.findByText(/<b>Not HTML<\/b>/)).toBeInTheDocument(); // plain text
+    expect(screen.getByText('How is the trend?')).toBeInTheDocument();
+    expect(screen.getByText(/2 points from the AI removed/)).toBeInTheDocument();
+    expect(box).toHaveValue('');
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(url).toContain('/insight/FPT/ask');
+    expect(JSON.parse(init.body as string)).toEqual({ question: 'How is the trend?', locale: 'en' });
+  });
+
+  it('asks visitors to sign in before they can ask', async () => {
+    session.isAuthenticated = false;
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(200, snapshot)));
+    renderView();
+    expect(await screen.findByText(en.insight.ask.loginRequired)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: en.insight.ask.label })).not.toBeInTheDocument();
   });
 
   it('tells a blocked answer apart from a model failure', async () => {

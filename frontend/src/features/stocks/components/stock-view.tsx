@@ -12,6 +12,7 @@ import { formatDate, formatNumber, formatSigned } from '@/shared/utils/format';
 import { useStock } from '../hooks/use-stocks';
 import { useStockStream } from '../hooks/use-stock-stream';
 import { MARKET_NAMES, STATE_CLASS, STATE_GLYPH, basisOf, changeOf, priceState } from '../lib/price-state';
+import type { Limits } from '../types';
 import { ForeignPanel } from './foreign-panel';
 import { OrderBook } from './order-book';
 import { PriceChartPanel } from './price-chart-panel';
@@ -114,33 +115,14 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
                   <span className="ml-1.5 font-normal text-text-muted">{t('vsReference')}</span>
                 </p>
               )}
-              {limits && (
-                <dl className="num mt-5 grid grid-cols-3 gap-4 border-t border-hairline pt-4 text-sm">
-                  <div>
-                    <dt className="text-xs text-text-muted">
-                      <Term id="ceiling">{t('ceiling')}</Term>
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-price-ceil">
-                      {formatNumber(locale, limits.ceiling, 2)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-text-muted">
-                      <Term id="reference">{t('reference')}</Term>
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-price-ref">
-                      {formatNumber(locale, limits.reference, 2)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-text-muted">
-                      <Term id="floor">{t('floor')}</Term>
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-price-floor">
-                      {formatNumber(locale, limits.floor, 2)}
-                    </dd>
-                  </div>
-                </dl>
+              {basis && <PriceLimits limits={basis} className="mt-5 border-t border-hairline pt-4 text-sm" />}
+              {limits && basis !== limits && (
+                <section aria-labelledby="next-limits" className="mt-4 border-t border-hairline pt-4">
+                  <h3 id="next-limits" className="text-xs font-medium text-text-muted">
+                    {t('nextSession')}
+                  </h3>
+                  <PriceLimits limits={limits} className="mt-2 text-xs" />
+                </section>
               )}
               {limits?.status === 'HALT' && (
                 <p className="mt-3 text-xs font-medium text-warning">{t('halted')}</p>
@@ -235,7 +217,11 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
               {s.instrument.listedDate && (
                 <div className="flex justify-between gap-4 border-t border-hairline pt-2">
                   <dt className="text-text-muted">{t('about.listed')}</dt>
-                  <dd className="num">{s.instrument.listedDate}</dd>
+                  <dd className="num">
+                    {/^\d{4}-\d{2}-\d{2}$/.test(s.instrument.listedDate)
+                      ? formatDate(locale, s.instrument.listedDate)
+                      : s.instrument.listedDate}
+                  </dd>
                 </div>
               )}
             </dl>
@@ -245,5 +231,31 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
         </Panel>
       </div>
     </div>
+  );
+}
+
+/** Ceiling, reference and floor of one session. A 0 is a level that is not known (see basisOf). */
+function PriceLimits({ limits, className }: { limits: Limits; className?: string }) {
+  const t = useTranslations('stocks');
+  const locale = useLocale();
+  return (
+    <dl className={cn('num grid grid-cols-3 gap-4', className)}>
+      {(
+        [
+          ['ceiling', 'text-price-ceil'],
+          ['reference', 'text-price-ref'],
+          ['floor', 'text-price-floor'],
+        ] as const
+      ).map(([k, tone]) => (
+        <div key={k}>
+          <dt className="text-xs text-text-muted">
+            <Term id={k}>{t(k)}</Term>
+          </dt>
+          <dd className={cn('mt-0.5 font-medium', limits[k] > 0 ? tone : 'text-text-muted')}>
+            {limits[k] > 0 ? formatNumber(locale, limits[k], 2) : '—'}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

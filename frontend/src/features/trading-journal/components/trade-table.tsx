@@ -30,7 +30,7 @@ export function TradeTable({
   const [confirm, setConfirm] = useState<string | null>(null);
 
   return (
-    <div className="mt-3 overflow-x-auto">
+    <div className="relative mt-3 overflow-x-auto">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-surface-2 text-left text-xs text-text-muted">
           <tr className="border-b border-hairline">
@@ -63,7 +63,7 @@ export function TradeTable({
                 <td className="px-2 py-2">{t(`side.${tr.side}`)}</td>
                 <td className="num px-2 py-2 text-right">{formatNumber(locale, tr.price)}</td>
                 <td className="num px-2 py-2 text-right">{formatNumber(locale, tr.quantity)}</td>
-                <td className="px-2 py-2 text-right">
+                <td className="whitespace-nowrap px-2 py-2 text-right">
                   {tr.side === 'sell' ? <Pnl value={tr.pnl} percent={tr.pnlPct} locale={locale} /> : null}
                 </td>
                 <td className="px-2 py-2">

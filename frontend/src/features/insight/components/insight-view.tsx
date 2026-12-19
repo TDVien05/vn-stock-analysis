@@ -11,6 +11,7 @@ import { formatDate } from '@/shared/utils/format';
 import { useAnalyze, useSnapshot } from '../hooks/use-insight';
 import { errorKey } from '../lib/format';
 import { STYLES, type Analysis, type Style } from '../types';
+import { AskPanel, DroppedNotice } from './ask-panel';
 import { DataNotice } from './data-notice';
 import { ReadingSections } from './reading-sections';
 import { SignalList } from './signal-list';
@@ -147,7 +148,10 @@ function SymbolInsight({ symbol }: { symbol: string }) {
         {/* Same daily bars and the same indicator formulas as the table and the reading. */}
         <PriceChartPanel symbol={symbol} initial={{ ma: true, rsi: true, macd: true }} className="flex-1" />
       </div>
-      <Reading symbol={symbol} locale={locale} className="lg:col-span-5" />
+      <div className="flex flex-col gap-4 lg:col-span-5">
+        <Reading symbol={symbol} locale={locale} />
+        <AskPanel symbol={symbol} className="flex-1" />
+      </div>
     </div>
   );
 }
@@ -163,7 +167,7 @@ function TrackHint({ symbol }: { symbol: string }) {
   );
 }
 
-function Reading({ symbol, locale, className }: { symbol: string; locale: string; className?: string }) {
+function Reading({ symbol, locale }: { symbol: string; locale: string }) {
   const t = useTranslations('insight');
   const { isAuthenticated } = useSession();
   const [style, setStyle] = useState<Style>('long_term');
@@ -195,7 +199,7 @@ function Reading({ symbol, locale, className }: { symbol: string; locale: string
   const date = (iso: string) => formatDate(locale, iso, { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
-    <Panel title={t('reading.title')} className={className}>
+    <Panel title={t('reading.title')}>
       <div className="mt-3 space-y-4">
         <div className="space-y-2">
           <Segmented
@@ -250,6 +254,7 @@ function Reading({ symbol, locale, className }: { symbol: string; locale: string
               {otherChoice && ` ${t('reading.otherChoice')}`}
             </p>
             <ReadingSections text={shown.text} headings={shown.sections} />
+            {shown.droppedParts > 0 && <DroppedNotice count={shown.droppedParts} />}
             <p className="text-xs text-text-muted">
               {t('reading.meta', { model: shown.model, date: date(shown.generatedAt) })}
             </p>

@@ -7,7 +7,7 @@ import { useStreamingSymbols } from '@/features/stocks';
 import { Link } from '@/i18n/navigation';
 import { AreaChart, RangeTabs, Sparkline } from '@/shared/components/charts';
 import { DeltaBadge, RangeBar, StreamStatusText } from '@/shared/components/data';
-import { Skeleton, Term } from '@/shared/components/ui';
+import { Segmented, Skeleton, Term } from '@/shared/components/ui';
 import type { GlossaryId } from '@/shared/components/ui';
 import { ApiError } from '@/shared/lib/http-client';
 import { cn } from '@/shared/utils/cn';
@@ -18,7 +18,13 @@ import { INDEX_RANGES, INTRADAY_RESOLUTION, cutRange, isIntraday, type IndexRang
 import { BreadthBar } from './breadth-bar';
 import { EmptyValue, Panel } from './stat-card';
 
-const INDEX = 'VNINDEX';
+/** The three market indices of BUSINESS.md §2, by DNSE name. */
+const INDICES = [
+  { value: 'VNINDEX', label: 'VN-Index', term: 'vnindex' },
+  { value: 'HNX', label: 'HNX-Index', term: 'hnxindex' },
+  { value: 'UPCOM', label: 'UPCOM-Index', term: 'upcomindex' },
+] as const;
+type IndexName = (typeof INDICES)[number]['value'];
 
 /** Session phases whose names are jargon. */
 const PHASE_TERMS: Partial<Record<string, GlossaryId>> = {
@@ -59,10 +65,12 @@ export function DashboardView() {
   const tNav = useTranslations('nav');
   const locale = useLocale();
   const live = useMarketStream();
-  const snap = useIndexSnapshot(INDEX);
+  const [index, setIndex] = useState<IndexName>('VNINDEX');
+  const { label: name, term: indexTerm } = INDICES.find((i) => i.value === index)!;
+  const snap = useIndexSnapshot(index);
   const status = useMarketStatus().data;
-  const series = useIndexSeries(INDEX);
-  const intradaySeries = useIndexSeries(INDEX, INTRADAY_RESOLUTION);
+  const series = useIndexSeries(index);
+  const intradaySeries = useIndexSeries(index, INTRADAY_RESOLUTION);
   const tracked = useStreamingSymbols();
   const [range, setRange] = useState<IndexRange>('3M');
   const intraday = isIntraday(range);
@@ -140,9 +148,11 @@ export function DashboardView() {
         </div>
       </header>
 
+      <Segmented label={t('indexPicker')} value={index} onChange={setIndex} options={[...INDICES]} />
+
       <div className="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Panel
-          title={<Term id="vnindex">{t('indexLabel')}</Term>}
+          title={<Term id={indexTerm}>{name}</Term>}
           action={s && <DeltaBadge percent={s.changePercent} />}
           className={cn('flex h-full flex-col justify-between md:col-span-2', s && 'border-t-2', s && edgeOf(s.change))}
         >
@@ -236,7 +246,7 @@ export function DashboardView() {
 
       <div className="grid items-stretch gap-4 xl:grid-cols-12">
         <Panel
-          title={t('chartTitle')}
+          title={t('chartTitle', { index: name })}
           action={
             <RangeTabs value={range} onChange={setRange} label={t('rangeLabel')} options={INDEX_RANGES} />
           }
@@ -261,7 +271,7 @@ export function DashboardView() {
                 locale={locale}
                 intraday={intraday}
                 volumeLabel={intraday ? t('volumeMatched') : undefined}
-                ariaLabel={t(intraday ? 'chartAriaIntraday' : 'chartAria', { count: points.length })}
+                ariaLabel={t(intraday ? 'chartAriaIntraday' : 'chartAria', { index: name, count: points.length })}
               />
             ) : (
               <div className="grid h-72 place-items-center rounded-lg border border-dashed border-hairline px-4 text-center text-sm text-text-muted">

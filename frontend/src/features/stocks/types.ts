@@ -102,6 +102,20 @@ export const seriesSchema = z.object({
 });
 export type Series = z.infer<typeof seriesSchema>;
 
+export const eventsSchema = z.object({
+  symbol: z.string(),
+  fetchedAt: z.string(),
+  events: z.array(
+    z.object({
+      name: z.string(),
+      exDate: z.string(),
+      recordDate: z.string().nullable(),
+      processDate: z.string().nullable(),
+      description: z.string(),
+    }),
+  ),
+});
+
 export const catalogItemSchema = z.object({
   symbol: z.string(),
   name: z.string(),
@@ -129,3 +143,50 @@ export interface CatalogParams {
 }
 
 export const streamingSchema = z.object({ symbols: z.array(z.string()) });
+
+/** One line of the market board. null is "not known", never zero. Prices in thousand VND. */
+const boardRowSchema = z.object({
+  symbol: z.string(),
+  name: z.string(),
+  marketId: z.string(),
+  groupId: z.string(),
+  indices: z.array(z.string()),
+  day: z.string(),
+  price: z.number().nullable(),
+  reference: z.number().nullable(),
+  ceiling: z.number().nullable(),
+  floor: z.number().nullable(),
+  changePct: z.number().nullable(),
+  volume: z.number().nullable(),
+  avgValue20: z.number().nullable(),
+  live: z.boolean(),
+});
+export type BoardRow = z.infer<typeof boardRowSchema>;
+
+export const boardPageSchema = z.object({
+  items: z.array(boardRowSchema),
+  total: z.number(),
+  page: z.number(),
+  pageSize: z.number(),
+  coverage: z.object({ withData: z.number(), listed: z.number() }),
+});
+export type BoardPage = z.infer<typeof boardPageSchema>;
+
+/** What the board is filtered by; a missing key means any. Change in percent, value in VND. */
+export interface BoardCriteria {
+  marketId?: string;
+  groupId?: string;
+  index?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minChange?: number;
+  maxChange?: number;
+  minVolume?: number;
+  minValue?: number;
+}
+
+export type SortKey = 'symbol' | 'price' | 'change' | 'volume' | 'value';
+export interface Sort {
+  key: SortKey;
+  desc: boolean;
+}

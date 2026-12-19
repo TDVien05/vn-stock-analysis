@@ -7,6 +7,8 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    /** The whole JSON answer, for errors that carry more than a code. */
+    public readonly body?: unknown,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -34,7 +36,7 @@ export function registerAuthBridge(bridge: AuthBridge | null): void {
 
 export interface RequestOptions<T> {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  /** A JSON-able value, or FormData for file uploads (the browser then sets the multipart boundary). */
+  /** A JSON-able value, or FormData / a File for uploads (the browser then sets the content type). */
   body?: unknown;
   /** Zod schema that validates the JSON response. Omit for empty responses. */
   schema?: z.ZodType<T>;
@@ -81,14 +83,14 @@ async function send<T>(
   token: string | null | undefined,
 ): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  const isForm = typeof FormData !== 'undefined' && opts.body instanceof FormData;
-  if (opts.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
+  const isRaw = opts.body instanceof FormData || opts.body instanceof Blob;
+  if (opts.body !== undefined && !isRaw) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
   try {
     return await fetch(`${API_BASE_PATH}${path}`, {
       method: opts.method ?? 'GET',
       headers,
-      body: opts.body === undefined ? undefined : isForm ? (opts.body as FormData) : JSON.stringify(opts.body),
+      body: opts.body === undefined ? undefined : isRaw ? (opts.body as FormData | Blob) : JSON.stringify(opts.body),
       credentials: 'same-origin',
       cache: 'no-store',
       signal: opts.signal,
@@ -102,7 +104,7 @@ async function send<T>(
 async function toApiError(res: Response): Promise<ApiError> {
   try {
     const body = (await res.json()) as { error?: { code?: string; message?: string } };
-    if (body.error?.code) return new ApiError(res.status, body.error.code, body.error.message ?? '');
+    if (body.error?.code) return new ApiError(res.status, body.error.code, body.error.message ?? '', body);
   } catch {
     // not JSON (e.g. proxy error page)
   }

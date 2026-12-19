@@ -82,14 +82,17 @@ func (c *Client) Get(ctx context.Context, path string, query url.Values) (json.R
 		case status == 500 || status == 503:
 			retryable = true
 		}
+		if b := c.backoff(attempt); b > wait {
+			wait = b
+		}
+		if err == nil && status == http.StatusTooManyRequests {
+			c.lim.hold(wait)
+		}
 		if !retryable || attempt >= c.cfg.MaxRetries {
 			if err != nil {
 				return nil, fmt.Errorf("dnse request failed: %w", scrub(err))
 			}
 			return nil, apiError(status, body)
-		}
-		if b := c.backoff(attempt); b > wait {
-			wait = b
 		}
 		c.log.Warn("dnse retry", "path", path, "status", status, "attempt", attempt+1, "wait", wait)
 		select {

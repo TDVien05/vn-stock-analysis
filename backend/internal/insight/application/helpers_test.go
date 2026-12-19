@@ -11,13 +11,19 @@ import (
 )
 
 type fakeCandles struct {
-	list    []domain.Candle
-	fetched time.Time
-	err     error
+	list     []domain.Candle
+	fetched  time.Time
+	err      error
+	index    []domain.Candle
+	indexErr error
 }
 
 func (f fakeCandles) Daily(context.Context, string) (domain.History, error) {
 	return domain.History{Candles: f.list, FetchedAt: f.fetched}, f.err
+}
+
+func (f fakeCandles) Index(context.Context) (domain.History, error) {
+	return domain.History{Candles: f.index}, f.indexErr
 }
 
 // fakeChat answers from a queue; the last answer repeats.
@@ -28,6 +34,7 @@ type fakeChat struct {
 	calls      int
 	system     string
 	users      []string
+	failFrom   int // the call with this number and every later one fails (0: never)
 }
 
 func (f *fakeChat) Configured() bool { return f.configured }
@@ -37,6 +44,9 @@ func (f *fakeChat) Complete(_ context.Context, system, user string) (out.Reply, 
 	f.users = append(f.users, user)
 	if f.err != nil {
 		return out.Reply{}, f.err
+	}
+	if f.failFrom > 0 && f.calls >= f.failFrom {
+		return out.Reply{}, domain.ErrLLMFailed
 	}
 	i := f.calls - 1
 	if i >= len(f.answers) {

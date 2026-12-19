@@ -21,7 +21,7 @@ const HOLDING_TERMS: Partial<Record<string, GlossaryId>> = {
 
 function Table({ headers, children }: { headers: ReactNode[]; children: ReactNode }) {
   return (
-    <div className="mt-3 overflow-x-auto">
+    <div className="relative mt-3 overflow-x-auto">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-surface-2 text-xs text-text-muted">
           <tr className="border-b border-hairline">
@@ -147,12 +147,12 @@ export function PaperView() {
           <Summary account={a} />
 
           <div className="grid items-stretch gap-4 lg:grid-cols-12">
-            <div className="flex flex-col gap-4 lg:col-span-4">
+            <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
               <OrderForm account={a} />
               <p className="surface flex-1 p-5 text-xs text-text-muted">{t('rules')}</p>
             </div>
 
-            <div className="flex flex-col gap-4 lg:col-span-8">
+            <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
               <Panel title={t('holdings.title')}>
                 {a.holdings.length === 0 ? (
                   <p className="mt-3 text-sm text-text-muted">{t('holdings.empty')}</p>
@@ -183,7 +183,7 @@ export function PaperView() {
                         <td className={cell}>{n(h.avgCost)}</td>
                         <td className={cell}>{n(h.last)}</td>
                         <td className={cell}>{n(h.value)}</td>
-                        <td className="px-2 py-2 text-right">
+                        <td className="whitespace-nowrap px-2 py-2 text-right">
                           <Pnl value={h.unrealized} percent={h.unrealizedPct} locale={locale} />
                         </td>
                       </tr>

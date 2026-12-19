@@ -16,6 +16,8 @@ export interface BarGroup {
 }
 
 const PAD = { top: 18, right: 56, left: 4, axis: 22 };
+/** Room under the lowest negative bar for its value, so it never runs into the group names. */
+const NEGATIVE_LABEL = 14;
 // Statistics, not prices, so no price colours: the accent and the muted grey-blue.
 const TONES = ['var(--color-chart-line)', 'var(--color-text-muted)'];
 const OPACITY = [0.9, 0.5];
@@ -60,7 +62,7 @@ export function BarChart({
   const yMin = Math.min(lo, ticks[0] ?? lo);
   const yMax = Math.max(hi, ticks[ticks.length - 1] ?? hi);
   const plotW = Math.max(0, width - PAD.left - PAD.right);
-  const plotH = height - PAD.top - PAD.axis;
+  const plotH = height - PAD.top - PAD.axis - (lo < 0 ? NEGATIVE_LABEL : 0);
   const y = (v: number) => PAD.top + (yMax === yMin ? plotH : ((yMax - v) / (yMax - yMin)) * plotH);
   const groupW = groups.length ? plotW / groups.length : 0;
   const barW = Math.min(36, (groupW * 0.7) / Math.max(1, series.length));

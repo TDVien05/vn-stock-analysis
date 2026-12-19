@@ -33,54 +33,107 @@
       "hidePassword": "Hide password",
       "submit": "Sign in",
       "submitting": "Signing in…",
-      "guestHint": "No account yet? You can still view the price board without signing in.",
+      "guestHint": "Not ready to sign in? You can still view the board.",
       "backToBoard": "Go to dashboard"
     },
     "validation": {
       "emailRequired": "Please enter your email.",
       "emailInvalid": "This email is not valid.",
-      "passwordRequired": "Please enter your password."
+      "passwordRequired": "Please enter your password.",
+      "passwordShort": "The password needs at least 8 characters.",
+      "passwordLong": "The password is too long.",
+      "passwordSame": "The new password must differ from the current one.",
+      "nameRequired": "Please enter your name.",
+      "nameLong": "The name can have at most 80 characters."
     },
     "errors": {
       "invalid_credentials": "Incorrect email or password.",
       "rate_limited": "Too many attempts. Please wait a minute and try again.",
-      "validation_error": "The sign-in details are not valid.",
+      "validation_error": "Some details are not valid. Please check them.",
       "network": "Cannot reach the server. Check your connection and try again.",
-      "unknown": "Something went wrong. Please try again."
+      "unknown": "Something went wrong. Please try again.",
+      "email_taken": "This email already has an account.",
+      "wrong_password": "The current password is wrong.",
+      "registration_disabled": "New sign-ups are closed for now.",
+      "invalid_reset_token": "This link is wrong, already used or expired. Please send a new one.",
+      "email_not_configured": "No mail server is set up, so passwords cannot be reset yet. Please contact the administrator."
     },
     "session": {
       "signedInAs": "Signed in as {name}",
       "logout": "Sign out",
       "login": "Sign in",
       "guest": "Guest",
-      "menu": "Account and settings"
+      "menu": "Account and settings",
+      "account": "Account"
+    },
+    "register": {
+      "title": "Create an account",
+      "subtitle": "For your watchlist, alerts, journal and paper trading.",
+      "submit": "Create account",
+      "link": "Create an account",
+      "haveAccount": "Already have an account?"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "subtitle": "Enter your account email to get a link for choosing a new password.",
+      "link": "Forgot password?",
+      "submit": "Send link",
+      "sent": "If this email has an account, a link will arrive in a few minutes. It works for 30 minutes. Check your spam folder too.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "subtitle": "Afterwards every signed-in device is signed out.",
+      "submit": "Set password",
+      "again": "Send a new link",
+      "done": "Your new password is set. Please sign in again."
+    },
+    "account": {
+      "title": "Account",
+      "subtitle": "Your display name and password.",
+      "profile": "Profile",
+      "email": "Email",
+      "emailHint": "Used to sign in and receive alerts. It cannot be changed.",
+      "fullName": "Full name",
+      "saveProfile": "Save profile",
+      "profileSaved": "Profile saved.",
+      "password": "Password",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "passwordHint": "At least 8 characters.",
+      "savePassword": "Change password",
+      "passwordSaved": "Password changed. Other devices will be signed out."
     }
   },
   "nav": {
     "label": "Main navigation",
-    "search": "Search",
+    "search": "Symbol, company",
     "platform": "Platform",
     "dashboard": "Dashboard",
     "watchlist": "Watchlist",
     "alerts": "Alerts",
     "screener": "Screener",
     "journal": "Trading journal",
-    "soon": "Coming soon",
     "account": "Account",
     "stocks": "Stocks",
     "analysis": "Analysis",
     "news": "News",
-    "paper": "Paper trading"
+    "paper": "Paper trading",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "searchResults": "Search results",
+    "searchEmpty": "No matching symbol.",
+    "searchError": "Search failed, try again later.",
+    "searching": "Searching…"
   },
   "dashboard": {
     "metaTitle": "Dashboard",
     "title": "Dashboard",
-    "indexLabel": "VN-Index",
     "breadthLabel": "Up / Unchanged / Down (symbols)",
     "liquidityLabel": "Volume traded (shares)",
     "noData": "No data yet. The worker has not fetched data from DNSE.",
-    "chartTitle": "VN-Index chart",
-    "chartAriaIntraday": "VN-Index area chart of 15-minute bars, {count} bars",
+    "chartTitle": "{index} chart",
+    "chartAriaIntraday": "{index} area chart of 15-minute bars, {count} bars",
     "volumeMatched": "Matched vol.",
     "watchlistTitle": "Watchlist",
     "watchlistEmpty": "Sign in and add symbols to follow them here.",
@@ -92,14 +145,14 @@
     "changeVsPrior": "{change} pts vs reference",
     "ceilingFloor": "Ceiling {ceiling} · Floor {floor}",
     "highLow": "High {high} · Low {low}",
-    "chartAria": "Area chart of VN-Index closing values, {count} sessions",
+    "chartAria": "{index} closing price area chart, {count} sessions",
     "comingSoon": "Coming soon",
     "subtitle": "Vietnam stock market at a glance",
     "vsReference": "vs reference",
     "reference": "Reference",
     "ceiling": "Ceiling",
     "floor": "Floor",
-    "volumeUnit": "Shares traded today",
+    "volumeUnit": "Shares traded in the latest session",
     "low": "Low",
     "high": "High",
     "rangeLabel": "Chart range",
@@ -115,7 +168,8 @@
       "halted": "Trading halted",
       "closed": "Closed",
       "next": "Next session {date}"
-    }
+    },
+    "indexPicker": "Index"
   },
   "landing": {
     "metaTitle": "Stock analysis: price board, charts and trading journal",
@@ -273,7 +327,7 @@
   "stocks": {
     "metaTitle": "Stocks",
     "title": "Stocks",
-    "subtitle": "Symbols tracked in real time",
+    "subtitle": "Prices of tracked symbols and of the whole market",
     "listEmpty": "No symbols are tracked yet. Set MARKET_SYMBOLS in the backend .env and restart the worker.",
     "colSymbol": "Symbol",
     "colPrice": "Price",
@@ -289,7 +343,7 @@
     "ceiling": "Ceiling",
     "reference": "Reference",
     "floor": "Floor",
-    "statsTitle": "Today",
+    "statsTitle": "Latest session",
     "open": "Open",
     "high": "High",
     "low": "Low",
@@ -342,12 +396,16 @@
       "indicators": "Indicators",
       "candleAria": "Candlestick chart of {symbol}, {count} bars",
       "terms": "Explain:",
-      "legend": "Candles: green up, red down, yellow unchanged within the bar. Solid line: MA20, dashed: MA50. Bands: Bollinger (20 sessions, 2 deviations). Dotted line S: support under price through two or more swing lows; long-dashed line R: resistance over price through two or more swing highs. A line can slope up, down or sideways, never cuts through candles, and is omitted when no valid line exists (past prices, not a forecast). RSI 14 marks 30 / 70; MACD 12, 26, 9 shows the line, signal (dashed) and histogram. Month and year bars are not available from DNSE."
+      "legend": "Candles: green up, red down, yellow unchanged within the bar. Solid line: MA20, dashed: MA50. Bands: Bollinger (20 sessions, 2 deviations). Dotted line S: support under price through two or more swing lows; long-dashed line R: resistance over price through two or more swing highs. A line can slope up, down or sideways, never cuts through candles, and is omitted when no valid line exists (past prices, not a forecast). RSI 14 marks 30 / 70; MACD 12, 26, 9 shows the line, signal (dashed) and histogram. Month and year bars are built from the daily bars of about the last ten years; the last bar is the month or year in progress.",
+      "month": "Month",
+      "year": "Year",
+      "since": "since {date}",
+      "longPending": "Loading several years of history for this symbol. This usually takes a few minutes; the chart will appear by itself."
     },
     "trackedTitle": "Tracked",
     "pending": "Starting to track this symbol. Data will appear within a few seconds to a minute.",
     "catalog": {
-      "title": "Find a symbol",
+      "title": "Whole market",
       "placeholder": "Symbol or company name",
       "exchange": "Exchange",
       "kind": "Type",
@@ -358,11 +416,11 @@
       "loadError": "The symbol list is not loaded yet. It is synced from DNSE when the system starts; try again in a few minutes.",
       "prev": "Previous",
       "next": "Next",
-      "hint": "Opening an untracked symbol asks the system to start tracking it. On-demand tracking is capped and symbols nobody views are dropped automatically.",
+      "hint": "Tracked symbols show prices from the session. Others show the close of the date in the Day column, against the session before. Opening a symbol asks the system to start tracking it.",
       "basket": "Index basket"
     },
     "tabsLabel": "View",
-    "catalogTab": "All symbols",
+    "catalogTab": "Whole market",
     "categoryLabel": "Category",
     "categoryAll": "All",
     "summary": {
@@ -370,6 +428,22 @@
       "advancers": "Advancing",
       "unchanged": "Unchanged",
       "decliners": "Declining"
+    },
+    "nextSession": "Limits for the next session",
+    "colReference": "Ref.",
+    "colValue": "Avg. value, 20 sessions",
+    "colDay": "Day",
+    "coverage": "prices for {count} of {total} symbols, the rest fill in after the close",
+    "events": {
+      "title": "Upcoming events",
+      "exDate": "Ex-date",
+      "recordDate": "Record date",
+      "processDate": "Process date",
+      "unnamed": "Event",
+      "empty": "No upcoming dividend, rights issue or meeting.",
+      "noData": "No event data yet.",
+      "error": "Events could not be loaded. Try again later.",
+      "source": "Source: DNSE. Only upcoming or ongoing events."
     }
   },
   "watchlist": {
@@ -471,7 +545,8 @@
       "loginRequired": "Sign in to use the AI reading.",
       "meta": "Model {model} · {date}",
       "scope": "The reading only interprets the data above against the chosen style's criteria; it does not say whether to buy, sell or at what price.",
-      "scopeVerdict": "The reading interprets the data above against the chosen style's criteria. The Conclusion (admin account only) says buy or not yet only when at least 2 values from the input data back it; it gives no price target, entry price or stop level."
+      "scopeVerdict": "The reading interprets the data above against the chosen style's criteria. The Conclusion (admin account only) says buy or not yet only when at least 2 values from the input data back it; it gives no price target, entry price or stop level.",
+      "dropped": "{count, plural, one {# point} other {# points}} from the AI removed because the figures did not match the data above."
     },
     "technical": {
       "trend": "Trend (thousand VND)",
@@ -508,8 +583,21 @@
         "bbUpper": "Upper Bollinger (20, 2)",
         "bbLower": "Lower Bollinger (20, 2)",
         "bbWidth": "Bollinger width",
-        "obv20": "20-bar net volume"
-      }
+        "obv20": "20-bar net volume",
+        "avgValue": "20-bar average trading value",
+        "support": "Support line",
+        "resistance": "Resistance line",
+        "drawdownMax": "Largest fall from a peak",
+        "drawdownNow": "Now against the peak",
+        "vsIndex20": "20 bars",
+        "vsIndex60": "60 bars",
+        "vsIndex120": "120 bars",
+        "vsIndex250": "250 bars"
+      },
+      "vsIndex": "Against VN-Index",
+      "points": "{value} pts",
+      "billion": "{value}bn VND",
+      "noLine": "None"
     },
     "errors": {
       "generic": "Something went wrong, try again later.",
@@ -519,7 +607,8 @@
       "advice_blocked": "The AI wrote content that is not allowed (entry/exit prices or recommendations), so the answer was blocked. You can try again.",
       "rate_limited": "Too many requests, try again in a few minutes.",
       "validation_error": "Invalid symbol or style.",
-      "unauthorized": "Please sign in again."
+      "unauthorized": "Please sign in again.",
+      "answer_unverified": "The AI answer did not match the data, so it is not shown. Try asking in another way."
     },
     "signals": {
       "title": "Reference reading by group",
@@ -558,6 +647,20 @@
         "squeeze": "The Bollinger band is narrow, wider than only {rank} of the 120 earlier bars. It does not tell a direction.",
         "expanded": "The Bollinger band is wide, wider than {rank} of the 120 earlier bars. It does not tell a direction.",
         "normal_volatility": "The Bollinger band is wider than {rank} of the 120 earlier bars, which is normal."
+      }
+    },
+    "ask": {
+      "title": "Ask the AI about {symbol}",
+      "hint": "Answers use only the indicators on this page: no news, other symbols or forecasts. Each question stands alone and nothing is saved.",
+      "label": "Your question",
+      "placeholder": "e.g. How is the trend of {symbol}?",
+      "send": "Ask",
+      "sending": "Answering…",
+      "loginRequired": "Sign in to ask the AI.",
+      "examples": {
+        "trend": "How is the trend of {symbol}?",
+        "index": "Is {symbol} stronger or weaker than VN-Index?",
+        "risk": "What risks stand out for {symbol}?"
       }
     }
   },
@@ -709,7 +812,41 @@
       "llm_not_configured": "No AI model is configured.",
       "llm_failed": "The AI could not answer. Try again later.",
       "rate_limited": "Too many requests. Wait a moment.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "import_invalid": "Some lines are not valid, so nothing was imported.",
+      "import_header": "The first line lacks a required column or repeats a name.",
+      "import_unreadable": "The file cannot be read. It must be UTF-8 CSV, at most 1 MB."
+    },
+    "csv": {
+      "export": "Export CSV",
+      "import": "Import CSV",
+      "fileName": "trading-journal.csv",
+      "importTitle": "Import trades from CSV",
+      "close": "Close",
+      "choose": "Choose a CSV file",
+      "checking": "Checking…",
+      "help": "The first line holds the column names; date, symbol, side, price and quantity are required. Dates look like 2026-12-31 or 31/12/2026 (day first), side is buy or sell, prices and fees are in VND. At most 1 MB. For a sample, use Export CSV.",
+      "preview": "The file is valid: {added} new trades, {duplicates} already in the journal will be skipped.",
+      "confirm": "Import {added} trades",
+      "importing": "Importing…",
+      "done": "Added {added} trades.",
+      "rejected": "{count} lines have errors, so nothing was imported. Fix the file and choose it again.",
+      "line": "Line {line}:",
+      "more": "and {count} more lines",
+      "rowErrors": {
+        "invalid_date": "the date has the wrong format.",
+        "future_date": "the date is in the future.",
+        "invalid_symbol": "the symbol is not valid.",
+        "unknown_symbol": "the symbol is not listed.",
+        "invalid_side": "side must be buy or sell.",
+        "invalid_price": "the price is not valid (in VND, from 100).",
+        "invalid_quantity": "the quantity is not valid.",
+        "invalid_number": "the fee, tax, target or stop is not valid.",
+        "invalid_emotion": "the emotion must be calm, confident, fomo, fear, greed or impatient.",
+        "too_long": "a note or tag is too long.",
+        "oversell": "sells more than you hold.",
+        "other": "the data is not valid."
+      }
     }
   },
   "paper": {
@@ -942,6 +1079,139 @@
       "title": "Net volume (from OBV)",
       "body": "Volume on rising days minus volume on falling days over 20 sessions, divided by the total. Positive means more volume on rising days.",
       "formula": "(Up-day volume − Down-day volume) ÷ Total volume × 100"
+    },
+    "hnxindex": {
+      "title": "HNX-Index",
+      "body": "An index of the stocks listed on the Hanoi exchange (HNX)."
+    },
+    "upcomindex": {
+      "title": "UPCOM-Index",
+      "body": "An index of the stocks traded on UPCOM, the market for public companies that are not listed."
+    },
+    "avgValue": {
+      "title": "Average trading value, 20 sessions",
+      "body": "Average money traded per session over the 20 sessions before the latest one. It is approximate: it uses the close instead of the price of each matched order.",
+      "formula": "Average of (volume × close)"
+    },
+    "drawdown": {
+      "title": "Fall from a peak",
+      "body": "How far the close fell from an earlier peak, over the stored sessions. The largest figure is the worst loss of someone who bought at a peak; the current one is the distance to the highest close.",
+      "formula": "Close ÷ Earlier peak − 1"
+    },
+    "vsIndex": {
+      "title": "Against VN-Index",
+      "body": "The symbol's price change minus the VN-Index change between the same two dates, in percentage points. Positive means it rose more or fell less than the index.",
+      "formula": "Symbol change % − VN-Index change %"
+    },
+    "trendline": {
+      "title": "Support and resistance lines",
+      "body": "Lines through recent lows (support) or highs (resistance) that price has not crossed, valued at the latest session. The same lines as on the daily chart. When no line is valid, none is shown. They describe past prices and are not levels to enter or exit at."
+    }
+  },
+  "alerts": {
+    "title": "Alerts",
+    "subtitle": "Get told when a price hits your level, volume spikes or important news comes out",
+    "bell": "{count, plural, =0 {Notifications} other {Notifications, # unread}}",
+    "setFor": "Set alert",
+    "kind": {
+      "price_above": "Price rises to",
+      "price_below": "Price falls to",
+      "volume_spike": "Volume spike",
+      "news": "Important news"
+    },
+    "hint": {
+      "price_above": "In thousand VND as on the board, for example 47.6. Fires once, then turns off.",
+      "price_below": "In thousand VND as on the board, for example 47.6. Fires once, then turns off.",
+      "volume_spike": "Compares the day's volume with the average of the previous 20 sessions. Enter 1.5 to 20, for example 2 for double. Fires at most once a day.",
+      "news": "Fires on new articles about the company's results, dividends, capital, owners, management, contracts or legal matters."
+    },
+    "form": {
+      "title": "Add an alert",
+      "symbol": "Symbol",
+      "kind": "Condition",
+      "price": "Price",
+      "multiple": "Times the average",
+      "email": "Also send an email",
+      "emailOff": "The server is not set up to send email.",
+      "submit": "Add alert",
+      "invalid": {
+        "symbol": "Enter a symbol.",
+        "threshold": "That level is not valid. Enter a number such as 47.6."
+      }
+    },
+    "rule": {
+      "price_above": "price at or above {value}",
+      "price_below": "price at or below {value}",
+      "volume_spike": "volume at {value} times the 20-session average",
+      "news": "important news"
+    },
+    "fired": {
+      "price_above": "rose to {value}, reaching {threshold}",
+      "price_below": "fell to {value}, reaching {threshold}",
+      "volume_spike": "traded {value} times its 20-session average volume (level {threshold})"
+    },
+    "list": {
+      "title": "Your alerts ({count}/{max})",
+      "empty": "No alerts yet.",
+      "on": "On",
+      "off": "Off",
+      "last": "last fired {when}",
+      "email": "with email",
+      "pause": "Turn off",
+      "resume": "Turn on",
+      "remove": "Delete",
+      "pauseOf": "Turn off the {symbol} alert",
+      "resumeOf": "Turn on the {symbol} alert",
+      "removeOf": "Delete the {symbol} alert"
+    },
+    "inbox": {
+      "title": "Notifications",
+      "empty": "No notifications yet.",
+      "new": "New"
+    },
+    "rules": "Prices and volume are checked several times a minute during trading hours, news every few hours. Data can be late, so do not use alerts in place of a stop-loss.",
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "validation_error": "Some details are not valid. Check the symbol and the level.",
+      "unknown_symbol": "This symbol is not listed.",
+      "too_many_alerts": "You have reached the maximum number of alerts. Delete one first.",
+      "duplicate_alert": "You already have this exact alert.",
+      "already_met": "The current price already meets this level. Choose another one.",
+      "catalog_unavailable": "The symbol list is not available yet. Please try again later."
+    }
+  },
+  "screener": {
+    "title": "Stock screener",
+    "subtitle": "Find symbols by exchange, index basket, price, change and liquidity",
+    "criteria": "Criteria",
+    "results": "Results",
+    "run": "Filter",
+    "clear": "Clear criteria",
+    "invalid": "Some fields are not right. Enter a number, and keep \"from\" at or below \"to\".",
+    "field": {
+      "minPrice": "Price from (thousand VND)",
+      "maxPrice": "Price to (thousand VND)",
+      "minChange": "Change from (%)",
+      "maxChange": "Change to (%)",
+      "minVolume": "Volume from (shares)",
+      "minValue": "Avg. value, 20 sessions, from (billion VND)"
+    },
+    "note": "A symbol with no data for a criterion is left out. Sector and market cap are not available yet because there is no data source for them.",
+    "saved": {
+      "title": "Saved filters",
+      "empty": "No saved filters yet.",
+      "name": "Save the criteria in use as",
+      "save": "Save",
+      "remove": "Delete filter {name}",
+      "needCriteria": "Choose at least one criterion and press Filter before saving.",
+      "signIn": "Sign in",
+      "signInWhy": "to save filters and use them again."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "validation_error": "The name or the criteria are not valid.",
+      "name_taken": "You already have a filter with this name.",
+      "too_many_filters": "You have reached the maximum number of filters. Delete one first."
     }
   }
 }

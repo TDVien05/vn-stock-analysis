@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { ApiError } from '@/shared/lib/http-client';
-import { analyze, getSnapshot } from '../api/insight-api';
+import { analyze, ask, getSnapshot } from '../api/insight-api';
 import type { Style } from '../types';
 
 /** While the worker catches up (stale data or a symbol it has not fetched yet) poll fast, then slow down. */
@@ -48,4 +48,9 @@ export function useAnalyze(symbol: string | null) {
   return useMutation({
     mutationFn: (v: { style: Style; margin: boolean }) => analyze(symbol as string, { ...v, locale }),
   });
+}
+
+export function useAsk(symbol: string) {
+  const locale = useLocale();
+  return useMutation({ mutationFn: (question: string) => ask(symbol, { question, locale }) });
 }

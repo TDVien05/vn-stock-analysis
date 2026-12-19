@@ -13,6 +13,8 @@ import (
 // DNSE, but asking for a symbol queues it so the worker tracks it again.
 type CandleSource interface {
 	Daily(ctx context.Context, symbol string) (domain.History, error)
+	// Index is the VN-Index daily history, for the comparison with the index. An empty History means none.
+	Index(ctx context.Context) (domain.History, error)
 }
 
 // MarketClock tells what day and session the market is in, from the cached calendar (never DNSE).

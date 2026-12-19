@@ -13,7 +13,10 @@ import (
 const (
 	// WatchedKey is the contract with the watchlist feature: a sorted set, symbol -> number of users
 	// watching it. The watchlist feature replaces it; the worker only reads it.
-	WatchedKey   = "mkt:watched"
+	WatchedKey = "mkt:watched"
+	// AlertedKey is the same contract for the alert feature: symbol -> number of users with an active
+	// price or volume alert on it. Both sets count as watched; scores add up.
+	AlertedKey   = "mkt:alerted"
 	streamingKey = "mkt:streaming"
 )
 
@@ -28,9 +31,9 @@ var (
 // NewWatch returns the Redis-backed watch adapter.
 func NewWatch(rdb *goredis.Client) *Watch { return &Watch{rdb: rdb} }
 
-// Watched reads the symbols users keep in watchlists.
+// Watched reads the symbols users keep in watchlists or alert on: the union of both sets, scores summed.
 func (w *Watch) Watched(ctx context.Context) ([]market.WatchedSymbol, error) {
-	zs, err := w.rdb.ZRangeWithScores(ctx, WatchedKey, 0, -1).Result()
+	zs, err := w.rdb.ZUnionWithScores(ctx, goredis.ZStore{Keys: []string{WatchedKey, AlertedKey}, Aggregate: "SUM"}).Result()
 	if err != nil {
 		return nil, err
 	}

@@ -98,23 +98,39 @@ func (t *Trade) Normalize() {
 
 // Validate checks a normalized trade. today is the current exchange date (UTC midnight).
 func (t Trade) Validate(today time.Time) error {
-	plan := func(p *int64) bool { return p == nil || (*p >= MinPrice && *p <= MaxPrice) }
-	switch {
-	case !symbolRe.MatchString(t.Symbol),
-		t.Side != Buy && t.Side != Sell,
-		t.Date.Year() < 2000, t.Date.After(today),
-		t.Price != 0 && (t.Price < MinPrice || t.Price > MaxPrice),
-		t.Price == 0 && t.Side == Sell,
-		t.Quantity < 1 || t.Quantity > MaxQty,
-		t.Fee < 0 || t.Fee > MaxCharge, t.Tax < 0 || t.Tax > MaxCharge,
-		utf8.RuneCountInString(t.Reason) > MaxNote, utf8.RuneCountInString(t.Review) > MaxNote,
-		!plan(t.TakeProfit), !plan(t.StopLoss),
-		!slices.Contains(Emotions, t.Emotion),
-		len(t.Tags) > MaxTags,
-		slices.ContainsFunc(t.Tags, func(s string) bool { return utf8.RuneCountInString(s) > MaxTagLen }):
+	if t.Problem(today) != "" {
 		return ErrInvalid
 	}
 	return nil
+}
+
+// Problem names the first rule a normalized trade breaks ("" when it is fine). The names are the row
+// codes of a CSV import.
+func (t Trade) Problem(today time.Time) string {
+	plan := func(p *int64) bool { return p == nil || (*p >= MinPrice && *p <= MaxPrice) }
+	switch {
+	case !symbolRe.MatchString(t.Symbol):
+		return "invalid_symbol"
+	case t.Side != Buy && t.Side != Sell:
+		return "invalid_side"
+	case t.Date.Year() < 2000:
+		return "invalid_date"
+	case t.Date.After(today):
+		return "future_date"
+	case t.Price != 0 && (t.Price < MinPrice || t.Price > MaxPrice), t.Price == 0 && t.Side == Sell:
+		return "invalid_price"
+	case t.Quantity < 1 || t.Quantity > MaxQty:
+		return "invalid_quantity"
+	case t.Fee < 0 || t.Fee > MaxCharge, t.Tax < 0 || t.Tax > MaxCharge, !plan(t.TakeProfit), !plan(t.StopLoss):
+		return "invalid_number"
+	case utf8.RuneCountInString(t.Reason) > MaxNote, utf8.RuneCountInString(t.Review) > MaxNote,
+		len(t.Tags) > MaxTags,
+		slices.ContainsFunc(t.Tags, func(s string) bool { return utf8.RuneCountInString(s) > MaxTagLen }):
+		return "too_long"
+	case !slices.Contains(Emotions, t.Emotion):
+		return "invalid_emotion"
+	}
+	return ""
 }
 
 // ImageType recognizes PNG, JPEG and WebP by their first bytes; "" for anything else.

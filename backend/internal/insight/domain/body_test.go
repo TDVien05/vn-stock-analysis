@@ -1,0 +1,123 @@
+package domain
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+var bodyHeadings = []string{"Tổng quan", "Mức đáp ứng tiêu chí của phong cách", "Kỹ thuật", "Rủi ro", "Điều cần theo dõi", "Nguyên tắc quản trị rủi ro chung"}
+
+const removed = "Phần này đã được bỏ vì số liệu không khớp với dữ liệu."
+
+func TestCheckBodyDropsBulletsAndOnlyTheBadSentenceOfAParagraph(t *testing.T) {
+	text := "Tổng quan\n- RSI14 là 44.8.\n- Tăng trưởng 25% so với cùng kỳ.\nRủi ro\nGiá thấp hơn SMA50 3.5%. Doanh thu tăng 25%. ATR14 là 2.3%.\nKỹ thuật\nXu hướng: lợi nhuận tăng 40%, giá thấp hơn SMA50 3.5%."
+	clean, bad, dropped := CheckBody(text, bodyHeadings, realTechnical(), removed)
+	want := "Tổng quan\n- RSI14 là 44.8.\nRủi ro\nGiá thấp hơn SMA50 3.5%. ATR14 là 2.3%.\nKỹ thuật\n" + removed
+	if clean != want || dropped != 3 || !slices.Equal(bad, []string{"25", "40"}) {
+		t.Fatalf("dropped %d, bad %v\n%s", dropped, bad, clean)
+	}
+}
+
+func TestCheckBodyNotesAnEmptiedSectionAndKeepsHeadings(t *testing.T) {
+	text := "Tổng quan\nRSI14 là 44.8.\n\nRủi ro\n- P/E là 12.4.\n- Biên lợi nhuận 31.5%.\n\nĐiều cần theo dõi\n- Theo dõi SMA50."
+	clean, bad, dropped := CheckBody(text, bodyHeadings, realTechnical(), removed)
+	want := "Tổng quan\nRSI14 là 44.8.\n\nRủi ro\n" + removed + "\n\nĐiều cần theo dõi\n- Theo dõi SMA50."
+	if clean != want || dropped != 2 || len(bad) != 2 {
+		t.Fatalf("dropped %d, bad %v\n%s", dropped, bad, clean)
+	}
+	// Without headings (a question's answer) nothing is added.
+	if clean, _, _ := CheckBody("P/E là 12.4.", nil, realTechnical(), removed); clean != "" {
+		t.Fatalf("%q", clean)
+	}
+}
+
+func TestCheckBodyThresholdsAndCounts(t *testing.T) {
+	fine := []string{
+		"RSI14 là 44.8 nằm trong vùng 30-70.",
+		"RSI14 ở vùng trung tính 30-70.",
+		"RSI 44.8 dưới ngưỡng 70.",
+		"Có 3 nhóm tín hiệu chưa đồng thuận, trong đó 2 nhóm nghiêng tiêu cực.",
+		"3 trên 5 tiêu chí được đáp ứng một phần.",
+		"There are 4 criteria and 3 signals.",
+		"Vị trí giá nằm ở 34% của vùng 60 phiên, ngoài ngưỡng 20 và 80 của vùng.",
+		"Độ rộng Bollinger xếp hạng 18%, dưới ngưỡng 20 nên dải đang hẹp.",
+		"RSI14 có vượt ngưỡng 50 hay không là điều cần theo dõi.",
+	}
+	for _, l := range fine {
+		if _, bad, _ := CheckBody(l, nil, realTechnical(), removed); len(bad) != 0 {
+			t.Errorf("%q wrongly rejected: %v", l, bad)
+		}
+	}
+	wrong := []string{
+		"RSI14 là 44.8, dưới ngưỡng 30.",
+		"RSI14 là 30.",
+		"RSI14 là 44.8. Lợi nhuận tăng 30%.",
+		"ADX14 là 19.9, doanh thu tăng 25%.",
+		"RSI14 44.8 dưới ngưỡng 30 nên có thể sắp hồi.",
+		"RSI14 đạt mức 70.",
+		"Có 7 điểm % chênh lệch so với VN-Index.",
+		"Doanh thu tăng trưởng 25%.",
+		"Có 3 nhóm tín hiệu và giá tăng 12%.",
+	}
+	for _, l := range wrong {
+		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) == 0 {
+			t.Errorf("%q must be rejected", l)
+		}
+	}
+}
+
+// A reading as the v8 prompt produced it, with different phrasings; every number is right.
+const v8Reading = `Tổng quan
+Cổ phiếu có 247 phiên dữ liệu, giá đóng cửa gần nhất là 20.75 nghìn đồng (dữ liệu đến ngày 2026-12-18).
+Giá đang thấp hơn SMA50 (21.51) và SMA200 (21.15), nhưng chỉ lệch nhẹ so với SMA20 (20.86).
+Trong 20 phiên giá thay đổi -1.9%, trong 60 phiên là -3.6% và trong 120 phiên là -6.8%.
+
+Mức đáp ứng tiêu chí của phong cách
+- Xu hướng dài hạn: giá thấp hơn SMA200 khoảng 1.9%, SMA50 cũng nằm trên giá, nên tiêu chí chỉ đáp ứng một phần.
+- Biến động: ATR14 bằng 2.3% giá, mức biến động vừa phải.
+- Thanh khoản: khối lượng trung bình 20 phiên là 12.1 triệu cổ phiếu, giá trị giao dịch trung bình khoảng 45.3 tỷ đồng.
+- Sức mạnh so với thị trường: trong 120 phiên cổ phiếu chênh +1.0 điểm phần trăm so với VN-Index, và yếu hơn VN-Index 3.5 điểm trong 60 phiên.
+- Mức giảm: sụt giảm lớn nhất từ đỉnh là -12.3% trong 247 phiên, hiện giá thấp hơn đỉnh 8.0%.
+
+Kỹ thuật
+Xu hướng: SMA20 (20.86) nằm dưới SMA50 (21.51), ADX14 ở 19.9 nên xu hướng chưa rõ, dưới ngưỡng 20.
+Hướng của lực: -DI14 (25.7) cao hơn +DI14 (16.9), cho thấy lực giảm chiếm ưu thế.
+Động lượng: RSI14 là 44.8, nằm trong vùng trung tính 30-70, histogram MACD là 0.031 (dương) còn MACD (-0.131) nằm trên đường tín hiệu (-0.163).
+Dòng tiền: khối lượng ròng 20 phiên là -13.1%, khối lượng phiên cuối bằng 0.69 lần trung bình 20 phiên.
+Bollinger (20, 2) có độ rộng 8.2%, đang hẹp hơn 18% các phiên trong 120 phiên gần nhất, nên có thể sắp biến động mạnh hơn.
+Vị trí giá: giá nằm ở 34% của vùng 60 phiên, thấp hơn đỉnh 60 phiên (22.93) 9.5% và cao hơn đáy 60 phiên (19.65) 5.6%.
+Hỗ trợ và kháng cự: đường hỗ trợ ở 20.12, giá cao hơn đường này 3.1%; đường kháng cự ở 22.5, giá thấp hơn 7.8%.
+
+Rủi ro
+- Giá thấp hơn SMA50 3.5% và SMA200 1.9%, cả hai đường trung bình đều đang nằm trên giá.
+- Biên độ dao động 20 phiên gần đây giữa 19.65 và 21.85, tức giá cách đỉnh 20 phiên 5.0% và cách đáy 5.6%.
+- Khối lượng ròng âm (-13.1%) cho thấy áp lực bán nhỉnh hơn trong 20 phiên, nhưng khối lượng phiên cuối chỉ bằng 0.69 lần trung bình nên lực cầu chưa rõ.
+- Có 3 nhóm tín hiệu chưa đồng thuận, trong đó 2 nhóm nghiêng tiêu cực.
+
+Điều cần theo dõi
+- Giá có giữ được đáy 20 phiên (19.65) hay không, và có vượt được SMA50 (21.51) hay không.
+- RSI14 có vượt ngưỡng 50 hay không; hiện là 44.8.
+- Giá trị giao dịch trung bình 20 phiên (45.3 tỷ đồng) so với phiên gần nhất.
+
+Nguyên tắc quản trị rủi ro chung
+- Nhà đầu tư theo phong cách dài hạn thường chia nhỏ vốn và theo dõi biến động.`
+
+func TestCheckBodyKeepsARealisticReadingUnchanged(t *testing.T) {
+	clean, bad, dropped := CheckBody(v8Reading, bodyHeadings, richTechnical(), removed)
+	if len(bad) != 0 || dropped != 0 || clean != v8Reading {
+		t.Fatalf("wrongly rejected %v:\n%s", bad, clean)
+	}
+	if n := strings.Count(v8Reading, "\n"); n < 25 {
+		t.Fatalf("the sample is only %d lines", n)
+	}
+}
+
+func TestNumberStatsCountsEveryNumberAndAgreesWithCheckBody(t *testing.T) {
+	text := "Tổng quan\n- RSI14 là 44.8.\n- Tăng trưởng 25% so với cùng kỳ.\nRủi ro\nATR14 là 2.3%. Doanh thu tăng 25%."
+	checked, unsupported := NumberStats(text, bodyHeadings, realTechnical())
+	_, bad, _ := CheckBody(text, bodyHeadings, realTechnical(), removed)
+	if checked != 4 || unsupported != 2 || len(bad) != 1 { // "25" twice counts twice, once as distinct
+		t.Fatalf("checked %d, unsupported %d, bad %v", checked, unsupported, bad)
+	}
+}

@@ -54,5 +54,9 @@ var resolutions = map[string]bool{"1": true, "3": true, "5": true, "15": true, "
 // ValidType reports whether t is a known instrument type.
 func ValidType(t string) bool { return instrumentTypes[t] }
 
-// ValidResolution reports whether r is a known resolution.
-func ValidResolution(r string) bool { return resolutions[r] }
+// DNSEResolution reports whether DNSE /price/ohlc itself serves r. Only these may reach the provider.
+func DNSEResolution(r string) bool { return resolutions[r] }
+
+// ValidResolution reports whether the API serves r: DNSE resolutions plus 1M and 1Y, which are
+// aggregated from daily bars and never requested from DNSE.
+func ValidResolution(r string) bool { return resolutions[r] || r == "1M" || r == "1Y" }

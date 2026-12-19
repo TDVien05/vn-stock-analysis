@@ -1,8 +1,9 @@
 import { CandlestickChart } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Suspense, type ReactNode } from 'react';
+import { NotificationBell } from '@/features/alerts';
 import { AccountMenu } from '@/features/auth';
-import { Sidebar } from '@/features/dashboard';
+import { MobileNav, Sidebar } from '@/features/dashboard';
 import { Link } from '@/i18n/navigation';
 import { ThemeToggle } from '@/shared/components/theme-toggle';
 
@@ -12,11 +13,11 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
   const tNav = await getTranslations('nav');
 
   const brand = (
-    <Link href="/dashboard" className="inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold tracking-[-0.01em]">
+    <Link href="/dashboard" className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold tracking-[-0.01em]">
       <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-text">
         <CandlestickChart aria-hidden className="size-4" />
       </span>
-      {t('appName')}
+      <span className="truncate">{t('appName')}</span>
     </Link>
   );
 
@@ -36,14 +37,19 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
               <AccountMenu />
             </Suspense>
           </div>
+          <NotificationBell />
           <ThemeToggle />
         </section>
       </aside>
 
       <div className="min-w-0">
         <header className="glass sticky top-0 z-10 flex h-14 items-center justify-between border-b border-hairline px-4 md:hidden">
-          {brand}
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-1">
+            <MobileNav />
+            {brand}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <NotificationBell />
             <ThemeToggle />
             <Suspense>
               <AccountMenu compact />

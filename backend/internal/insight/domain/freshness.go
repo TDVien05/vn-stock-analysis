@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 // DataState says whether the last daily bar is the final one of the latest session.
 type DataState string
@@ -94,11 +97,14 @@ func day(t time.Time) time.Time {
 	return time.Date(y, m, d, 0, 0, 0, 0, vnZone)
 }
 
+// noLine names the facts that are nil when no valid trend line exists: that is a finding, not missing data.
+var noLine = []string{"supportLine", "resistanceLine", "closeVsSupportPct", "closeVsResistancePct"}
+
 // MissingIndicators names (as the facts do) the indicators that could not be computed.
 func MissingIndicators(t *Technical) []string {
 	out := []string{}
 	for _, f := range Facts(t) {
-		if f.Value == nil {
+		if f.Value == nil && !slices.Contains(noLine, f.Name) {
 			out = append(out, f.Name)
 		}
 	}

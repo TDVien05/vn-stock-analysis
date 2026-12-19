@@ -35,6 +35,11 @@ func Facts(t *Technical) []Fact {
 		{"high60", t.High60, 2}, {"low60", t.Low60, 2}, {"closeVsHigh60Pct", t.VsHigh60, 1}, {"closeVsLow60Pct", t.VsLow60, 1},
 		{"change20BarsPct", t.Change20, 1}, {"change60BarsPct", t.Change60, 1}, {"change120BarsPct", t.Change120, 1},
 		{"change250BarsPct", t.Change250, 1},
+		{"maxDrawdownPct", t.DrawdownMaxPct, 1}, {"drawdownFromPeakPct", t.DrawdownNowPct, 1},
+		{"avgTradingValue20BarsBillionVnd", t.AvgValue20, 1},
+		{"supportLine", t.Support, 2}, {"resistanceLine", t.Resistance, 2},
+		{"closeVsSupportPct", t.VsSupport, 1}, {"closeVsResistancePct", t.VsResistance, 1},
+		{"vsIndex20BarsPts", t.VsIndex20, 1}, {"vsIndex60BarsPts", t.VsIndex60, 1}, {"vsIndex120BarsPts", t.VsIndex120, 1}, {"vsIndex250BarsPts", t.VsIndex250, 1},
 	}
 }
 
@@ -52,6 +57,8 @@ type mentionDef struct {
 	facts   []string
 	thr     []float64 // the app's own thresholds for this indicator: context, never evidence
 	thrFact string    // the fact a threshold is compared against
+	// bodyThr are more thresholds accepted in the body of a reading, where "30-70" explains an indicator.
+	bodyThr []float64
 }
 
 func def(pattern string, generic bool, facts ...string) mentionDef {
@@ -60,6 +67,11 @@ func def(pattern string, generic bool, facts ...string) mentionDef {
 
 func withThr(d mentionDef, fact string, thr ...float64) mentionDef {
 	d.thr, d.thrFact = thr, fact
+	return d
+}
+
+func withBodyThr(d mentionDef, fact string, thr ...float64) mentionDef {
+	d.bodyThr, d.thrFact = thr, fact
 	return d
 }
 
@@ -77,11 +89,17 @@ var mentionDefs = func() []mentionDef {
 		def(`(?:\+|plus\s*)di\d*|di\+`, false, "plusDi*"),
 		def(`[-−–]di\d*|di[-−–]`, false, "minusDi*"),
 		def(`atr\d*`, false, "atr*"),
-		def(`bollinger`, false, "bollinger*"),
-		def(`khối lượng|thanh khoản|volume|obv|liquidity`, false, "netVolume*", "lastVolume*", "avgVolume*"),
-		def(`đỉnh|cao nhất|high(?:est)?\d*`, false, "high*", "closeVsHigh*", "closeInRange60Pct"),
+		withBodyThr(def(`bollinger`, false, "bollinger*"), "bollingerWidthRankIn120BarsPct", 20, 80),
+		withBodyThr(def(`khối lượng|thanh khoản|volume|obv|liquidity`, false, "netVolume*", "lastVolume*", "avgVolume*", "avgTradingValue*"), "netVolume20BarsPct", 10),
+		def(`giá trị giao dịch|trading value|turnover`, false, "avgTradingValue*"),
+		def(`hỗ trợ|support`, false, "supportLine", "closeVsSupportPct"),
+		def(`kháng cự|resistance`, false, "resistanceLine", "closeVsResistancePct"),
+		def(`vn-?index|thị trường chung`, false, "vsIndex*"),
+		def(`sụt giảm|drawdown|mức giảm (?:lớn|sâu) nhất`, false, "maxDrawdownPct", "drawdownFromPeakPct"),
+		def(`đỉnh|cao nhất|high(?:est)?\d*`, false, "high*", "closeVsHigh*", "closeInRange60Pct", "maxDrawdownPct", "drawdownFromPeakPct"),
 		def(`đáy|thấp nhất|low(?:est)?\d*`, false, "low*", "closeVsLow*", "closeInRange60Pct"),
-		def(`vùng|biên|range\d*|vị trí`, false, "closeInRange60Pct"),
+		withBodyThr(def(`vùng|biên|range\d*|vị trí`, false, "closeInRange60Pct"), "closeInRange60Pct", 0, 20, 50, 80, 100),
+		def(`biên độ|amplitude`, false, "high*", "low*", "closeVsHigh*", "closeVsLow*", "closeInRange60Pct"), // after the line above: it wins the tie
 		def(`giá|đóng cửa|price|close`, true, "lastClose", "change*", "closeVs*", "closeInRange60Pct"),
 		def(`thay đổi|tăng|giảm|change|rose|fell|up|down|gain|lost`, true, "change*"),
 	)
@@ -103,13 +121,16 @@ var (
 	oscParam  = regexp.MustCompile(`(?:rsi|adx|atr|di)[\s(]*(\d+)`)
 	fixedRe   = regexp.MustCompile(`macd[\s(]*12\D{1,3}26\D{1,3}9|bollinger[\s(]*20\s*[,/]\s*2|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}(?:/\d{4})?|^\d+[.)]\s`)
 	clauseRe  = regexp.MustCompile(`[,;.]\s|\s(?:và|and|nhưng|but|trong khi|while)\s`)
-	factWin   = regexp.MustCompile(`^(?:high|low|closeVsHigh|closeVsLow|change)(\d+)`)
+	factWin   = regexp.MustCompile(`^(?:high|low|closeVsHigh|closeVsLow|change|vsIndex)(\d+)`)
 	bulletRe  = regexp.MustCompile(`^[-•*]\s+`)
 	negatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not)\s+$`)
 	cmpRe     = regexp.MustCompile(`dưới|trên|vượt|ngưỡng|mức|below|above|over|under|threshold`)
 	lowerCmp  = regexp.MustCompile(`dưới|below|under`)
 	negWords  = regexp.MustCompile(`giảm|thấp hơn|dưới|âm|mất|kém|below|under|down|fell|lower|lost|negative`)
 	posWords  = regexp.MustCompile(`tăng|cao hơn|trên|vượt|dương|above|over|up|rose|higher|gain|positive`)
+	// Strength words give a direction only against the index: "áp lực bán mạnh hơn" says nothing about a sign.
+	negRel = regexp.MustCompile(`yếu hơn|underperform(?:ed|s)?|weaker|` + negWords.String())
+	posRel = regexp.MustCompile(`mạnh hơn|outperform(?:ed|s)?|stronger|` + posWords.String())
 )
 
 // words returns the matches of re that are whole words (not inside a longer word).
@@ -127,12 +148,16 @@ func words(re *regexp.Regexp, s string) [][]int {
 
 // direction is the sign of the last direction word in s (0 when there is none). A word after
 // "không", "chưa" or "not" says nothing.
-func direction(s string) int {
+func direction(s string, vsIndex bool) int {
+	neg, pos := negWords, posWords
+	if vsIndex {
+		neg, pos = negRel, posRel
+	}
 	best, sign := -1, 0
 	for _, d := range []struct {
 		re   *regexp.Regexp
 		sign int
-	}{{negWords, -1}, {posWords, 1}} {
+	}{{neg, -1}, {pos, 1}} {
 		for _, m := range words(d.re, s) {
 			if m[0] >= best && !negatedRe.MatchString(s[:m[0]]) {
 				best, sign = m[0], d.sign
@@ -154,8 +179,9 @@ type cited struct {
 	start, end int
 	value      float64
 	dec        int
-	sign       int // explicit "-" or "+"
-	million    bool
+	sign       int     // explicit "-" or "+"
+	unit       string  // what follows the number: million, billion, trillion, dong or empty
+	alt        float64 // the other reading of "911.500" (911500), 0 when there is none
 }
 
 type evFact struct {
@@ -171,6 +197,7 @@ type reader struct {
 	windows  []window
 	clauses  [][2]int
 	nums     []cited
+	body     bool // a line of the body of a reading, judged more leniently than a conclusion
 }
 
 func parseNumber(raw string) (v float64, dec int, ok bool) {
@@ -191,8 +218,8 @@ func parseNumber(raw string) (v float64, dec int, ok bool) {
 	return v, dec, err == nil
 }
 
-func newReader(line string, bars int, facts []evFact) *reader {
-	r := &reader{s: line, facts: facts}
+func newReader(line string, bars int, facts []evFact, body bool) *reader {
+	r := &reader{s: line, facts: facts, body: body}
 	var masks [][2]int
 	masked := func(a, b int) bool {
 		for _, m := range masks {
@@ -253,7 +280,13 @@ func newReader(line string, bars int, facts []evFact) *reader {
 			}
 		}
 		rest := strings.TrimLeft(line[m[1]:], " ")
-		n.million = strings.HasPrefix(rest, "triệu") || strings.HasPrefix(rest, "million")
+		if body && dec == 0 && plainInt(m[0], m[1]) && v >= 1 && v <= 9 && countsThings(rest) {
+			continue
+		}
+		n.unit = unitOf(rest)
+		if thousandsRe.MatchString(n.text) {
+			n.alt, _ = strconv.ParseFloat(strings.Replace(n.text, ".", "", 1), 64)
+		}
 		r.nums = append(r.nums, n)
 	}
 
@@ -307,12 +340,65 @@ func (r *reader) windowNear(pos, lo, hi int) (val int, ok bool) {
 }
 
 func signedFact(name string) bool {
-	for _, p := range []string{"closeVs", "change", "netVolume", "macd"} {
+	for _, p := range []string{"closeVs", "change", "netVolume", "macd", "vsIndex"} {
 		if strings.HasPrefix(name, p) {
 			return true
 		}
 	}
 	return false
+}
+
+// priceFacts are the facts in thousand VND: the ones a number written in dong may be.
+var priceFacts = []string{"lastClose", "sma*", "macd", "macdSignal", "macdHistogram", "bollingerUpper", "bollingerLower",
+	"high*", "low*", "supportLine", "resistanceLine"}
+
+var (
+	thousandsRe = regexp.MustCompile(`^[1-9]\d{0,2}\.\d{3}$`) // 911.500: a decimal or a Vietnamese thousands separator
+	countRe     = regexp.MustCompile(`^(?:nhóm|tiêu chí|chỉ báo|tín hiệu|điểm|lý do|yếu tố|đường|groups?|criteria|criterion|indicators?|signals?|reasons?|factors?|points?)`)
+	ofRe        = regexp.MustCompile(`^(?:trên|out of|of)\s+[1-9]`) // "3 trên 5 tiêu chí"
+	hypRe       = regexp.MustCompile(`nếu|liệu|hay không|whether|if`)
+	cueRe       = regexp.MustCompile(`(?:ngưỡng|vùng|mức|threshold|zone|level|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$`)
+	rangeBefore = regexp.MustCompile(`(\d+(?:[.,]\d+)?)\s*(?:[-–−]|và|and|to|đến)\s*$`)
+	rangeAfter  = regexp.MustCompile(`^\s*(?:[-–−]|và|and|to|đến)\s*(\d+(?:[.,]\d+)?)`)
+	valueRe     = regexp.MustCompile(`(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
+)
+
+// unitOf reads the unit written after a number: "tỷ", "nghìn tỷ", "triệu", "đồng" and their English forms.
+// "nghìn đồng" stays empty: the value is already in thousand VND.
+func unitOf(rest string) string {
+	for _, u := range []struct{ word, unit string }{
+		{"nghìn tỷ", "trillion"}, {"ngàn tỷ", "trillion"}, {"trillion", "trillion"}, {"tỷ", "billion"}, {"billion", "billion"},
+		{"triệu", "million"}, {"million", "million"}, {"đồng", "dong"}, {"vnd", "dong"}, {"vnđ", "dong"},
+	} {
+		if strings.HasPrefix(rest, u.word) {
+			if next, _ := utf8.DecodeRuneInString(rest[len(u.word):]); !unicode.IsLetter(next) {
+				return u.unit
+			}
+		}
+	}
+	return ""
+}
+
+// countsThings tells whether a small whole number counts things ("3 nhóm tín hiệu"), not a value.
+// Percentage points ("5 điểm %") are values.
+func countsThings(rest string) bool {
+	if ofRe.MatchString(rest) {
+		return true
+	}
+	w := countRe.FindString(rest)
+	if w == "" {
+		return false
+	}
+	if next, _ := utf8.DecodeRuneInString(rest[len(w):]); unicode.IsLetter(next) {
+		return false
+	}
+	if w == "điểm" || strings.HasPrefix(w, "point") {
+		after := strings.TrimLeft(rest[len(w):], " ")
+		if strings.HasPrefix(after, "%") || strings.HasPrefix(after, "phần trăm") || strings.HasPrefix(after, "percent") {
+			return false
+		}
+	}
+	return true
 }
 
 const (
@@ -322,8 +408,18 @@ const (
 )
 
 // judge says whether a number is evidence for an indicator the line names, in the right direction.
+// "911.500" may be a decimal or 911500: it is judged as the decimal first, then as the whole number.
 func (r *reader) judge(n cited) int {
+	if v := r.judgeAs(n); v != bad || n.alt == 0 {
+		return v
+	}
+	n.value, n.dec, n.alt = n.alt, 0, 0
+	return r.judgeAs(n)
+}
+
+func (r *reader) judgeAs(n cited) int {
 	lo, hi := r.clause(n.start)
+	afterFact := func(p string) bool { return strings.HasPrefix(p, "closeVs") || strings.HasPrefix(p, "vsIndex") }
 	var spec, gen, after *mention
 	for i := range r.mentions {
 		m := &r.mentions[i]
@@ -332,26 +428,41 @@ func (r *reader) judge(n cited) int {
 			gen = m
 		case m.start < n.start:
 			spec = m
-		case after == nil && !m.d.generic && m.start >= n.end && m.start < hi && slices.ContainsFunc(m.d.facts, func(p string) bool { return strings.HasPrefix(p, "closeVs") }):
-			after = m // "3.5% dưới SMA50": only the closeVs facts
+		case after == nil && !m.d.generic && m.start >= n.end && m.start < hi && slices.ContainsFunc(m.d.facts, afterFact):
+			after = m // "3.5% dưới SMA50", "5.2 điểm % so với VN-Index": only the relative facts
 		}
 	}
 	allowed := func(name string) bool {
 		return spec != nil && hasFact(spec.d.facts, name) ||
 			gen != nil && (spec == nil || gen.start > spec.start) && hasFact(gen.d.facts, name) ||
-			after != nil && strings.HasPrefix(name, "closeVs") && hasFact(after.d.facts, name)
+			after != nil && afterFact(name) && hasFact(after.d.facts, name)
 	}
 
 	equal := false
 	for _, f := range r.facts {
-		v := f.v
-		if n.million {
+		v, val, tol := f.v, n.value, 0.5*math.Pow(10, -float64(n.dec))+1e-9
+		switch n.unit {
+		case "million":
 			if f.name != "avgVolume20Shares" {
 				continue
 			}
 			v /= 1e6
+		case "billion", "trillion":
+			if f.name != "avgTradingValue20BarsBillionVnd" {
+				continue
+			}
+			if n.unit == "trillion" {
+				val, tol = val*1000, tol*1000
+			}
+		case "dong":
+			if val >= 1000 { // 20,750 dong is 20.75 thousand
+				if !hasFact(priceFacts, f.name) {
+					continue
+				}
+				val, tol = val/1000, tol/1000
+			}
 		}
-		if math.Abs(math.Abs(v)-n.value) > 0.5*math.Pow(10, -float64(n.dec))+1e-9 {
+		if math.Abs(math.Abs(v)-val) > tol {
 			continue
 		}
 		equal = true
@@ -366,10 +477,10 @@ func (r *reader) judge(n cited) int {
 		if signedFact(f.name) && v != 0 {
 			got := n.sign
 			if got == 0 {
-				got = direction(r.s[lo:n.start])
+				got = direction(r.s[lo:n.start], strings.HasPrefix(f.name, "vsIndex"))
 			}
 			if got == 0 && after != nil {
-				got = direction(r.s[n.end:after.start])
+				got = direction(r.s[n.end:after.start], strings.HasPrefix(f.name, "vsIndex"))
 			}
 			if got != 0 && (got > 0) != (v > 0) {
 				continue
@@ -378,35 +489,78 @@ func (r *reader) judge(n cited) int {
 		return good
 	}
 
-	// The app's own thresholds ("RSI below 30") are context, but the claim about the real value must hold.
-	if spec != nil && spec.d.thrFact != "" && slices.Contains(spec.d.thr, n.value) {
-		ctx := r.s[lo:n.start]
-		if cmp := words(cmpRe, ctx); len(cmp) > 0 {
-			real, found := math.NaN(), false
-			for _, f := range r.facts {
-				if f.name == spec.d.thrFact {
-					real, found = f.v, true
-				}
-			}
-			dir := 0
-			for _, m := range cmp {
-				if w := ctx[m[0]:m[1]]; w != "ngưỡng" && w != "mức" && w != "threshold" {
-					dir = 1
-					if lowerCmp.MatchString(w) {
-						dir = -1
-					}
-				}
-			}
-			if found && (dir == 0 || dir < 0 && real < n.value || dir > 0 && real > n.value) {
-				return neutral
-			}
-			return bad
-		}
+	if res, ok := r.threshold(n, spec, lo, hi); ok {
+		return res
 	}
 	if len(r.mentions) == 0 && equal {
 		return neutral
 	}
 	return bad
+}
+
+// threshold judges a number that is one of the app's own thresholds for an indicator the line names
+// ("RSI below 30"). It is context, but the claim about the real value must hold. In a body, a threshold
+// with no comparison word ("RSI in the 30-70 zone") is accepted, and any indicator named in the clause may
+// own it. ok is false when the number is not a threshold.
+func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool) {
+	has := func(m *mention) bool {
+		return m != nil && m.d.thrFact != "" && (slices.Contains(m.d.thr, n.value) || r.body && slices.Contains(m.d.bodyThr, n.value))
+	}
+	owner := spec
+	if r.body { // mentions are in text order: the last one before the number wins, else the first after it
+		owner = nil
+		for i := range r.mentions {
+			if m := &r.mentions[i]; !m.d.generic && has(m) && (m.start < n.start || owner == nil) {
+				owner = m
+			}
+		}
+	}
+	if !has(owner) {
+		return 0, false
+	}
+	ctx := r.s[lo:n.start]
+	cmp := words(cmpRe, ctx)
+	claims := r.body && valueRe.MatchString(ctx) // "RSI is 70" claims a value, "the 30-70 zone" does not
+	if len(cmp) == 0 {
+		return neutral, r.body && !claims && r.thresholdCue(n, owner, ctx)
+	}
+	real, found := math.NaN(), false
+	for _, f := range r.facts {
+		if f.name == owner.d.thrFact {
+			real, found = f.v, true
+		}
+	}
+	tv := n.value
+	if n.sign < 0 {
+		tv = -tv
+	}
+	dir := 0
+	for _, m := range cmp {
+		if w := ctx[m[0]:m[1]]; w != "ngưỡng" && w != "mức" && w != "threshold" {
+			dir = 1
+			if lowerCmp.MatchString(w) {
+				dir = -1
+			}
+		}
+	}
+	if found && (dir == 0 && !claims || dir < 0 && real < tv || dir > 0 && real > tv) {
+		return neutral, true
+	}
+	if r.body && len(words(hypRe, r.s[lo:min(hi, len(r.s))])) > 0 {
+		return neutral, true // "will RSI cross 50 or not" claims nothing about now
+	}
+	return bad, true
+}
+
+// evidenceFacts are the facts of t that have a value, rounded as the model saw them.
+func evidenceFacts(t *Technical) []evFact {
+	var facts []evFact
+	for _, f := range Facts(t) {
+		if f.Value != nil {
+			facts = append(facts, evFact{f.Name, Round(*f.Value, f.Decimals)})
+		}
+	}
+	return facts
 }
 
 // CheckEvidence compares the numbers of a conclusion with the indicators of t, line by line. A number
@@ -416,16 +570,11 @@ func (r *reader) judge(n cited) int {
 // matching numbers and the numbers that are not supported. Words it cannot read are not held against
 // the writer: no direction word means any sign is accepted.
 func CheckEvidence(conclusion string, t *Technical) (matched int, unsupported []string) {
-	var facts []evFact
-	for _, f := range Facts(t) {
-		if f.Value != nil {
-			facts = append(facts, evFact{f.Name, Round(*f.Value, f.Decimals)})
-		}
-	}
+	facts := evidenceFacts(t)
 	seen := map[float64]bool{}
 	for _, line := range strings.Split(conclusion, "\n") {
 		line = bulletRe.ReplaceAllString(strings.ToLower(strings.TrimSpace(line)), "")
-		r := newReader(line, t.Bars, facts)
+		r := newReader(line, t.Bars, facts, false)
 		for _, n := range r.nums {
 			switch r.judge(n) {
 			case good:
@@ -439,4 +588,22 @@ func CheckEvidence(conclusion string, t *Technical) (matched int, unsupported []
 		}
 	}
 	return matched, unsupported
+}
+
+// thresholdCue tells whether a number with no comparison word reads as a threshold: a cue word ("vùng
+// trung tính 30-70", "ngưỡng 20") right before it, or the other end of a range of the owner's thresholds.
+// Without it, a number that merely equals a threshold elsewhere in the line is not excused.
+func (r *reader) thresholdCue(n cited, owner *mention, ctx string) bool {
+	if cueRe.MatchString(ctx) {
+		return true
+	}
+	isThr := func(s string) bool {
+		v, err := strconv.ParseFloat(strings.Replace(s, ",", ".", 1), 64)
+		return err == nil && (slices.Contains(owner.d.thr, v) || slices.Contains(owner.d.bodyThr, v))
+	}
+	if m := rangeBefore.FindStringSubmatch(r.s[:n.start]); m != nil && isThr(m[1]) {
+		return true
+	}
+	m := rangeAfter.FindStringSubmatch(r.s[n.end:])
+	return m != nil && isThr(m[1])
 }

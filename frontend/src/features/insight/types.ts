@@ -72,6 +72,19 @@ export const technicalSchema = z.object({
   bbWidthRank120: n,
   obv20Pct: n,
   rangePos60: n,
+  drawdownMaxPct: n,
+  drawdownNowPct: n,
+  /** Billion VND. */
+  avgValue20: n,
+  support: n,
+  resistance: n,
+  vsSupport: n,
+  vsResistance: n,
+  /** Percentage points against VN-Index over the same dates. */
+  vsIndex20: n,
+  vsIndex60: n,
+  vsIndex120: n,
+  vsIndex250: n,
   signals: z.array(signalSchema),
 });
 export type Technical = z.infer<typeof technicalSchema>;
@@ -104,5 +117,18 @@ export const analysisSchema = z.object({
   sections: z.array(z.string()).default([]),
   /** Admin readings only: the conclusion, backed by cited facts. */
   verdict: z.enum(['buy', 'not_yet', 'insufficient']).optional(),
+  /** Lines and sentences removed because their numbers did not match the data. */
+  droppedParts: z.number(),
 });
 export type Analysis = z.infer<typeof analysisSchema>;
+
+export const answerSchema = z.object({
+  symbol: z.string(),
+  question: z.string(),
+  answer: z.string(),
+  model: z.string(),
+  generatedAt: z.string(),
+  data: dataStatusSchema,
+  droppedParts: z.number(),
+});
+export type Answer = z.infer<typeof answerSchema>;

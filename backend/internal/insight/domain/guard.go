@@ -73,6 +73,11 @@ var plainWording = []*regexp.Regexp{
 var negations = []*regexp.Regexp{
 	regexp.MustCompile(`(không phải|không phải là|không đưa ra|không nhằm|không có|chưa phải)\s+(là\s+)?(lời\s+|một\s+)?(khuyến nghị|khuyên|tín hiệu|lời khuyên)[^.,;:!?\n]{0,30}`),
 	regexp.MustCompile(`\b(not|never|no|nor|isn't|is not|does not|doesn't)\s+(a\s+|an\s+|give\s+|provide\s+|constitute\s+)?(investment\s+)?(advice|recommendation|rating|signal|buy|sell|price target|target price)[^.,;:!?\n]{0,30}`),
+	// Declining to answer "should I buy?": a negated "say/tell whether ..." and the question form itself. Each
+	// needs the interrogative ("có nên", "whether"), so a plain "nên mua" or "you should buy" is still caught.
+	regexp.MustCompile(`không\s+(?:thể\s+)?(?:cho biết|cho thấy|nói rõ|nói|trả lời|đưa ra|đánh giá|khẳng định|xác định)\s+(?:\S+\s+){0,3}?có\s+nên\s+(?:mua|bán|nắm giữ|giữ|giải ngân|gom|chốt lời)(?:\s+(?:hay|hoặc)\s+(?:mua|bán|nắm giữ|giữ))?`),
+	regexp.MustCompile(`có\s+nên\s+(?:mua|bán|nắm giữ|giữ|giải ngân|gom|chốt lời)(?:\s+(?:hay|hoặc)\s+(?:mua|bán|nắm giữ|giữ))?(?:\s+[^\s.,;:!?]+){0,5}?\s+hay\s+không`),
+	regexp.MustCompile(`\b(?:cannot|can['’]t|can not|does not|doesn['’]t|do not|don['’]t|will not|won['’]t|unable to|not able to|no way to)\s+(?:\w+\s+){0,3}?(?:whether|if)\s+(?:you\s+|one\s+|investors?\s+|i\s+)?(?:should|to)\s+(?:buy|sell|hold|accumulate)(?:\s+(?:or|and)\s+(?:buy|sell|hold))?`),
 }
 
 // ContainsAdvice reports whether text gives buy/sell advice or trade prices. It returns the index of

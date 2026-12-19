@@ -1,13 +1,18 @@
 import { apiFetch } from '@/shared/lib/http-client';
 import {
+  boardPageSchema,
   catalogPageSchema,
+  eventsSchema,
   seriesSchema,
   streamingSchema,
   stockSchema,
   stocksResponseSchema,
+  type BoardCriteria,
+  type BoardPage,
   type CatalogPage,
   type CatalogParams,
   type Series,
+  type Sort,
   type Stock,
 } from '../types';
 
@@ -43,8 +48,30 @@ export function searchCatalog(p: CatalogParams, signal?: AbortSignal): Promise<C
   return apiFetch(`/market/catalog?${q}`, { schema: catalogPageSchema, auth: false, signal });
 }
 
+export const BOARD_PAGE_SIZE = 50;
+
+/** The whole listing with prices: live for tracked symbols, end of day for the rest. sort null: best match. */
+export function getBoard(
+  p: { criteria: BoardCriteria; q: string; sort: Sort | null; page: number },
+  signal?: AbortSignal,
+): Promise<BoardPage> {
+  const q = new URLSearchParams({ page: String(p.page), pageSize: String(BOARD_PAGE_SIZE) });
+  if (p.q) q.set('q', p.q);
+  if (p.sort) {
+    q.set('sort', p.sort.key);
+    q.set('dir', p.sort.desc ? 'desc' : 'asc');
+  }
+  for (const [k, v] of Object.entries(p.criteria)) if (v !== undefined && v !== '') q.set(k, String(v));
+  return apiFetch(`/market/board?${q}`, { schema: boardPageSchema, auth: false, signal });
+}
+
 /** Symbols that currently receive realtime data (the others refresh over REST only). */
 export async function getStreamingSymbols(signal?: AbortSignal): Promise<string[]> {
   const r = await apiFetch('/market/streaming', { schema: streamingSchema, auth: false, signal });
   return r.symbols;
+}
+
+/** Upcoming dividends, rights and meetings (no past ones). */
+export function getStockEvents(symbol: string, signal?: AbortSignal) {
+  return apiFetch(`/market/stocks/${encodeURIComponent(symbol)}/events`, { schema: eventsSchema, auth: false, signal });
 }

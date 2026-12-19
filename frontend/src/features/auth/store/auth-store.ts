@@ -9,6 +9,7 @@ interface AuthState {
   user: User | null;
   status: AuthStatus;
   setSession: (res: AuthResponse) => void;
+  setUser: (user: User) => void;
   clear: () => void;
 }
 
@@ -17,5 +18,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   status: 'unknown',
   setSession: (res) => set({ accessToken: res.accessToken, user: res.user, status: 'authenticated' }),
+  setUser: (user) => set({ user }),
   clear: () => set({ accessToken: null, user: null, status: 'anonymous' }),
 }));

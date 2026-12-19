@@ -136,3 +136,51 @@ func TestADXAndBollingerAndNetVolume(t *testing.T) {
 	c[20].Volume = 300 // a down day
 	near(t, "net volume", ComputeTechnical(c).OBV20Pct, (1000.0-1200)/2200*100)
 }
+
+func TestDrawdownAndTradingValueByHand(t *testing.T) {
+	// Peak 20 at bar 10, then 10 for a while, then 18: max fall -50%, now -10%.
+	closes := make([]float64, 21)
+	for i := range closes {
+		closes[i] = 10
+	}
+	closes[10], closes[20] = 20, 18
+	tc := series(closes...)
+	for i := range tc {
+		tc[i].Volume = 2_000_000
+	}
+	tc[20].Volume = 99_000_000 // the last bar is not part of the average
+	tech := ComputeTechnical(tc)
+	near(t, "max drawdown", tech.DrawdownMaxPct, -50)
+	near(t, "drawdown now", tech.DrawdownNowPct, -10)
+	// 20 bars before the last: 19 at close 10 and one at close 20, 2e6 shares, prices in thousand VND.
+	near(t, "avg value", tech.AvgValue20, (19*10+20)*2e6*1000/20/1e9)
+
+	if few := ComputeTechnical(series(make([]float64, 19)...)); few != nil {
+		t.Fatal("zero closes are gaps")
+	}
+	if few := ComputeTechnical(rising(19)); few.DrawdownMaxPct != nil || few.AvgValue20 != nil {
+		t.Fatal("under 20 bars: no drawdown")
+	}
+}
+
+func TestCompareIndexMatchesDatesAndSkipsMissingOnes(t *testing.T) {
+	sym := make([]float64, 21)
+	idx := make([]float64, 21)
+	for i := range sym {
+		sym[i], idx[i] = 100, 1000
+	}
+	sym[20], idx[20] = 110, 1020 // +10% against +2%
+	tech := ComputeTechnical(series(sym...))
+	tech.CompareIndex(series(sym...), series(idx...))
+	near(t, "vsIndex20", tech.VsIndex20, 8)
+	if tech.VsIndex60 != nil {
+		t.Fatal("60 bars needed")
+	}
+
+	// The index has no bar on the symbol's start date.
+	tech = ComputeTechnical(series(sym...))
+	tech.CompareIndex(series(sym...), series(idx...)[1:])
+	if tech.VsIndex20 != nil {
+		t.Fatalf("missing date: %v", *tech.VsIndex20)
+	}
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronDown, LogIn, LogOut, UserRound } from 'lucide-react';
+import { Check, ChevronDown, LogIn, LogOut, Settings, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { MenuItem, MenuLabel, MenuSeparator, PopoverMenu } from '@/shared/components/ui';
@@ -101,6 +101,17 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
             </MenuItem>
           ))}
           <MenuSeparator />
+          {user && (
+            <MenuItem
+              icon={<Settings aria-hidden className="size-4" />}
+              onSelect={() => {
+                close();
+                router.push('/account');
+              }}
+            >
+              {t('account')}
+            </MenuItem>
+          )}
           {user ? (
             <MenuItem
               icon={<LogOut aria-hidden className="size-4" />}
