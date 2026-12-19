@@ -184,7 +184,7 @@ export function WatchlistView() {
             )}
           </Panel>
 
-          <div className="flex flex-col gap-4 lg:col-span-4">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
             <Panel title={t('addTitle')}>
               <div className="mt-4">
                 <AddSymbol

@@ -84,7 +84,7 @@ function Inbox() {
 
   return (
     <Panel title={t('inbox.title')}>
-      {inbox.isError ? (
+      {inbox.isError && !list ? (
         <p role="alert" className="mt-3 text-sm text-danger">
           {t('errors.generic')}
         </p>

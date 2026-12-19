@@ -13,11 +13,11 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
   const tNav = await getTranslations('nav');
 
   const brand = (
-    <Link href="/dashboard" className="inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold tracking-[-0.01em]">
+    <Link href="/dashboard" className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold tracking-[-0.01em]">
       <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-text">
         <CandlestickChart aria-hidden className="size-4" />
       </span>
-      {t('appName')}
+      <span className="truncate">{t('appName')}</span>
     </Link>
   );
 
@@ -44,11 +44,11 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
 
       <div className="min-w-0">
         <header className="glass sticky top-0 z-10 flex h-14 items-center justify-between border-b border-hairline px-4 md:hidden">
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 items-center gap-1">
             <MobileNav />
             {brand}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <NotificationBell />
             <ThemeToggle />
             <Suspense>

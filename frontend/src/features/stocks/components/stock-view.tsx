@@ -217,7 +217,11 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
               {s.instrument.listedDate && (
                 <div className="flex justify-between gap-4 border-t border-hairline pt-2">
                   <dt className="text-text-muted">{t('about.listed')}</dt>
-                  <dd className="num">{s.instrument.listedDate}</dd>
+                  <dd className="num">
+                    {/^\d{4}-\d{2}-\d{2}$/.test(s.instrument.listedDate)
+                      ? formatDate(locale, s.instrument.listedDate)
+                      : s.instrument.listedDate}
+                  </dd>
                 </div>
               )}
             </dl>

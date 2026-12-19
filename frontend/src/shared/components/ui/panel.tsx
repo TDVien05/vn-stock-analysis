@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/shared/utils/cn';
 
-/** Base card: small muted title, optional right-hand action, then content. */
+/** Base card: small muted title, optional right-hand action, then content. `min-w-0` lets a wide table scroll inside. */
 export function Panel({
   title,
   action,
@@ -14,7 +14,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={cn('surface p-5', className)}>
+    <section className={cn('surface min-w-0 p-5', className)}>
       <div className="flex min-h-6 items-center justify-between gap-3">
         <h2 className="text-sm font-semibold tracking-[-0.01em] text-text">{title}</h2>
         {action}

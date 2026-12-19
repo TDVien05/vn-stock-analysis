@@ -44,14 +44,16 @@ const fired = {
 };
 
 function show() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <NextIntlClientProvider locale="vi" messages={messages}>
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={client}>
         <NotificationBell />
         <AlertsView initialSymbol="HPG" />
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );
+  return client;
 }
 
 beforeEach(() => {
@@ -99,5 +101,14 @@ describe('AlertsView', () => {
     expect(await screen.findByRole('link', { name: 'Thông báo' })).toBeInTheDocument(); // the bell count is gone
     expect(screen.getByText(/Bài lạ/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Bài lạ' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the inbox on screen when a later poll fails', async () => {
+    const client = show();
+    await screen.findByText('lên 47,70, chạm ngưỡng 47,60');
+    api.getNotifications.mockRejectedValue(new ApiError(503, 'internal_error', 'x'));
+    await client.refetchQueries({ queryKey: ['notifications'] });
+    expect(client.getQueryState(['notifications', 'u1'])?.status).toBe('error');
+    expect(screen.getByText('lên 47,70, chạm ngưỡng 47,60')).toBeInTheDocument();
   });
 });
