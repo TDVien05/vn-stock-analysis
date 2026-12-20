@@ -56,7 +56,11 @@
       "wrong_password": "The current password is wrong.",
       "registration_disabled": "New sign-ups are closed for now.",
       "invalid_reset_token": "This link is wrong, already used or expired. Please send a new one.",
-      "email_not_configured": "No mail server is set up, so passwords cannot be reset yet. Please contact the administrator."
+      "email_not_configured": "No mail server is set up, so passwords cannot be reset yet. Please contact the administrator.",
+      "google_failed": "Could not sign in with Google. Please try again.",
+      "google_denied": "You cancelled the Google sign-in.",
+      "google_unavailable": "Sign in with Google is not turned on.",
+      "registration_closed": "New sign-ups are closed, so an account cannot be created from Google."
     },
     "session": {
       "signedInAs": "Signed in as {name}",
@@ -102,7 +106,14 @@
       "newPassword": "New password",
       "passwordHint": "At least 8 characters.",
       "savePassword": "Change password",
-      "passwordSaved": "Password changed. Other devices will be signed out."
+      "passwordSaved": "Password changed. Other devices will be signed out.",
+      "noPassword": "This account signs in with Google and has no password yet.",
+      "noPasswordSet": "To set one, use",
+      "noPasswordOnly": "You keep signing in with Google as usual."
+    },
+    "google": {
+      "continue": "Continue with Google",
+      "or": "or"
     }
   },
   "nav": {

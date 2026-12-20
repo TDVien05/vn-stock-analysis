@@ -19,7 +19,7 @@
 |---|---|---|---|---|
 | A1 | Đăng nhập email/mật khẩu, đăng xuất, làm mới phiên | P1 | xong | `BE/auth/application/service.go:46` |
 | A2 | Đăng ký email/mật khẩu | P1 | xong | `BE/auth/application/service.go` (Register), `FE/features/auth/components/register-form.tsx` |
-| A3 | Đăng nhập Google | P1 | chưa làm | không có. Xem câu hỏi C1 |
+| A3 | Đăng nhập Google | P1 | xong | `BE/auth/application/google.go`, `BE/auth/adapter/out/google/client.go`, `FE/features/auth/components/google-button.tsx`; chưa thử với Google thật, cần `GOOGLE_CLIENT_ID/SECRET` |
 | A4 | Đổi mật khẩu | P1 | xong | `service.go` (ChangePassword), `FE/features/auth/components/account-view.tsx` |
 | A5 | Quên mật khẩu: token, màn hình đặt lại, gửi thư qua SMTP cấu hình bằng env | P1 | xong | `service.go` (RequestReset, ResetPassword), `FE/features/auth/components/password-reset.tsx`; gửi thật cần C2 |
 | A6 | Gửi thư qua Gmail App Password | P2 | chưa làm | Đã chốt C2: code sẵn, còn hướng dẫn cấu hình |
@@ -164,3 +164,4 @@
 | 5 | 19/12/2026 | Nến tháng/năm và sự kiện quyền (§3) | Phân trang dừng sớm khi thiếu `totalRecords`; lỗi ghi Redis làm worker tải lại lịch sử liên tục. Đã sửa cả hai |
 | 6 | 19/12/2026 | Kiểm số cả bài (P4), thêm chỉ báo (P5), hỏi đáp AI (§4) | Nhận định viết lúc thiếu VN-Index bị giữ 6 giờ; "mạnh hơn" bị đọc thành dấu dương làm loại số đúng. Đã sửa, có test cho lỗi thứ hai |
 | 7 | 19/12/2026 | Bộ đo AI (Q4), viết lại Q1-Q11 (P8) | Bộ đo tính số so với VN-Index là sai dù đúng (đã sửa, có test) |
+| 8 | 20/12/2026 | Đăng nhập Google (A3) | Không có lỗi mới; thêm test Postgres thật cho `LinkGoogle` |

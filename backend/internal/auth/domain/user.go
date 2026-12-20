@@ -33,7 +33,14 @@ type User struct {
 	UpdatedAt    time.Time
 	// PasswordChangedAt is zero until the password changes; sessions issued before it are refused.
 	PasswordChangedAt time.Time
+	// GoogleSub is the Google account id; empty when the account is not linked to Google.
+	GoogleSub string
+	// EmailVerifiedAt is zero until the user proves the address (Google sign-in or a reset mail).
+	EmailVerifiedAt time.Time
 }
+
+// HasPassword is false for accounts made through Google: PasswordHash is empty and no password matches.
+func (u User) HasPassword() bool { return u.PasswordHash != "" }
 
 var (
 	ErrNotFound           = errors.New("user not found")

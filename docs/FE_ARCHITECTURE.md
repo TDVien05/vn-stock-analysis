@@ -126,7 +126,7 @@ Quy ước:
 - Đăng nhập → BE trả **access token** (ngắn hạn, VD 15 phút) và **refresh token** (dài hạn).
 - Gợi ý lưu trữ: refresh token trong cookie `httpOnly`, `Secure`, `SameSite`; access token giữ trong bộ nhớ (không lưu `localStorage`).
 - `http-client` tự gắn `Authorization: Bearer <token>`; khi gặp `401` thì gọi refresh một lần rồi thử lại request.
-- Trang `(auth)`: `/login`, `/register`, `/forgot-password`, `/reset-password` (token nằm sau dấu `#` nên không vào log máy chủ); `/account` sửa họ tên và đổi mật khẩu. `GET /auth/options` cho biết có mở đăng ký (`REGISTRATION_ENABLED`) và có gửi được email không. Cột `users.password_changed_at` (migration `000010`) làm mọi phiên mở trước lúc đổi mật khẩu hết hiệu lực khi làm mới (access token cũ còn sống tới hết hạn ngắn của nó).
+- Trang `(auth)`: `/login`, `/register`, `/forgot-password`, `/reset-password` (token nằm sau dấu `#` nên không vào log máy chủ); `/account` sửa họ tên và đổi mật khẩu. `GET /auth/options` cho biết có mở đăng ký (`REGISTRATION_ENABLED`), có gửi được email không và có bật đăng nhập Google không (nút "Tiếp tục với Google" ở login/register, điều hướng tới `/api/v1/auth/google/start`; lỗi hiện qua `/login?error=`; tài khoản `hasPassword=false` ở `/account` chỉ thấy hướng dẫn đặt mật khẩu qua "Quên mật khẩu"). Cột `users.password_changed_at` (migration `000010`) làm mọi phiên mở trước lúc đổi mật khẩu hết hiệu lực khi làm mới (access token cũ còn sống tới hết hạn ngắn của nó).
 - `src/proxy.ts` (Next.js 16 đổi tên `middleware.ts` thành `proxy.ts`) chặn các route cần đăng nhập (watchlist, alerts, journal...) và chuyển về trang login; route `admin/` chỉ cho role admin.
 
 ## 7. Đa ngôn ngữ (vi / en)

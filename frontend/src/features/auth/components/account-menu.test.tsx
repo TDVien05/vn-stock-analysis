@@ -31,7 +31,7 @@ beforeEach(() => {
   useAuthStore.setState({
     accessToken: 'at',
     status: 'authenticated',
-    user: { id: 'u1', email: 'vien@example.com', fullName: 'Doan Vien', role: 'user' },
+    user: { id: 'u1', email: 'vien@example.com', fullName: 'Doan Vien', role: 'user', hasPassword: true },
   });
 });
 

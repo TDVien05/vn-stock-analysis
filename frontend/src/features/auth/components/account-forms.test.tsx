@@ -28,7 +28,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('../api/auth-api', () => api);
 
-const user = { id: 'u1', email: 'a@b.vn', fullName: 'An', role: 'user' as const };
+const user = { id: 'u1', email: 'a@b.vn', fullName: 'An', role: 'user' as const, hasPassword: true };
 const session = { accessToken: 'new', tokenType: 'Bearer' as const, expiresAt: '', user };
 
 function show(node: ReactNode) {
@@ -43,7 +43,7 @@ const press = (name: string) => userEvent.click(screen.getByRole('button', { nam
 
 beforeEach(() => {
   vi.resetAllMocks();
-  api.authOptions.mockResolvedValue({ registration: true, passwordReset: true });
+  api.authOptions.mockResolvedValue({ registration: true, passwordReset: true, google: false });
   useAuthStore.setState({ accessToken: 'old', user, status: 'authenticated' });
 });
 
@@ -65,7 +65,7 @@ describe('RegisterForm', () => {
   });
 
   it('shows no form when sign-up is closed', async () => {
-    api.authOptions.mockResolvedValue({ registration: false, passwordReset: true });
+    api.authOptions.mockResolvedValue({ registration: false, passwordReset: true, google: false });
     show(<RegisterForm />);
     expect(await screen.findByText('Hiện không nhận đăng ký tài khoản mới.')).toBeInTheDocument();
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
@@ -112,5 +112,38 @@ describe('AccountView', () => {
     await press('Đổi mật khẩu');
     expect(await screen.findByRole('alert')).toHaveTextContent('Mật khẩu hiện tại không đúng.');
     expect(useAuthStore.getState().accessToken).toBe('old');
+  });
+
+  it('replaces the password form for an account without a password', async () => {
+    useAuthStore.setState({ user: { ...user, hasPassword: false } });
+    show(<AccountView />);
+    expect(screen.getByText(/chưa có mật khẩu/)).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Quên mật khẩu?' })).toHaveAttribute('href', '/forgot-password');
+    expect(screen.queryByLabelText('Mật khẩu hiện tại')).not.toBeInTheDocument();
+  });
+
+  it('only says Google is used when reset by mail is off', async () => {
+    api.authOptions.mockResolvedValue({ registration: true, passwordReset: false, google: true });
+    useAuthStore.setState({ user: { ...user, hasPassword: false } });
+    show(<AccountView />);
+    expect(await screen.findByText(/đăng nhập bằng Google như bình thường/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Quên mật khẩu?' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Google button on the register form', () => {
+  it('appears only when enabled', async () => {
+    show(<RegisterForm />);
+    await screen.findByRole('button', { name: 'Tạo tài khoản' });
+    expect(screen.queryByRole('link', { name: /Google/ })).not.toBeInTheDocument();
+  });
+
+  it('links to the start route', async () => {
+    api.authOptions.mockResolvedValue({ registration: true, passwordReset: true, google: true });
+    show(<RegisterForm />);
+    expect(await screen.findByRole('link', { name: 'Tiếp tục với Google' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/google/start?locale=vi',
+    );
   });
 });

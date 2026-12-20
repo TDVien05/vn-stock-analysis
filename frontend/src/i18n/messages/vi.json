@@ -56,7 +56,11 @@
       "wrong_password": "Mật khẩu hiện tại không đúng.",
       "registration_disabled": "Hiện không nhận đăng ký tài khoản mới.",
       "invalid_reset_token": "Liên kết không đúng, đã dùng hoặc đã hết hạn. Hãy gửi lại liên kết.",
-      "email_not_configured": "Chưa cài đặt máy chủ gửi email nên chưa đặt lại mật khẩu được. Hãy liên hệ quản trị viên."
+      "email_not_configured": "Chưa cài đặt máy chủ gửi email nên chưa đặt lại mật khẩu được. Hãy liên hệ quản trị viên.",
+      "google_failed": "Không đăng nhập được bằng Google. Vui lòng thử lại.",
+      "google_denied": "Bạn đã huỷ đăng nhập bằng Google.",
+      "google_unavailable": "Đăng nhập bằng Google chưa được bật.",
+      "registration_closed": "Đăng ký tài khoản mới đang đóng, nên không tạo được tài khoản từ Google."
     },
     "session": {
       "signedInAs": "Đang đăng nhập: {name}",
@@ -102,7 +106,14 @@
       "newPassword": "Mật khẩu mới",
       "passwordHint": "Ít nhất 8 ký tự.",
       "savePassword": "Đổi mật khẩu",
-      "passwordSaved": "Đã đổi mật khẩu. Các thiết bị khác sẽ bị đăng xuất."
+      "passwordSaved": "Đã đổi mật khẩu. Các thiết bị khác sẽ bị đăng xuất.",
+      "noPassword": "Tài khoản này đăng nhập bằng Google và chưa có mật khẩu.",
+      "noPasswordSet": "Muốn đặt mật khẩu, dùng",
+      "noPasswordOnly": "Bạn vẫn đăng nhập bằng Google như bình thường."
+    },
+    "google": {
+      "continue": "Tiếp tục với Google",
+      "or": "hoặc"
     }
   },
   "nav": {

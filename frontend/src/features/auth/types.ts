@@ -5,6 +5,8 @@ export const userSchema = z.object({
   email: z.string(),
   fullName: z.string(),
   role: z.enum(['user', 'admin']),
+  // False for accounts made through Google until a password is set; tolerant of older answers.
+  hasPassword: z.boolean().default(true),
 });
 export type User = z.infer<typeof userSchema>;
 
@@ -16,4 +18,8 @@ export const authResponseSchema = z.object({
 });
 export type AuthResponse = z.infer<typeof authResponseSchema>;
 
-export const authOptionsSchema = z.object({ registration: z.boolean(), passwordReset: z.boolean() });
+export const authOptionsSchema = z.object({
+  registration: z.boolean(),
+  passwordReset: z.boolean(),
+  google: z.boolean().default(false),
+});

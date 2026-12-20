@@ -40,3 +40,28 @@ type AccessIdentity struct {
 	UserID string
 	Role   user.Role
 }
+
+// GoogleStartResult is where to send the browser and the state to keep in a cookie.
+type GoogleStartResult struct {
+	AuthURL string
+	State   string
+}
+
+// GoogleCallbackInput is the query of the callback request. ProviderError is Google's `error` value.
+type GoogleCallbackInput struct {
+	State         string
+	Code          string
+	ProviderError string
+}
+
+// GoogleCallbackResult always carries the locale picked at the start (empty if the state was unknown).
+type GoogleCallbackResult struct {
+	Tokens AuthTokens
+	Locale string
+}
+
+// GoogleSignIn is "Continue with Google" (OAuth 2.0 authorization code with PKCE).
+type GoogleSignIn interface {
+	GoogleStart(ctx context.Context, locale string) (GoogleStartResult, error)
+	GoogleCallback(ctx context.Context, in GoogleCallbackInput) (GoogleCallbackResult, error)
+}

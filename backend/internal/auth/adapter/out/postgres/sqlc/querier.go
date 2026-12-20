@@ -11,7 +11,13 @@ import (
 type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
+	GetUserByGoogleSub(ctx context.Context, googleSub *string) (User, error)
 	GetUserByID(ctx context.Context, id string) (User, error)
+	// Links a Google account in one step. An email nobody has proven yet may have been registered in
+	// advance by someone else, so that account loses its password and every older session (password_changed_at).
+	// Guarded by google_sub IS NULL: zero rows means the account is already linked (or gone).
+	LinkGoogle(ctx context.Context, arg LinkGoogleParams) (User, error)
+	MarkEmailVerified(ctx context.Context, arg MarkEmailVerifiedParams) (int64, error)
 	UpdateFullName(ctx context.Context, arg UpdateFullNameParams) (User, error)
 	UpdatePassword(ctx context.Context, arg UpdatePasswordParams) (int64, error)
 }

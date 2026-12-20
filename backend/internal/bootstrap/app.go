@@ -15,10 +15,12 @@ import (
 	"stock-analysis/backend/db"
 	alerthttp "stock-analysis/backend/internal/alert/adapter/in/http"
 	authhttp "stock-analysis/backend/internal/auth/adapter/in/http"
+	authgoogle "stock-analysis/backend/internal/auth/adapter/out/google"
 	authpg "stock-analysis/backend/internal/auth/adapter/out/postgres"
 	authredis "stock-analysis/backend/internal/auth/adapter/out/redis"
 	"stock-analysis/backend/internal/auth/adapter/out/security"
 	auth "stock-analysis/backend/internal/auth/application"
+	"stock-analysis/backend/internal/auth/port/in"
 	insighthttp "stock-analysis/backend/internal/insight/adapter/in/http"
 	journalhttp "stock-analysis/backend/internal/journal/adapter/in/http"
 	markethttp "stock-analysis/backend/internal/market/adapter/in/http"
@@ -95,6 +97,18 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		AppURL: cfg.AppBaseURL, Log: log,
 	})
 
+	var googleSignIn in.GoogleSignIn // stays nil while the feature is off
+	if cfg.GoogleEnabled() {
+		authSvc.WithGoogle(auth.GoogleDeps{
+			Client:   authgoogle.New(cfg.GoogleClientID, cfg.GoogleClientSecret, cfg.GoogleRedirectURL),
+			States:   authredis.NewGoogleStateStore(rdb),
+			ClientID: cfg.GoogleClientID, RegistrationEnabled: cfg.RegistrationEnabled,
+		})
+		googleSignIn = authSvc
+	} else {
+		log.Info("google sign-in disabled: GOOGLE_CLIENT_ID is not set")
+	}
+
 	if created, err := authSvc.EnsureAdmin(ctx, cfg.SeedAdminEmail, cfg.SeedAdminPassword, cfg.SeedAdminName); err != nil {
 		return err
 	} else if created {
@@ -122,6 +136,7 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		LoginRateSpan: cfg.LoginRateSpan,
 
 		RegistrationEnabled: cfg.RegistrationEnabled,
+		Google:              googleSignIn,
 	})
 	marketQuery := marketapp.NewQuery(marketredis.NewMarketCache(rdb))
 	marketStatus := marketapp.NewMarketStatus(marketredis.NewCalendarCache(rdb))

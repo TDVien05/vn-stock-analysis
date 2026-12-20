@@ -42,7 +42,7 @@ paths:
     get:
       tags: [auth]
       summary: What the sign-in pages may offer
-      description: Public. `registration` is false when REGISTRATION_ENABLED=false; `passwordReset` is false while no mail server is configured.
+      description: Public. `registration` is false when REGISTRATION_ENABLED=false; `passwordReset` is false while no mail server is configured; `google` is true when Sign in with Google is configured.
       responses:
         '200':
           description: Options
@@ -50,10 +50,42 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [registration, passwordReset]
+                required: [registration, passwordReset, google]
                 properties:
                   registration: { type: boolean }
                   passwordReset: { type: boolean }
+                  google: { type: boolean }
+  /auth/google/start:
+    get:
+      tags: [auth]
+      summary: Start Sign in with Google
+      description: |
+        Browser navigation, not an XHR. OAuth 2.0 authorization code with PKCE (S256), state and nonce. Sets the httpOnly
+        `google_oauth_state` cookie (SameSite=Lax, Path=/api/v1/auth/google, 10 minutes) and answers 302 to
+        accounts.google.com. When the feature is off it answers 302 to `/{locale}/login?error=google_unavailable`.
+        Rate limited per IP.
+      parameters:
+        - { name: locale, in: query, schema: { type: string, enum: [vi, en], default: vi } }
+      responses:
+        '302': { description: Redirect to Google, or to the login page on failure }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/google/callback:
+    get:
+      tags: [auth]
+      summary: Finish Sign in with Google
+      description: |
+        Google sends the browser here. The `state` query must equal the state cookie and be unused; the cookie is always cleared.
+        Success sets the refresh cookie like login and answers 302 to `/{locale}/dashboard`. Any failure answers 302 to
+        `/{locale}/login?error=` one of `google_failed`, `google_denied`, `registration_closed`. Redirects are always relative
+        paths on this site. Accounts: matched by Google id, else by verified email (linked; an account whose email was never
+        verified loses its password and all sessions), else created when registration is open.
+      parameters:
+        - { name: state, in: query, schema: { type: string } }
+        - { name: code, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        '302': { description: Redirect to the dashboard or the login page }
+        '429': { $ref: '#/components/responses/Error' }
   /auth/register:
     post:
       tags: [auth]
@@ -1426,12 +1458,13 @@ components:
         read: { type: boolean }
     User:
       type: object
-      required: [id, email, fullName, role]
+      required: [id, email, fullName, role, hasPassword]
       properties:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
         fullName: { type: string }
         role: { type: string, enum: [user, admin] }
+        hasPassword: { type: boolean, description: False for accounts made through Google until a password is set with "forgot password" }
     AuthResponse:
       type: object
       required: [accessToken, tokenType, expiresAt, user]

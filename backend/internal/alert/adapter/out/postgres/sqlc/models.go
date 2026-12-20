@@ -136,6 +136,8 @@ type User struct {
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	PasswordChangedAt *time.Time
+	GoogleSub         *string
+	EmailVerifiedAt   *time.Time
 }
 
 type Watchlist struct {

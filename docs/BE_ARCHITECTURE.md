@@ -232,6 +232,7 @@ Bảng chính (gợi ý):
 | Rate limit | `rl:{user}:{route}`; ngân sách gọi TinyFish chung `rl:tinyfish:{search,fetch}` | Theo cửa sổ |
 | Session / refresh token | `sess:{sha256}` | Theo hạn token; sau lần dùng đầu còn 30 giây |
 | Token đặt lại mật khẩu | `pwreset:{sha256}` | 30 phút, dùng một lần |
+| Trạng thái đăng nhập Google | `oauth:google:{sha256(state)}` -> JSON `{verifier, nonce, locale}` | 10 phút, dùng một lần (GETDEL) |
 
 - Chiến lược: **cache-aside** (đọc Redis, miss thì đọc Postgres rồi ghi lại Redis).
 
@@ -286,6 +287,13 @@ Câu hỏi ──> embedding ──> pgvector tìm đoạn liên quan ──> gh
 - **API**: `GET /api/v1/insight/{mã}` (công khai, miễn phí, trả chỉ báo) và `POST /api/v1/insight/{mã}/analysis` (cần đăng nhập, giới hạn `INSIGHT_RATE_LIMIT`/`INSIGHT_RATE_WINDOW` theo IP; body `{style, margin, locale}`). Câu trả lời kèm bộ chỉ báo đã dùng để FE hiện đúng số model thấy.
 - **Cache**: Redis `insight:{mã}:{hash}` 6 giờ; hash gồm phiên bản prompt, mã, phong cách, ký quỹ, ngôn ngữ, ngày của nến cuối, trạng thái dữ liệu và ngày phiên mới nhất (bản chốt không bị phục vụ bằng bản giữa phiên). Phiên mới thì khoá tự đổi, không cần xoá.
 - `LLM_MAX_OUTPUT_TOKENS` giờ cũng là trần cho lời gọi chat (chỉ là trần, tính tiền theo token dùng thật): phần phân tích tiếng Việt nhiều mục và model có suy luận đã vượt trần cố định 4000.
+
+### Đăng nhập bằng Google (feature `auth`)
+- **Luồng**: OAuth 2.0 authorization code + PKCE (S256), có `state` và `nonce`. `GET /api/v1/auth/google/start?locale=vi|en` tạo state/nonce/verifier, lưu `{verifier, nonce, locale}` vào Redis (xem bảng ở mục 8), đặt cookie httpOnly `google_oauth_state` (SameSite=Lax, `Path=/api/v1/auth/google`, 10 phút) rồi chuyển hướng 302 sang Google. `GET /api/v1/auth/google/callback` so `state` với cookie (so sánh hằng thời gian) và với Redis (dùng một lần), đổi `code` ở `https://oauth2.googleapis.com/token` (chỉ HTTPS, có timeout, giới hạn kích thước), kiểm tra claim của `id_token` (`iss`, `aud`, `exp`, `nonce`, `sub`, `email`, `email_verified`; bỏ qua kiểm chữ ký vì token đến thẳng từ Google qua TLS, OIDC Core 3.1.3.7 mục 6), đặt cookie refresh như login rồi 302 tới `/{locale}/dashboard`. Mọi lỗi 302 tới `/{locale}/login?error=google_failed|google_denied|registration_closed`; không bao giờ chuyển hướng tới URL lấy từ request. Không log code, token, email; chỉ log loại lỗi.
+- **Quy tắc tài khoản**: (1) có `google_sub` khớp thì đăng nhập; (2) theo email chuẩn hoá: tài khoản đã gắn Google khác thì từ chối; đã xác minh email (`email_verified_at`) thì chỉ gắn thêm; chưa xác minh thì gắn, đồng thời xoá mật khẩu (`password_hash = ''`) và đặt `password_changed_at` để thu hồi mọi phiên (có thể ai đó đã đăng ký trước bằng email của người khác), tất cả trong một câu UPDATE có điều kiện `google_sub IS NULL`; (3) chưa có thì tạo tài khoản `user` đã xác minh, không mật khẩu, chỉ khi `REGISTRATION_ENABLED`. Admin seed và email xác minh qua thư đặt lại mật khẩu cũng được đánh dấu đã xác minh (migration `000011`).
+- **Tài khoản không mật khẩu** (`password_hash = ''`): đăng nhập bằng mật khẩu luôn bị từ chối (cùng lỗi, cùng thời gian), đổi mật khẩu trả 400, nhưng "Quên mật khẩu" qua thư vẫn đặt được mật khẩu đầu tiên. `GET /auth/options` có `google`; DTO người dùng có `hasPassword`.
+- **Cấu hình** (`backend/.env`): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (cùng trống = tắt, chỉ đặt một = lỗi khởi động), `GOOGLE_REDIRECT_URL` (mặc định `APP_BASE_URL` + `/api/v1/auth/google/callback`).
+- **Tạo OAuth client trên Google Cloud console**: (1) console.cloud.google.com, chọn hoặc tạo project; (2) APIs & Services > OAuth consent screen: đặt tên ứng dụng, email hỗ trợ, scope `openid`, `email`, `profile`, thêm tài khoản của bạn làm test user khi ở chế độ Testing; (3) APIs & Services > Credentials > Create credentials > OAuth client ID; (4) Application type: **Web application**; (5) Authorized redirect URIs: `http://localhost:3000/api/v1/auth/google/callback` (production: `https://<tên miền>/api/v1/auth/google/callback`); (6) chép Client ID và Client secret vào `backend/.env`.
 
 ### Nhật ký giao dịch (feature `journal`)
 

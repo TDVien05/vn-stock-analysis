@@ -30,6 +30,8 @@ type AuthHandler struct {
 	log    *slog.Logger
 	// registration is set by Routes.
 	registration bool
+	// google is nil while Sign in with Google is off; set by Routes.
+	google in.GoogleSignIn
 }
 
 // Error codes of the account routes.
@@ -169,7 +171,7 @@ func (h *AuthHandler) fail(c *gin.Context, msg string, err error) {
 
 // Options handles GET /auth/options: what the sign-in pages may offer.
 func (h *AuthHandler) Options(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"registration": h.registration, "passwordReset": h.auth.PasswordResetEnabled()})
+	c.JSON(http.StatusOK, gin.H{"registration": h.registration, "passwordReset": h.auth.PasswordResetEnabled(), "google": h.google != nil})
 }
 
 // Register handles POST /auth/register.

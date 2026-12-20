@@ -13,12 +13,14 @@ vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ replace }),
   Link: (props: { href: string; children: React.ReactNode }) => <a {...props} />,
 }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('next=/journal') }));
+let search = 'next=/journal';
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(search) }));
 
 const loginMock = vi.fn();
-vi.mock('../api/auth-api', () => ({ 
+const optionsMock = vi.fn();
+vi.mock('../api/auth-api', () => ({
   login: (...args: unknown[]) => loginMock(...args),
-  authOptions: () => Promise.resolve({ registration: true, passwordReset: true }),
+  authOptions: () => optionsMock(),
 }));
 
 function renderForm() {
@@ -32,6 +34,8 @@ function renderForm() {
 }
 
 beforeEach(() => {
+  search = 'next=/journal';
+  optionsMock.mockResolvedValue({ registration: true, passwordReset: true, google: false });
   replace.mockReset();
   loginMock.mockReset();
   useAuthStore.setState({ accessToken: null, user: null, status: 'anonymous' });
@@ -51,7 +55,7 @@ describe('LoginForm', () => {
       accessToken: 'at-1',
       tokenType: 'Bearer',
       expiresAt: new Date().toISOString(),
-      user: { id: 'u1', email: 'a@b.vn', fullName: 'A', role: 'user' },
+      user: { id: 'u1', email: 'a@b.vn', fullName: 'A', role: 'user', hasPassword: true },
     });
     renderForm();
     await userEvent.type(screen.getByLabelText('Email'), 'a@b.vn');
@@ -79,5 +83,37 @@ describe('LoginForm', () => {
     expect(pw).toHaveAttribute('type', 'password');
     await userEvent.click(screen.getByRole('button', { name: 'Hiện mật khẩu' }));
     expect(pw).toHaveAttribute('type', 'text');
+  });
+
+  it('hides the Google button unless the backend turned it on', async () => {
+    renderForm();
+    await screen.findByText('Quên mật khẩu?');
+    expect(screen.queryByRole('link', { name: /Google/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the Google button as a plain link to the start route', async () => {
+    optionsMock.mockResolvedValue({ registration: true, passwordReset: true, google: true });
+    renderForm();
+    const link = await screen.findByRole('link', { name: 'Tiếp tục với Google' });
+    expect(link).toHaveAttribute('href', '/api/v1/auth/google/start?locale=vi');
+    expect(screen.getByText('hoặc')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['google_failed', 'Không đăng nhập được bằng Google. Vui lòng thử lại.'],
+    ['google_denied', 'Bạn đã huỷ đăng nhập bằng Google.'],
+    ['google_unavailable', 'Đăng nhập bằng Google chưa được bật.'],
+    ['registration_closed', 'Đăng ký tài khoản mới đang đóng, nên không tạo được tài khoản từ Google.'],
+  ])('maps ?error=%s to a message', async (code, text) => {
+    search = `error=${code}`;
+    renderForm();
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  });
+
+  it('ignores unknown error codes', async () => {
+    search = 'error=<script>';
+    renderForm();
+    await screen.findByText('Quên mật khẩu?');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
