@@ -163,6 +163,8 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"Thay đổi giá 20, 60 và 120 phiên lần lượt là -1.9%, -3.6% và -6.8%.",
 		"The price changed by -1.9%, -3.6% and -6.8% over 20, 60 and 120 bars.",
 		"The 120- and 250-bar changes matter for this style.",
+		"RSI14 là 44.8, nằm ngoài vùng 50 đến 70.",
+		"Average trading value is 45.3 billion VND, neither below 20 nor below 5 billion.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) != 0 {
 			t.Errorf("%q wrongly rejected: %v", l, bad)
@@ -174,6 +176,15 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"Giá trị giao dịch trung bình 20 phiên là 45.3 tỷ đồng, thấp hơn 20 tỷ đồng.",
 		"Thay đổi giá 20, 60 và 120 phiên lần lượt là -1.9%, -6.8% và -3.6%.",
 		"ADX14 là 19.9, doanh thu tăng 20, 60 và 33 phần trăm.",
+		"The average trading value over 20 sessions is 20 billion VND.",
+		"Giá trị giao dịch trung bình trên 20 phiên là 5 tỷ đồng.",
+		"Giá trị giao dịch ở mức trung bình 20 tỷ đồng.",
+		"ATR14 ở mức trung bình 4% giá.",
+		"Ngoài ra RSI14 là 70.",
+		"RSI14 is not overbought at 50.",
+		"RSI14 chưa quá mua khi ở mức 50.",
+		"ADX14 không yếu với giá trị 25.",
+		"ATR14 là 2.3% giá, không dưới 2.5%.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) == 0 {
 			t.Errorf("%q must be rejected", l)

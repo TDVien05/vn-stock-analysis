@@ -126,10 +126,13 @@ var (
 	negatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not)\s+$`)
 	cmpRe     = regexp.MustCompile(`dưới|trên|vượt|ngưỡng|mức|below|above|over|under|threshold`)
 	lowerCmp  = regexp.MustCompile(`dưới|below|under`)
-	// In a body a threshold is explained in more ways, and a negated or failed check makes no claim to verify.
-	bodyCmpRe    = regexp.MustCompile(cmpRe.String() + `|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?`)
-	bodyLowerCmp = regexp.MustCompile(lowerCmp.String() + `|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
-	notCheckedRe = regexp.MustCompile(`không|chưa|ngoài|not|neither|nor|outside|fail(?:s|ed)?`)
+	// In a body a threshold is explained in more ways than in a conclusion.
+	bodyCmpRe    = regexp.MustCompile(`không quá|dưới|trên|vượt|ngưỡng|below|above|over|under|threshold|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?`)
+	bodyLowerCmp = regexp.MustCompile(`không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
+	cmpNegatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not|neither|nor)\s+(?:nằm\s+|being\s+|be\s+)?$`)
+	// A failed check, or a value outside the band, states the threshold and nothing that can be compared here.
+	failedRe     = regexp.MustCompile(`fail(?:s|ed)?|outside|(?:không|chưa)\s+(?:đạt|vào|thuộc|tới|đến)|ngoài\s+(?:vùng|khoảng|ngưỡng)|not\s+(?:in|within|inside)`)
+	nextNumRe    = regexp.MustCompile(`^\s*\d`)
 	windowListRe = regexp.MustCompile(`\d+(?:-?\s*(?:,\s*(?:and|và)?|/|and|và|or|hoặc|hay)\s*\d+)+[\s-]*(?:phiên|ngày|bars?|sessions?|days?)`)
 	intRe        = regexp.MustCompile(`\d+`)
 	negWords     = regexp.MustCompile(`giảm|thấp hơn|dưới|âm|mất|kém|below|under|down|fell|lower|lost|negative`)
@@ -414,7 +417,7 @@ var (
 	countRe     = regexp.MustCompile(`^(?:nhóm|tiêu chí|chỉ báo|tín hiệu|điểm|lý do|yếu tố|đường|groups?|criteria|criterion|indicators?|signals?|reasons?|factors?|points?)`)
 	ofRe        = regexp.MustCompile(`^(?:trên|out of|of)\s+[1-9]`) // "3 trên 5 tiêu chí"
 	hypRe       = regexp.MustCompile(`nếu|liệu|hay không|whether|if`)
-	cueRe       = regexp.MustCompile(`(?:ngưỡng|vùng|mức|threshold|zone|level|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$`)
+	cueRe       = regexp.MustCompile(`(?:ngưỡng|vùng|threshold|zone|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$|(?:mức|level)\s+$`)
 	rangeBefore = regexp.MustCompile(`(\d+(?:[.,]\d+)?)(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*$`)
 	rangeAfter  = regexp.MustCompile(`^(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*(\d+(?:[.,]\d+)?)`)
 	valueRe     = regexp.MustCompile(`(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
@@ -578,15 +581,13 @@ func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool
 	ctx := r.s[lo:n.start]
 	cmps, lower := cmpRe, lowerCmp
 	if r.body {
-		if len(words(notCheckedRe, ctx)) > 0 {
-			return neutral, true // "not below 2.5", "fails the check of at least 20"
-		}
 		cmps, lower = bodyCmpRe, bodyLowerCmp
-	}
-	cmp := words(cmps, ctx)
-	claims := r.body && valueRe.MatchString(ctx) // "RSI is 70" claims a value, "the 30-70 zone" does not
-	if len(cmp) == 0 {
-		return neutral, r.body && !claims && r.thresholdCue(n, owner, ctx)
+		if len(words(failedRe, ctx)) > 0 {
+			return neutral, true // "it fails the check of at least 20"
+		}
+		if valueRe.MatchString(ctx) && !strings.Contains(ctx, "ngưỡng") && !strings.Contains(ctx, "threshold") {
+			return bad, true // "RSI is 70" claims the value, and the value is not 70
+		}
 	}
 	real, found := math.NaN(), false
 	for _, f := range r.facts {
@@ -598,16 +599,27 @@ func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool
 	if n.sign < 0 {
 		tv = -tv
 	}
-	dir := 0
-	for _, m := range cmp {
+	compared, dir, negated := false, 0, false
+	for _, m := range words(cmps, ctx) {
+		if r.body && nextNumRe.MatchString(ctx[m[1]:]) {
+			continue // "over 20 sessions": it compares with another number
+		}
+		compared = true
 		if w := ctx[m[0]:m[1]]; w != "ngưỡng" && w != "mức" && w != "threshold" {
-			dir = 1
+			dir, negated = 1, r.body && cmpNegatedRe.MatchString(ctx[:m[0]])
 			if lower.MatchString(w) {
 				dir = -1
 			}
 		}
 	}
-	if found && (dir == 0 && !claims || dir < 0 && real <= tv || dir > 0 && real >= tv) {
+	if !compared {
+		return neutral, r.body && r.thresholdCue(n, owner, ctx)
+	}
+	holds := dir == 0 || dir < 0 && real < tv || dir > 0 && real > tv || r.body && real == tv
+	if negated {
+		holds = !holds || real == tv
+	}
+	if found && holds {
 		return neutral, true
 	}
 	if r.body && len(words(hypRe, r.s[lo:min(hi, len(r.s))])) > 0 {
