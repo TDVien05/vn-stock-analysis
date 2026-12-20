@@ -22,7 +22,7 @@
 | A3 | Đăng nhập Google | P1 | xong | `BE/auth/application/google.go`, `BE/auth/adapter/out/google/client.go`, `FE/features/auth/components/google-button.tsx`; chưa thử với Google thật, cần `GOOGLE_CLIENT_ID/SECRET` |
 | A4 | Đổi mật khẩu | P1 | xong | `service.go` (ChangePassword), `FE/features/auth/components/account-view.tsx` |
 | A5 | Quên mật khẩu: token, màn hình đặt lại, gửi thư qua SMTP cấu hình bằng env | P1 | xong | `service.go` (RequestReset, ResetPassword), `FE/features/auth/components/password-reset.tsx`; gửi thật cần C2 |
-| A6 | Gửi thư qua Gmail App Password | P2 | chưa làm | Đã chốt C2: code sẵn, còn hướng dẫn cấu hình |
+| A6 | Gửi thư qua Gmail App Password | P2 | xong | `BE/platform/mail/mail.go`; các bước tạo App Password ở `backend/.env.example` mục `SMTP_*`. Chưa gửi thư thật |
 | A7 | Cập nhật thông tin cá nhân | P1 | xong | `service.go` (UpdateProfile), `account-view.tsx` |
 | A8 | Khách xem được bảng điện và thông tin cơ bản | P1 | xong | `BE/market/adapter/in/http/routes.go:26` (không cần đăng nhập) |
 
@@ -63,7 +63,7 @@
 | I7 | AI_QUALITY P6: ngưỡng chấm tiêu chí | P1 | xong | `BE/insight/domain/criteria.go`, `FE/features/insight/components/criteria-list.tsx`, test `criteria_test.go` |
 | I8 | AI_QUALITY P7: nhận định gắn với ảnh chụp số liệu, khối lượng so cùng giờ | P1 | xong | `BE/insight/domain/volume_time.go`, `moved.go`, `BE/bootstrap/worker_stocks.go` (nến 15 phút), `FE/features/insight/components/reading-numbers.tsx` |
 | I9 | AI_QUALITY P8: viết lại Q1-Q11 cho đúng phạm vi, bộ eval Q4 (phần không gọi model) | P2 | xong | `BE/cmd/ai-eval`, `BE/insight/application/eval.go`, `docs/AI_QUALITY.md` |
-| I10 | AI_QUALITY P8: lưu nhận định | P1 | chưa làm | `BE/insight/application/saved.go` có code, chưa có route. Xem câu hỏi C6 |
+| I10 | AI_QUALITY P8: tự lưu nhận định kèm ảnh biểu đồ | P1 | xong | `BE/insight/application/saved.go`, migration `000012`, `FE/features/insight/components/saved-panel.tsx`, `FE/shared/utils/capture-svg.ts` |
 | I11 | Đo baseline cho `insight-v9` bằng model thật (Q4) | P1 | chưa làm | `BE/cmd/ai-eval` đã chạy được, mới thử với AI giả. Xem câu hỏi C8 |
 
 ## §5 Danh sách theo dõi
@@ -167,3 +167,4 @@
 | 7 | 19/12/2026 | Bộ đo AI (Q4), viết lại Q1-Q11 (P8) | Bộ đo tính số so với VN-Index là sai dù đúng (đã sửa, có test) |
 | 8 | 20/12/2026 | Đăng nhập Google (A3) | Không có lỗi mới; thêm test Postgres thật cho `LinkGoogle` |
 | 9 | 21/12/2026 | Ngưỡng tiêu chí (I7), nhận định gắn với số liệu lúc phân tích, khối lượng so cùng giờ (I8) | TimescaleDB **không** có khối lượng theo khung giờ như C5 giả định: worker lấy thêm nến 15 phút từ DNSE vào Redis (khoảng 2% hạn mức) |
+| 10 | 21/12/2026 | Tự lưu nhận định kèm ảnh biểu đồ (I10), hướng dẫn Gmail (A6); thử chụp biểu đồ trong Edge thật | Nút mở nhận định có `aria-label` che mất ngày và phong cách với trình đọc màn hình (đã sửa) |

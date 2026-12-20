@@ -12,7 +12,6 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 
 	insightdomain "stock-analysis/backend/internal/insight/domain"
-	journalminio "stock-analysis/backend/internal/journal/adapter/out/minio"
 	journalpg "stock-analysis/backend/internal/journal/adapter/out/postgres"
 	journal "stock-analysis/backend/internal/journal/application"
 	journaldomain "stock-analysis/backend/internal/journal/domain"
@@ -20,6 +19,7 @@ import (
 	marketredis "stock-analysis/backend/internal/market/adapter/out/redis"
 	marketapp "stock-analysis/backend/internal/market/application"
 	"stock-analysis/backend/internal/platform/config"
+	"stock-analysis/backend/internal/platform/objectstore"
 	"stock-analysis/backend/internal/platform/openrouter"
 	watchlistdomain "stock-analysis/backend/internal/watchlist/domain"
 )
@@ -78,7 +78,7 @@ func journalGuard(text string) int {
 
 func newJournal(pool *pgxpool.Pool, rdb *goredis.Client, cfg config.Config, chat *openrouter.Client, catalog *marketapp.CatalogService, log *slog.Logger) (*journal.Service, error) {
 	st := cfg.Storage
-	files, err := journalminio.New(journalminio.Config{
+	files, err := objectstore.New(objectstore.Config{
 		Endpoint: st.Endpoint, AccessKey: st.AccessKey, SecretKey: st.SecretKey, UseSSL: st.UseSSL, Bucket: cfg.JournalBucket,
 	})
 	if err != nil {

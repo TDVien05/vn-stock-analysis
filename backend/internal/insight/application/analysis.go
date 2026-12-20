@@ -30,8 +30,9 @@ type Deps struct {
 	Clock    out.MarketClock // nil: the state of the last bar is always unknown
 	Chat     out.Chat
 	Cache    out.Cache
-	Store    out.SavedStore
-	MaxSaved int // readings one user may keep
+	Store    out.SavedStore // nil: readings are not saved
+	Files    out.Files      // chart pictures of saved readings
+	MaxSaved int            // readings one user keeps; 0 means DefaultMaxSaved
 	Log      *slog.Logger
 	Now      func() time.Time
 }
@@ -45,6 +46,9 @@ var _ in.Analyst = (*Service)(nil)
 func NewService(d Deps) *Service {
 	if d.Now == nil {
 		d.Now = time.Now
+	}
+	if d.MaxSaved <= 0 {
+		d.MaxSaved = DefaultMaxSaved
 	}
 	return &Service{d}
 }
@@ -148,7 +152,7 @@ func (s *Service) Analyze(ctx context.Context, req domain.Request) (in.Analysis,
 			result.Criteria = domain.Grade(req.Style, c.Technical)
 			result.Verdict = c.Verdict
 			result.Dropped = c.Dropped
-			result.ReadingID = s.hold(ctx, req.UserID, result)
+			s.keep(ctx, req.UserID, &result)
 			return result, nil
 		}
 	}
@@ -179,7 +183,7 @@ func (s *Service) Analyze(ctx context.Context, req domain.Request) (in.Analysis,
 			s.Log.Warn("cache reading failed", "symbol", sym, "err", err)
 		}
 	}
-	result.ReadingID = s.hold(ctx, req.UserID, result)
+	s.keep(ctx, req.UserID, &result)
 	return result, nil
 }
 

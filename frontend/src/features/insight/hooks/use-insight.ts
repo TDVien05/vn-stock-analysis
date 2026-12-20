@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { ApiError } from '@/shared/lib/http-client';
-import { analyze, ask, getSnapshot } from '../api/insight-api';
+import { useSession } from '@/features/auth';
+import { analyze, ask, deleteSaved, getChart, getSaved, getSnapshot, listSaved } from '../api/insight-api';
 import type { Style } from '../types';
 
 /** While the worker catches up (stale data or a symbol it has not fetched yet) poll fast, then slow down. */
@@ -53,4 +54,43 @@ export function useAnalyze(symbol: string | null) {
 export function useAsk(symbol: string) {
   const locale = useLocale();
   return useMutation({ mutationFn: (question: string) => ask(symbol, { question, locale }) });
+}
+
+// Saved keys start with the user id, so a second account in the same tab never sees cached readings.
+
+export function useSavedList(symbol: string) {
+  const { user } = useSession();
+  return useQuery({
+    queryKey: ['insight', 'saved', user?.id, symbol],
+    queryFn: ({ signal }) => listSaved(symbol, signal),
+    enabled: Boolean(user),
+  });
+}
+
+export function useSavedReading(id: string | null) {
+  const { user } = useSession();
+  return useQuery({
+    queryKey: ['insight', 'saved-one', user?.id, id],
+    queryFn: ({ signal }) => getSaved(id as string, signal),
+    enabled: Boolean(user) && id !== null,
+    staleTime: Infinity, // a saved reading never changes
+  });
+}
+
+export function useSavedChart(id: string, enabled: boolean) {
+  const { user } = useSession();
+  return useQuery({
+    queryKey: ['insight', 'saved-chart', user?.id, id],
+    queryFn: ({ signal }) => getChart(id, signal),
+    enabled: Boolean(user) && enabled,
+    staleTime: Infinity,
+  });
+}
+
+export function useDeleteSaved() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteSaved,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['insight', 'saved'] }),
+  });
 }

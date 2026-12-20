@@ -7,6 +7,8 @@ import { InsightView } from './insight-view';
 
 const session = vi.hoisted(() => ({ isAuthenticated: true }));
 vi.mock('@/features/auth', () => ({ useSession: () => session }));
+const capture = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/utils/capture-svg', () => ({ captureChartPng: capture }));
 vi.mock('@/features/stocks', () => ({
   useStreamingSymbols: () => ({ data: ['FPT'] }),
   PriceChartPanel: ({ symbol, initial }: { symbol: string; initial: object }) => (
@@ -124,7 +126,11 @@ function renderView() {
   );
 }
 
-beforeEach(() => vi.stubGlobal('ResizeObserver', NoopResizeObserver));
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', NoopResizeObserver);
+  capture.mockReset();
+  capture.mockResolvedValue(new Blob(['png'], { type: 'image/png' }));
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -167,6 +173,55 @@ describe('InsightView', () => {
     expect(url).toContain('/insight/FPT/analysis');
     expect(JSON.parse(init.body as string)).toEqual({ style: 'swing', margin: true, locale: 'en' });
     expect(screen.getAllByText(en.common.aiDisclaimer)).toHaveLength(2); // the reading and the questions
+  });
+
+  /** Answers the snapshot, the analysis and the chart upload by their path; returns the calls made. */
+  function routed(saved: { savedId: string | null; hasChart: boolean }, upload = 200) {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') return upload === 200 ? json(200, { hasChart: true }) : json(upload, { error: { code: 'x', message: 'x' } });
+      if (url.endsWith('/analysis')) return json(200, { ...analysis, ...saved });
+      return json(200, snapshot);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+  const analyzeOnce = async () => {
+    renderView();
+    await screen.findByText('47.60');
+    fireEvent.click(screen.getByRole('button', { name: en.insight.reading.run }));
+    await screen.findByText(/The close is 2.8% above SMA20/);
+  };
+
+  it('uploads the picture of the chart taken at the click for the reading that was kept', async () => {
+    const fetchMock = routed({ savedId: 's1', hasChart: false });
+    await analyzeOnce();
+    await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[1]?.method === 'PUT')).toBe(true));
+    const put = fetchMock.mock.calls.find((c) => c[1]?.method === 'PUT') as [string, RequestInit];
+    expect(put[0]).toContain('/insight/saved/s1/chart');
+    expect(put[1].body).toBeInstanceOf(Blob);
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(en.insight.reading.chartNotSaved)).not.toBeInTheDocument();
+  });
+
+  it('does not upload when the reading has its picture already or was not kept', async () => {
+    const fetchMock = routed({ savedId: 's1', hasChart: true });
+    await analyzeOnce();
+    expect(fetchMock.mock.calls.some((c) => c[1]?.method === 'PUT')).toBe(false);
+  });
+
+  it('shows the reading with a quiet note when the chart could not be captured', async () => {
+    capture.mockResolvedValue(null);
+    const fetchMock = routed({ savedId: 's1', hasChart: false });
+    await analyzeOnce();
+    expect(await screen.findByText(en.insight.reading.chartNotSaved)).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some((c) => c[1]?.method === 'PUT')).toBe(false);
+  });
+
+  it('shows the reading with the same note when the upload fails', async () => {
+    routed({ savedId: 's1', hasChart: false }, 500);
+    await analyzeOnce();
+    expect(await screen.findByText(en.insight.reading.chartNotSaved)).toBeInTheDocument();
+    expect(screen.getByText(/The close is 2.8% above SMA20/)).toBeInTheDocument();
   });
 
   it('says so when a re-run returns the same reading', async () => {

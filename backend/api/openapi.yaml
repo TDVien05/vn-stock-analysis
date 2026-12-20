@@ -819,7 +819,9 @@ paths:
         `technical` and `data` as when it was written) while the last bar, the data state and the index
         comparison are unchanged, it is under 6 hours old and the numbers have not moved significantly (RSI14 across 30
         or 70, the close across SMA20/50/200 or more than 2% from the one it was written with); otherwise it is written
-        again. It only runs when the user asks.
+        again. It only runs when the user asks. Every reading is kept for the caller (newest 50; the older go with their
+        pictures): `savedId` names the copy and the client then uploads a picture of the chart on screen with
+        `PUT /insight/saved/{id}/chart`.
       security: [{ bearerAuth: [] }]
       parameters:
         - { name: symbol, in: path, required: true, schema: { type: string } }
@@ -864,6 +866,12 @@ paths:
                     enum: [buy, not_yet, insufficient]
                     description: Admin callers only; absent for everyone else.
                   droppedParts: { type: integer, description: Lines and sentences removed because their numbers did not match the indicators (after one retry) }
+                  savedId:
+                    type: string
+                    format: uuid
+                    nullable: true
+                    description: The copy kept for the caller (see /insight/saved); null when it could not be saved. A cached reading served again to the same user is the same copy.
+                  hasChart: { type: boolean, description: The kept copy already has its chart picture }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '404': { description: no_data, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
@@ -871,6 +879,101 @@ paths:
         '429': { $ref: '#/components/responses/Error' }
         '502': { description: 'llm_failed, advice_blocked', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '503': { description: llm_not_configured, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /insight/saved:
+    get:
+      tags: [insight]
+      summary: The caller's saved readings, newest first, without their text
+      description: Private. Every saved reading belongs to its user; the newest 50 are kept. Responses are `private, no-store`.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: symbol, in: query, required: false, schema: { type: string }, description: Only this symbol }
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string, format: uuid }
+                    symbol: { type: string }
+                    style: { type: string, enum: [long_term, cyclical, swing] }
+                    margin: { type: boolean }
+                    locale: { type: string }
+                    verdict: { type: string, enum: [buy, not_yet, insufficient], description: Admin readings only }
+                    generatedAt: { type: string, format: date-time }
+                    savedAt: { type: string, format: date-time }
+                    hasChart: { type: boolean }
+                    chartCapturedAt: { type: string, format: date-time, nullable: true }
+        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /insight/saved/{id}:
+    get:
+      tags: [insight]
+      summary: One saved reading in full
+      description: |
+        The same shape as the analysis response (the criteria are recomputed from the stored numbers) plus `id`,
+        `savedAt` and `chartCapturedAt`. Not found, malformed or someone else's id is 404. The AI disclaimer must be shown with it.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: The reading, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [insight]
+      summary: Delete a saved reading and its chart picture
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /insight/saved/{id}/chart:
+    put:
+      tags: [insight]
+      summary: Keep the picture of the chart at the time of the reading
+      description: |
+        The raw PNG as the request body (`Content-Type: image/png`), at most 1 MiB and 4000 px a side; the type is decided
+        from the content and the header must decode. Only the first picture of a reading is kept: a second upload is a no-op
+        that answers 200 with the existing one. `chartCapturedAt` is the server time of the first upload. Rate limited like the reading.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary } }
+      responses:
+        '200':
+          description: The reading has its picture
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hasChart: { type: boolean }
+                  chartCapturedAt: { type: string, format: date-time, nullable: true }
+        '400': { description: image_type, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '413': { description: image_too_large, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: image_size, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [insight]
+      summary: The chart picture (only through this authenticated route)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: PNG, content: { image/png: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { description: Not found, someone else's, or the reading has no picture, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /insight/{symbol}/ask:
     post:
       tags: [insight]

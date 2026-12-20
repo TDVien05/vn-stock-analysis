@@ -10,6 +10,29 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AiInsight struct {
+	ID              string
+	UserID          string
+	Symbol          string
+	Style           string
+	Margin          bool
+	Locale          string
+	Text            string
+	Model           string
+	PromptVersion   string
+	Sections        []string
+	Verdict         string
+	Dropped         int32
+	DataState       string
+	DataSessionDate string
+	Technical       []byte
+	GeneratedAt     time.Time
+	CreatedAt       time.Time
+	ChartKey        pgtype.Text
+	ChartType       pgtype.Text
+	ChartCapturedAt pgtype.Timestamptz
+}
+
 type Alert struct {
 	ID              string
 	UserID          string

@@ -7,8 +7,10 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	goredis "github.com/redis/go-redis/v9"
 
+	insightpg "stock-analysis/backend/internal/insight/adapter/out/postgres"
 	insightredis "stock-analysis/backend/internal/insight/adapter/out/redis"
 	insight "stock-analysis/backend/internal/insight/application"
 	insightdomain "stock-analysis/backend/internal/insight/domain"
@@ -16,6 +18,7 @@ import (
 	marketapp "stock-analysis/backend/internal/market/application"
 	marketdomain "stock-analysis/backend/internal/market/domain"
 	"stock-analysis/backend/internal/platform/config"
+	"stock-analysis/backend/internal/platform/objectstore"
 	"stock-analysis/backend/internal/platform/openrouter"
 )
 
@@ -111,15 +114,25 @@ func (a insightChat) Complete(ctx context.Context, system, user string) (insight
 	}, nil
 }
 
-func newInsight(rdb *goredis.Client, chat *openrouter.Client, market *marketapp.Query, stocks *marketapp.StockQuery,
-	status *marketapp.MarketStatus, log *slog.Logger) *insight.Service {
+func newInsight(pool *pgxpool.Pool, rdb *goredis.Client, cfg config.Config, chat *openrouter.Client, market *marketapp.Query,
+	stocks *marketapp.StockQuery, status *marketapp.MarketStatus, log *slog.Logger) (*insight.Service, error) {
+	st := cfg.Storage
+	// The client does not contact MinIO until the first picture, so the API starts while MinIO is down.
+	files, err := objectstore.New(objectstore.Config{
+		Endpoint: st.Endpoint, AccessKey: st.AccessKey, SecretKey: st.SecretKey, UseSSL: st.UseSSL, Bucket: cfg.InsightBucket,
+	})
+	if err != nil {
+		return nil, err
+	}
 	return insight.NewService(insight.Deps{
 		Candles: dailyCandles{market, stocks},
 		Clock:   marketClock{status, market},
 		Chat:    insightChat{chat},
 		Cache:   insightredis.NewCache(rdb),
+		Store:   insightpg.NewRepository(pool),
+		Files:   files,
 		Log:     log,
-	})
+	}), nil
 }
 
 // NewInsightChat is the insight chat model built from the same config as the API, for cmd/ai-eval.

@@ -131,6 +131,59 @@ type analysisDTO struct {
 	Verdict string `json:"verdict,omitempty"`
 	// DroppedParts counts lines and sentences removed because their numbers did not match the facts.
 	DroppedParts int `json:"droppedParts"`
+	// SavedID is the kept copy of this reading (null when it could not be saved); HasChart says it has its picture.
+	SavedID  *string `json:"savedId"`
+	HasChart bool    `json:"hasChart"`
+}
+
+// savedItemDTO is one row of the list of saved readings: no text.
+type savedItemDTO struct {
+	ID          string     `json:"id"`
+	Symbol      string     `json:"symbol"`
+	Style       string     `json:"style"`
+	Margin      bool       `json:"margin"`
+	Locale      string     `json:"locale"`
+	Verdict     string     `json:"verdict,omitempty"`
+	GeneratedAt time.Time  `json:"generatedAt"`
+	SavedAt     time.Time  `json:"savedAt"`
+	HasChart    bool       `json:"hasChart"`
+	CapturedAt  *time.Time `json:"chartCapturedAt"`
+}
+
+func toSavedItemDTO(r domain.SavedReading) savedItemDTO {
+	return savedItemDTO{
+		ID: r.ID, Symbol: r.Symbol, Style: string(r.Style), Margin: r.Margin, Locale: r.Locale, Verdict: string(r.Verdict),
+		GeneratedAt: r.GeneratedAt, SavedAt: r.SavedAt, HasChart: r.ChartKey != "", CapturedAt: r.ChartCapturedAt,
+	}
+}
+
+// savedDTO is a saved reading in full: the analysis shape plus when it was saved and its picture.
+type savedDTO struct {
+	analysisDTO
+	ID         string     `json:"id"`
+	SavedAt    time.Time  `json:"savedAt"`
+	CapturedAt *time.Time `json:"chartCapturedAt"`
+}
+
+func toSavedDTO(r domain.SavedReading) savedDTO {
+	var crit []criterionDTO
+	if r.Technical != nil {
+		crit = toCriteriaDTO(domain.Grade(r.Style, r.Technical)) // recomputed from the numbers stored with the text
+	}
+	return savedDTO{
+		analysisDTO: analysisDTO{
+			Symbol: r.Symbol, Style: string(r.Style), Margin: r.Margin, Locale: r.Locale, Text: r.Text, Model: r.Model,
+			GeneratedAt: r.GeneratedAt, Technical: toTechnicalDTO(r.Technical), Data: toDataDTO(r.Data), Sections: r.Sections,
+			Criteria: crit, Verdict: string(r.Verdict), DroppedParts: r.Dropped, SavedID: &r.ID, HasChart: r.ChartKey != "",
+		},
+		ID: r.ID, SavedAt: r.SavedAt, CapturedAt: r.ChartCapturedAt,
+	}
+}
+
+// chartDTO answers an upload: the picture of the reading and when it was taken.
+type chartDTO struct {
+	HasChart   bool       `json:"hasChart"`
+	CapturedAt *time.Time `json:"chartCapturedAt"`
 }
 
 // answerDTO is the reply to a question about one symbol.

@@ -560,7 +560,33 @@
       "dropped": "{count, plural, one {# point} other {# points}} from the AI removed because the figures did not match the data above.",
       "numbersTitle": "Numbers the AI used",
       "analyzedAt": "Analyzed at {time} on {date}",
-      "outdated": "The numbers have changed significantly since this analysis. Press Analyze again to update."
+      "outdated": "The numbers have changed significantly since this analysis. Press Analyze again to update.",
+      "chartNotSaved": "Could not save the chart picture of this reading."
+    },
+    "saved": {
+      "title": "Saved readings",
+      "note": "Keeps your 50 most recent readings, visible only to you. Each comes with a picture of the chart at the time of the analysis.",
+      "empty": "No readings for this symbol yet. Each time you press Analyze, the result is kept here.",
+      "error": "Could not load the saved readings.",
+      "errorOne": "Could not load this reading.",
+      "withMargin": "with margin",
+      "hasChart": "has a chart picture",
+      "delete": "Delete reading",
+      "confirmDelete": "Delete",
+      "cancel": "Cancel",
+      "deleteFailed": "Could not delete the reading, try again later.",
+      "verdict": {
+        "buy": "Conclusion: Buy",
+        "not_yet": "Conclusion: Not yet",
+        "insufficient": "Conclusion: not enough data"
+      },
+      "chart": {
+        "title": "Chart at the time of the analysis",
+        "alt": "Picture of the {symbol} price chart at the time of the analysis",
+        "taken": "Taken {date}",
+        "none": "This reading has no chart picture.",
+        "failed": "Could not load the chart picture."
+      }
     },
     "technical": {
       "trend": "Trend (thousand VND)",

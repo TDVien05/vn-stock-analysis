@@ -560,7 +560,33 @@
       "dropped": "Đã bỏ {count} ý của AI vì số liệu không khớp với dữ liệu ở trên.",
       "numbersTitle": "Số liệu AI đã dùng",
       "analyzedAt": "Phân tích lúc {time} {date}",
-      "outdated": "Số liệu đã thay đổi đáng kể từ lúc phân tích, bấm Phân tích lại để cập nhật."
+      "outdated": "Số liệu đã thay đổi đáng kể từ lúc phân tích, bấm Phân tích lại để cập nhật.",
+      "chartNotSaved": "Chưa lưu được ảnh biểu đồ của nhận định này."
+    },
+    "saved": {
+      "title": "Nhận định đã lưu",
+      "note": "Giữ tối đa 50 nhận định gần nhất, chỉ bạn xem được. Mỗi nhận định kèm ảnh biểu đồ tại thời điểm phân tích.",
+      "empty": "Chưa có nhận định nào cho mã này. Mỗi lần bấm Phân tích, kết quả được lưu ở đây.",
+      "error": "Chưa tải được danh sách nhận định đã lưu.",
+      "errorOne": "Chưa tải được nhận định này.",
+      "withMargin": "có ký quỹ",
+      "hasChart": "có ảnh biểu đồ",
+      "delete": "Xóa nhận định",
+      "confirmDelete": "Xóa",
+      "cancel": "Hủy",
+      "deleteFailed": "Chưa xóa được nhận định, thử lại sau.",
+      "verdict": {
+        "buy": "Kết luận: Nên mua",
+        "not_yet": "Kết luận: Chưa nên mua",
+        "insufficient": "Kết luận: không đủ dữ liệu"
+      },
+      "chart": {
+        "title": "Biểu đồ lúc phân tích",
+        "alt": "Ảnh biểu đồ giá của {symbol} tại thời điểm phân tích",
+        "taken": "Chụp lúc {date}",
+        "none": "Nhận định này không có ảnh biểu đồ.",
+        "failed": "Chưa tải được ảnh biểu đồ."
+      }
     },
     "technical": {
       "trend": "Xu hướng (nghìn đồng)",

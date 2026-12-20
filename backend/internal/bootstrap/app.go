@@ -174,11 +174,16 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	insightSvc, err := newInsight(pool, rdb, cfg, chat, marketQuery, stockQuery, marketStatus, log)
+	if err != nil {
+		return err
+	}
 	insighthttp.Routes(v1, insighthttp.Deps{
 		Log:         log,
-		Analyst:     newInsight(rdb, chat, marketQuery, stockQuery, marketStatus, log),
+		Analyst:     insightSvc,
 		Auth:        authhttp.RequireAuth(authSvc),
 		IsAdmin:     authhttp.IsAdmin,
+		UserID:      authhttp.UserID,
 		RateLimiter: platformredis.NewRateLimiter(rdb),
 		RateMax:     cfg.InsightRateMax,
 		RateWin:     cfg.InsightRateWin,

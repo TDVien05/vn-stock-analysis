@@ -142,8 +142,35 @@ export const analysisSchema = z.object({
   verdict: z.enum(['buy', 'not_yet', 'insufficient']).optional(),
   /** Lines and sentences removed because their numbers did not match the data. */
   droppedParts: z.number(),
+  /** The kept copy of this reading (null when it could not be saved) and whether it has its chart picture. */
+  savedId: z.string().nullable().default(null),
+  hasChart: z.boolean().default(false),
 });
 export type Analysis = z.infer<typeof analysisSchema>;
+
+/** One row of the saved list: no text. */
+export const savedItemSchema = z.object({
+  id: z.string(),
+  symbol: z.string(),
+  style: z.enum(STYLES),
+  margin: z.boolean(),
+  locale: z.string(),
+  verdict: z.enum(['buy', 'not_yet', 'insufficient']).optional(),
+  generatedAt: z.string(),
+  savedAt: z.string(),
+  hasChart: z.boolean(),
+  chartCapturedAt: z.string().nullable(),
+});
+export type SavedItem = z.infer<typeof savedItemSchema>;
+export const savedListSchema = z.array(savedItemSchema);
+
+/** A saved reading in full: the analysis shape plus when it was kept and when its picture was taken. */
+export const savedReadingSchema = analysisSchema.extend({
+  id: z.string(),
+  savedAt: z.string(),
+  chartCapturedAt: z.string().nullable(),
+});
+export type SavedReading = z.infer<typeof savedReadingSchema>;
 
 export const answerSchema = z.object({
   symbol: z.string(),

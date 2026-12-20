@@ -1,5 +1,5 @@
-// Package minio keeps the journal images in their own private MinIO bucket.
-package minio
+// Package objectstore keeps private files (journal images, insight charts) in one MinIO bucket per feature.
+package objectstore
 
 import (
 	"bytes"
@@ -10,8 +10,6 @@ import (
 
 	miniogo "github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
-
-	"stock-analysis/backend/internal/journal/port/out"
 )
 
 // Config says where the store is. Credentials come only from env.
@@ -23,7 +21,7 @@ type Config struct {
 	Bucket    string
 }
 
-// Store implements out.Files.
+// Store is one bucket; it satisfies the Files ports of the features that use it.
 type Store struct {
 	c      *miniogo.Client
 	bucket string
@@ -31,8 +29,6 @@ type Store struct {
 	mu    sync.Mutex
 	ready bool
 }
-
-var _ out.Files = (*Store)(nil)
 
 // New builds the client. It does not contact MinIO: the bucket is created on first use, so the API can
 // start even while MinIO is still coming up.

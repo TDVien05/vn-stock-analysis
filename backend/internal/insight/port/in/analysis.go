@@ -20,8 +20,10 @@ type Snapshot struct {
 // Analysis is an AI reading of a symbol for one investment style. It assesses the data against the
 // style's criteria; it never says to buy or sell.
 type Analysis struct {
-	// ReadingID lets the caller save this reading for a while (empty when it could not be held).
-	ReadingID string
+	// SavedID is the kept copy of this reading (empty when it could not be saved); HasChart says whether it
+	// already has its chart picture.
+	SavedID  string
+	HasChart bool
 	// Sections are the headings the model was told to write, in order, so a client can split Text.
 	Sections    []string
 	Symbol      string
@@ -66,11 +68,13 @@ type Analyst interface {
 // Library keeps a user's saved readings. Every call is scoped to userID: someone else's reading is
 // domain.ErrNotFound.
 type Library interface {
-	// Save keeps a reading this server generated for the same user (by its ReadingID). Saving the same
-	// reading twice returns the first copy.
-	Save(ctx context.Context, userID, readingID string) (domain.SavedReading, error)
-	// Saved lists the user's readings, newest first, without their text. symbol filters when not empty.
+	// Saved lists the user's readings, newest first. symbol filters when not empty.
 	Saved(ctx context.Context, userID, symbol string) ([]domain.SavedReading, error)
 	SavedOne(ctx context.Context, userID, id string) (domain.SavedReading, error)
 	DeleteSaved(ctx context.Context, userID, id string) error
+	// AttachChart keeps a PNG of the chart for a reading that has none yet; a reading that has one is left
+	// as it is. It validates the bytes (domain.ErrChartType, ErrChartTooLarge, ErrChartSize).
+	AttachChart(ctx context.Context, userID, id string, png []byte) (domain.SavedReading, error)
+	// SavedChart returns the picture and its content type; a reading without one is domain.ErrNotFound.
+	SavedChart(ctx context.Context, userID, id string) ([]byte, string, error)
 }

@@ -151,7 +151,7 @@ Thứ tự đề xuất sau P1-P8: **chạy Q4 lấy baseline → Q13 → Q2**, 
 
 ### [ ] P8. Dọn dẹp
 
-- [ ] **Lưu nhận định**: `application/saved.go`, `domain/saved.go`, `SavedStore`, `ReadingID`, `MaxSaved` có code nhưng không có route, migration hay adapter. **Hỏi trước**: làm nốt (gộp với Q5) hay xoá.
+- [x] **Lưu nhận định**: làm nốt thay vì xoá (chủ dự án chốt, backlog I10, 21/12/2026). Lưu tự động mỗi lần phân tích, tối đa 50 bản gần nhất mỗi người, kèm ảnh biểu đồ lúc đó (bảng `ai_insights`, migration `000012`, MinIO `INSIGHT_BUCKET`); luồng giữ-rồi-bấm-lưu (`hold`, `ReadingID`, `ErrReadingExpired`, `ErrSaveLimit`) đã bỏ. Xem BE_ARCHITECTURE mục insight.
 - [x] Các hạng mục Q1-Q11 còn nhắc BCTC: đã viết lại cho đúng phạm vi hiện tại (19/12/2026).
 - [x] Làm Q4 (bộ eval): xong công cụ và bộ ca cố định; **chờ người dùng** chạy với model thật để có baseline.
 
@@ -240,6 +240,8 @@ go run ./cmd/ai-eval -live -out eval.json  # gọi LLM_MODEL_CHAT từ env, TỐ
 ### [ ] Q5. Lưu mọi bản phân tích và thu thập lỗi thật
 
 **Mục tiêu**: xem lại được câu sai, biến lỗi thật thành ca eval.
+
+**Tình trạng (21/12/2026)**: phần *lưu* của tab Phân tích đã xong theo hướng riêng tư từng người: bảng `ai_insights` lưu văn bản, số liệu, trạng thái dữ liệu, model, phiên bản prompt, số ý bị loại, kết luận và ảnh biểu đồ; chưa lưu hash facts, token, chi phí, chưa có thời hạn giữ theo env (chỉ giới hạn 50 bản/người), chưa có nút báo lỗi (bước 3-5) và admin chưa xem được bản của người khác (có chủ đích: nhận định riêng tư). Các bước 1-2 bên dưới là kế hoạch ban đầu, chưa cập nhật theo đó.
 
 **Cách làm**
 1. `news_summaries` bị xoá sau `NEWS_SUMMARY_RETENTION` (365 ngày): bảng `ai_insights` nên có thời hạn giữ tương tự, cấu hình qua env.

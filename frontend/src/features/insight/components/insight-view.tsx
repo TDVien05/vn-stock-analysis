@@ -1,14 +1,17 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useSession } from '@/features/auth';
 import { PriceChartPanel, useStreamingSymbols } from '@/features/stocks';
 import { Link, useRouter } from '@/i18n/navigation';
 import { AiDisclaimer } from '@/shared/components/ai';
 import { Button, Input, Label, Panel, Segmented, Skeleton, Term, ToggleButton } from '@/shared/components/ui';
+import { captureChartPng } from '@/shared/utils/capture-svg';
 import { formatDate } from '@/shared/utils/format';
 import { useAnalyze, useSnapshot } from '../hooks/use-insight';
+import { uploadChart } from '../api/insight-api';
 import { errorKey } from '../lib/format';
 import { readingOutdated } from '../lib/moved';
 import { STYLES, type Analysis, type Style, type Technical } from '../types';
@@ -17,6 +20,7 @@ import { CriteriaList } from './criteria-list';
 import { DataNotice } from './data-notice';
 import { ReadingNumbers } from './reading-numbers';
 import { ReadingSections } from './reading-sections';
+import { SavedPanel } from './saved-panel';
 import { SignalList } from './signal-list';
 import { TechnicalTable } from './technical-table';
 
@@ -119,6 +123,8 @@ function SymbolInsight({ symbol }: { symbol: string }) {
   const locale = useLocale();
   const snap = useSnapshot(symbol);
   const [style, setStyle] = useState<Style>('long_term'); // shared by the criteria table and the reading
+  const { isAuthenticated } = useSession();
+  const chart = useRef<HTMLDivElement>(null); // the chart on screen, drawn into the picture kept with a reading
 
   if (snap.isLoading) {
     return (
@@ -140,23 +146,39 @@ function SymbolInsight({ symbol }: { symbol: string }) {
   }
   const s = snap.data;
   return (
-    <div className="grid items-stretch gap-4 lg:grid-cols-12">
-      <div className="flex flex-col gap-4 lg:col-span-7">
-        <Panel title={t('data', { symbol })}>
-          <div className="mt-3 space-y-5">
-            <DataNotice status={s.data} lastDate={s.technical.lastDate} />
-            <SignalList t={s.technical} />
-            <CriteriaList style={style} criteria={s.criteria[style]} />
-            <TechnicalTable t={s.technical} />
+    <div className="space-y-4">
+      <div className="grid items-stretch gap-4 lg:grid-cols-12">
+        <div className="flex flex-col gap-4 lg:col-span-7">
+          <Panel title={t('data', { symbol })}>
+            <div className="mt-3 space-y-5">
+              <DataNotice status={s.data} lastDate={s.technical.lastDate} />
+              <SignalList t={s.technical} />
+              <CriteriaList style={style} criteria={s.criteria[style]} />
+              <TechnicalTable t={s.technical} />
+            </div>
+          </Panel>
+          {/* Same daily bars and the same indicator formulas as the table and the reading. */}
+          <div ref={chart} className="flex flex-1 flex-col">
+            <PriceChartPanel
+              symbol={symbol}
+              initial={{ ma: true, rsi: true, macd: true }}
+              className="flex-1"
+            />
           </div>
-        </Panel>
-        {/* Same daily bars and the same indicator formulas as the table and the reading. */}
-        <PriceChartPanel symbol={symbol} initial={{ ma: true, rsi: true, macd: true }} className="flex-1" />
+        </div>
+        <div className="flex flex-col gap-4 lg:col-span-5">
+          <Reading
+            symbol={symbol}
+            locale={locale}
+            style={style}
+            onStyle={setStyle}
+            live={s.technical}
+            capture={() => captureChartPng(chart.current)}
+          />
+          <AskPanel symbol={symbol} className="flex-1" />
+        </div>
       </div>
-      <div className="flex flex-col gap-4 lg:col-span-5">
-        <Reading symbol={symbol} locale={locale} style={style} onStyle={setStyle} live={s.technical} />
-        <AskPanel symbol={symbol} className="flex-1" />
-      </div>
+      {isAuthenticated && <SavedPanel symbol={symbol} />}
     </div>
   );
 }
@@ -178,6 +200,7 @@ function Reading({
   style,
   onStyle,
   live,
+  capture,
 }: {
   symbol: string;
   locale: string;
@@ -185,8 +208,11 @@ function Reading({
   onStyle: (s: Style) => void;
   /** The live indicators: they keep moving while the reading shown stays as written. */
   live: Technical;
+  /** Draws the chart on screen now; null when it cannot. Never rejects. */
+  capture: () => Promise<Blob | null>;
 }) {
   const t = useTranslations('insight');
+  const qc = useQueryClient();
   const { isAuthenticated } = useSession();
   const [margin, setMargin] = useState(false);
   const run = useAnalyze(symbol);
@@ -194,15 +220,31 @@ function Reading({
   const [shown, setShown] = useState<Analysis | null>(null);
   // Set when a re-run returned the very reading already on screen: nothing was analyzed again.
   const [unchanged, setUnchanged] = useState(false);
+  // The reading is kept without its chart picture: capturing or uploading failed.
+  const [chartMissing, setChartMissing] = useState(false);
+
+  const keepChart = (next: Analysis, picture: Promise<Blob | null>) => {
+    const saved = ['insight', 'saved'];
+    void qc.invalidateQueries({ queryKey: saved });
+    if (!next.savedId || next.hasChart) return;
+    const id = next.savedId;
+    void picture
+      .then((png) => (png ? uploadChart(id, png) : Promise.reject(new Error('no picture'))))
+      .then(() => qc.invalidateQueries({ queryKey: saved }))
+      .catch(() => setChartMissing(true));
+  };
 
   const analyze = () => {
     setUnchanged(false);
+    setChartMissing(false);
+    const picture = capture(); // the chart as it is now, not as it is when the answer arrives
     run.mutate(
       { style, margin },
       {
         onSuccess: (next) => {
           setUnchanged(shown?.generatedAt === next.generatedAt);
           setShown(next);
+          keepChart(next, picture);
         },
       },
     );
@@ -272,7 +314,10 @@ function Reading({
             </p>
             <ReadingSections text={shown.text} headings={shown.sections} />
             {shown.technical && readingOutdated(shown.technical, live) && (
-              <p role="status" className="rounded-lg border border-hairline bg-fill px-3 py-2 text-sm text-text">
+              <p
+                role="status"
+                className="rounded-lg border border-hairline bg-fill px-3 py-2 text-sm text-text"
+              >
                 {t('reading.outdated')}
               </p>
             )}
@@ -280,7 +325,10 @@ function Reading({
             <p className="text-xs text-text-muted">
               {t('reading.meta', { model: shown.model, date: date(shown.generatedAt) })}
             </p>
-            {shown.technical && <ReadingNumbers technical={shown.technical} generatedAt={shown.generatedAt} />}
+            {chartMissing && <p className="text-xs text-text-muted">{t('reading.chartNotSaved')}</p>}
+            {shown.technical && (
+              <ReadingNumbers technical={shown.technical} generatedAt={shown.generatedAt} />
+            )}
           </div>
         )}
         <p className="text-xs text-text-muted">
