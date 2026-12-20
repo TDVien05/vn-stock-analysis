@@ -146,3 +146,37 @@ func TestCheckBodyAcceptsTheGradingThresholds(t *testing.T) {
 		}
 	}
 }
+
+// Phrasings a live run (21/12/2026) had removed although every number was right: negated and failed checks,
+// "at least"/"từ ... trở lên", two thresholds with units, and several windows sharing one unit.
+func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
+	// The facts: ATR14 2.3%, ADX14 19.9, RSI14 44.8, trading value 45.3 billion, changes -1.9, -3.6, -6.8.
+	for _, l := range []string{
+		"Biến động: ATR14 là 2.3% giá, không trên 2.5% và không quá 4%.",
+		"ATR14 is 2.3% of the price, at most 4 and less than 2.5.",
+		"ATR14 là 2.3% (< 2.5), ADX14 là 19.9 (< 20).",
+		"ADX14 là 19.9, thấp hơn 20.",
+		"ADX14 là 19.9, chưa đạt 20.",
+		"ADX14 is 19.9: it fails the check of at least 20.",
+		"Thanh khoản: giá trị giao dịch bình quân 20 phiên là 45.3 tỷ đồng, từ 20 tỷ trở lên.",
+		"The average trading value of 20 bars is 45.3 billion VND, above the 20 billion and 5 billion thresholds.",
+		"Thay đổi giá 20, 60 và 120 phiên lần lượt là -1.9%, -3.6% và -6.8%.",
+		"The price changed by -1.9%, -3.6% and -6.8% over 20, 60 and 120 bars.",
+		"The 120- and 250-bar changes matter for this style.",
+	} {
+		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) != 0 {
+			t.Errorf("%q wrongly rejected: %v", l, bad)
+		}
+	}
+	for _, l := range []string{
+		"ATR14 is 2.3%, at least 4.",
+		"ADX14 là 19.9, cao hơn 25.",
+		"Giá trị giao dịch trung bình 20 phiên là 45.3 tỷ đồng, thấp hơn 20 tỷ đồng.",
+		"Thay đổi giá 20, 60 và 120 phiên lần lượt là -1.9%, -6.8% và -3.6%.",
+		"ADX14 là 19.9, doanh thu tăng 20, 60 và 33 phần trăm.",
+	} {
+		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) == 0 {
+			t.Errorf("%q must be rejected", l)
+		}
+	}
+}

@@ -64,7 +64,8 @@
 | I8 | AI_QUALITY P7: nhận định gắn với ảnh chụp số liệu, khối lượng so cùng giờ | P1 | xong | `BE/insight/domain/volume_time.go`, `moved.go`, `BE/bootstrap/worker_stocks.go` (nến 15 phút), `FE/features/insight/components/reading-numbers.tsx` |
 | I9 | AI_QUALITY P8: viết lại Q1-Q11 cho đúng phạm vi, bộ eval Q4 (phần không gọi model) | P2 | xong | `BE/cmd/ai-eval`, `BE/insight/application/eval.go`, `docs/AI_QUALITY.md` |
 | I10 | AI_QUALITY P8: tự lưu nhận định kèm ảnh biểu đồ | P1 | xong | `BE/insight/application/saved.go`, migration `000012`, `FE/features/insight/components/saved-panel.tsx`, `FE/shared/utils/capture-svg.ts` |
-| I11 | Đo baseline cho `insight-v9` bằng model thật (Q4) | P1 | chưa làm | `BE/cmd/ai-eval` đã chạy được, mới thử với AI giả. Xem câu hỏi C8 |
+| I11 | Đo baseline bằng model thật (Q4) | P1 | xong | Chạy 21/12/2026 với `insight-v10`: 81,9% số khớp, hỏi lại 100%, 0,61 USD. Phần lớn là bộ kiểm bắt nhầm, đã sửa ở `BE/insight/domain/evidence.go` |
+| I12 | Đo lại sau khi sửa bộ kiểm số | P1 | chờ tôi | Xem câu hỏi C10 |
 
 ## §5 Danh sách theo dõi
 
@@ -137,6 +138,7 @@
 | Mã | Câu hỏi | Phương án đề xuất |
 |---|---|---|
 | C9 | PyPI đã **cách ly toàn bộ vnstock từ 24/09/2026** để rà soát bảo mật, `pip install vnstock` không chạy. Giấy phép vnstock chỉ cho dùng cá nhân/học tập/nghiên cứu và đòi thoả thuận riêng nếu sản phẩm chủ yếu cho bên thứ ba truy xuất dữ liệu; thế hệ 6 cần gói trả phí và khoá của từng nguồn. Vẫn dùng, đổi nguồn, hay nhập CSV? | Nhập CSV (mã, ngành, số cổ phiếu lưu hành, ban lãnh đạo, cổ đông lớn) do chủ dự án cung cấp. Không cài bản GitHub khi PyPI còn cách ly. |
+| C10 | Chạy bộ đo AI thêm một lần để biết bộ kiểm số sau khi sửa còn bắt nhầm bao nhiêu? C8 mới duyệt một lần, đã dùng. | Đồng ý, khoảng 0,6 USD. Mục tiêu: hỏi lại dưới 30%, số khớp trên 95%. |
 
 ### Bảng ngưỡng đã duyệt (C4)
 
@@ -168,3 +170,4 @@
 | 8 | 20/12/2026 | Đăng nhập Google (A3) | Không có lỗi mới; thêm test Postgres thật cho `LinkGoogle` |
 | 9 | 21/12/2026 | Ngưỡng tiêu chí (I7), nhận định gắn với số liệu lúc phân tích, khối lượng so cùng giờ (I8) | TimescaleDB **không** có khối lượng theo khung giờ như C5 giả định: worker lấy thêm nến 15 phút từ DNSE vào Redis (khoảng 2% hạn mức) |
 | 10 | 21/12/2026 | Tự lưu nhận định kèm ảnh biểu đồ (I10), hướng dẫn Gmail (A6); thử chụp biểu đồ trong Edge thật | Nút mở nhận định có `aria-label` che mất ngày và phong cách với trình đọc màn hình (đã sửa) |
+| 11 | 21/12/2026 | Chạy bộ đo AI với model thật (I11) | Bộ kiểm số bắt nhầm câu giải thích ngưỡng và danh sách kỳ, làm mất dòng chấm tiêu chí và gọi model hai lần (đã sửa, có test) |

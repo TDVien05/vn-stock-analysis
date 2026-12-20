@@ -126,8 +126,14 @@ var (
 	negatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not)\s+$`)
 	cmpRe     = regexp.MustCompile(`dưới|trên|vượt|ngưỡng|mức|below|above|over|under|threshold`)
 	lowerCmp  = regexp.MustCompile(`dưới|below|under`)
-	negWords  = regexp.MustCompile(`giảm|thấp hơn|dưới|âm|mất|kém|below|under|down|fell|lower|lost|negative`)
-	posWords  = regexp.MustCompile(`tăng|cao hơn|trên|vượt|dương|above|over|up|rose|higher|gain|positive`)
+	// In a body a threshold is explained in more ways, and a negated or failed check makes no claim to verify.
+	bodyCmpRe    = regexp.MustCompile(cmpRe.String() + `|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?`)
+	bodyLowerCmp = regexp.MustCompile(lowerCmp.String() + `|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
+	notCheckedRe = regexp.MustCompile(`không|chưa|ngoài|not|neither|nor|outside|fail(?:s|ed)?`)
+	windowListRe = regexp.MustCompile(`\d+(?:-?\s*(?:,\s*(?:and|và)?|/|and|và|or|hoặc|hay)\s*\d+)+[\s-]*(?:phiên|ngày|bars?|sessions?|days?)`)
+	intRe        = regexp.MustCompile(`\d+`)
+	negWords     = regexp.MustCompile(`giảm|thấp hơn|dưới|âm|mất|kém|below|under|down|fell|lower|lost|negative`)
+	posWords     = regexp.MustCompile(`tăng|cao hơn|trên|vượt|dương|above|over|up|rose|higher|gain|positive`)
 	// Strength words give a direction only against the index: "áp lực bán mạnh hơn" says nothing about a sign.
 	negRel = regexp.MustCompile(`yếu hơn|underperform(?:ed|s)?|weaker|` + negWords.String())
 	posRel = regexp.MustCompile(`mạnh hơn|outperform(?:ed|s)?|stronger|` + posWords.String())
@@ -174,6 +180,12 @@ type mention struct {
 
 type window struct{ val, pos int }
 
+// windowList is several window lengths sharing one unit: "20, 60 and 120 bars". Body lines only.
+type windowList struct {
+	start, end int
+	vals       []int
+}
+
 type cited struct {
 	text       string
 	start, end int
@@ -195,6 +207,7 @@ type reader struct {
 	facts    []evFact
 	mentions []mention
 	windows  []window
+	lists    []windowList
 	clauses  [][2]int
 	nums     []cited
 	body     bool // a line of the body of a reading, judged more leniently than a conclusion
@@ -244,6 +257,23 @@ func newReader(line string, bars int, facts []evFact, body bool) *reader {
 		if (v == 14 || v == 20 || v == 50 || v == 60 || v == 120 || v == 200 || v == 250 || v == bars) && leftOK(m[2], true) && !unicode.IsLetter(next) {
 			masks = append(masks, [2]int{m[2], m[3]})
 			r.windows = append(r.windows, window{v, m[2]})
+		}
+	}
+	if body {
+		for _, m := range windowListRe.FindAllStringIndex(line, -1) {
+			next, _ := utf8.DecodeRuneInString(line[m[1]:])
+			if l := (windowList{start: m[0], end: m[1]}); leftOK(m[0], true) && !unicode.IsLetter(next) {
+				ok := true
+				for _, d := range intRe.FindAllStringIndex(line[m[0]:m[1]], -1) {
+					v, _ := strconv.Atoi(line[m[0]+d[0] : m[0]+d[1]])
+					ok = ok && slices.Contains([]int{14, 20, 50, 60, 120, 200, 250, bars}, v)
+					l.vals = append(l.vals, v)
+				}
+				if ok {
+					masks = append(masks, [2]int{m[0], m[1]})
+					r.lists = append(r.lists, l)
+				}
+			}
 		}
 	}
 	for _, p := range []struct {
@@ -339,6 +369,33 @@ func (r *reader) windowNear(pos, lo, hi int) (val int, ok bool) {
 	return
 }
 
+// windowOf is the window length a number belongs to: by its place next to a list ("over 20, 60 and 120 bars
+// it changed 1, 2 and 3 percent", or the values first and the list after), else the nearest one.
+func (r *reader) windowOf(n cited, lo, hi int) (val int, ok bool) {
+	for _, l := range r.lists {
+		i := 0 // numbers between the list and n
+		for _, o := range r.nums {
+			if o.start >= l.end && o.start < n.start || o.start > n.start && o.start < l.start {
+				i++
+			}
+		}
+		between := func(a, b int) bool {
+			return slices.ContainsFunc(r.windows, func(w window) bool { return w.pos >= a && w.pos < b })
+		}
+		if n.start < l.start {
+			if i = len(l.vals) - 1 - i; between(n.end, l.start) {
+				continue
+			}
+		} else if between(l.end, n.start) {
+			continue
+		}
+		if i >= 0 && i < len(l.vals) {
+			return l.vals[i], true
+		}
+	}
+	return r.windowNear(n.start, lo, hi)
+}
+
 func signedFact(name string) bool {
 	for _, p := range []string{"closeVs", "change", "netVolume", "macd", "vsIndex"} {
 		if strings.HasPrefix(name, p) {
@@ -358,8 +415,8 @@ var (
 	ofRe        = regexp.MustCompile(`^(?:trên|out of|of)\s+[1-9]`) // "3 trên 5 tiêu chí"
 	hypRe       = regexp.MustCompile(`nếu|liệu|hay không|whether|if`)
 	cueRe       = regexp.MustCompile(`(?:ngưỡng|vùng|mức|threshold|zone|level|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$`)
-	rangeBefore = regexp.MustCompile(`(\d+(?:[.,]\d+)?)\s*(?:[-–−]|và|and|to|đến)\s*$`)
-	rangeAfter  = regexp.MustCompile(`^\s*(?:[-–−]|và|and|to|đến)\s*(\d+(?:[.,]\d+)?)`)
+	rangeBefore = regexp.MustCompile(`(\d+(?:[.,]\d+)?)(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*$`)
+	rangeAfter  = regexp.MustCompile(`^(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*(\d+(?:[.,]\d+)?)`)
 	valueRe     = regexp.MustCompile(`(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
 )
 
@@ -470,7 +527,7 @@ func (r *reader) judgeAs(n cited) int {
 			continue
 		}
 		if m := factWin.FindStringSubmatch(f.name); m != nil {
-			if w, ok := r.windowNear(n.start, lo, hi); ok && strconv.Itoa(w) != m[1] {
+			if w, ok := r.windowOf(n, lo, hi); ok && strconv.Itoa(w) != m[1] {
 				continue
 			}
 		}
@@ -519,7 +576,14 @@ func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool
 		return 0, false
 	}
 	ctx := r.s[lo:n.start]
-	cmp := words(cmpRe, ctx)
+	cmps, lower := cmpRe, lowerCmp
+	if r.body {
+		if len(words(notCheckedRe, ctx)) > 0 {
+			return neutral, true // "not below 2.5", "fails the check of at least 20"
+		}
+		cmps, lower = bodyCmpRe, bodyLowerCmp
+	}
+	cmp := words(cmps, ctx)
 	claims := r.body && valueRe.MatchString(ctx) // "RSI is 70" claims a value, "the 30-70 zone" does not
 	if len(cmp) == 0 {
 		return neutral, r.body && !claims && r.thresholdCue(n, owner, ctx)
@@ -538,12 +602,12 @@ func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool
 	for _, m := range cmp {
 		if w := ctx[m[0]:m[1]]; w != "ngưỡng" && w != "mức" && w != "threshold" {
 			dir = 1
-			if lowerCmp.MatchString(w) {
+			if lower.MatchString(w) {
 				dir = -1
 			}
 		}
 	}
-	if found && (dir == 0 && !claims || dir < 0 && real < tv || dir > 0 && real > tv) {
+	if found && (dir == 0 && !claims || dir < 0 && real <= tv || dir > 0 && real >= tv) {
 		return neutral, true
 	}
 	if r.body && len(words(hypRe, r.s[lo:min(hi, len(r.s))])) > 0 {
