@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/i18n/messages/en.json';
 import { InsightView } from './insight-view';
 
-const session = vi.hoisted(() => ({ isAuthenticated: true }));
+const session = vi.hoisted(() => ({ isAuthenticated: true, user: undefined as { id: string } | undefined }));
 vi.mock('@/features/auth', () => ({ useSession: () => session }));
 const capture = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/utils/capture-svg', () => ({ captureChartPng: capture }));
@@ -83,8 +83,22 @@ const tech = {
   ],
 };
 const checks = [
-  { code: 'close_above_sma200', pass: false, values: [{ name: 'close', value: 47.6 }, { name: 'sma200', value: 61.31 }] },
-  { code: 'sma50_above_sma200', pass: false, values: [{ name: 'sma50', value: 51.09 }, { name: 'sma200', value: 61.31 }] },
+  {
+    code: 'close_above_sma200',
+    pass: false,
+    values: [
+      { name: 'close', value: 47.6 },
+      { name: 'sma200', value: 61.31 },
+    ],
+  },
+  {
+    code: 'sma50_above_sma200',
+    pass: false,
+    values: [
+      { name: 'sma50', value: 51.09 },
+      { name: 'sma200', value: 61.31 },
+    ],
+  },
 ];
 const criteria = {
   long_term: [
@@ -117,13 +131,16 @@ const analysis = {
 
 function renderView() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(
+  // A new element each time: an identical one would let React skip the render.
+  const ui = () => (
     <QueryClientProvider client={qc}>
       <NextIntlClientProvider locale="en" messages={en}>
         <InsightView initialSymbol="FPT" />
       </NextIntlClientProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const view = render(ui());
+  return { ...view, again: () => view.rerender(ui()) };
 }
 
 beforeEach(() => {
@@ -135,6 +152,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   session.isAuthenticated = true;
+  session.user = undefined;
 });
 
 describe('InsightView', () => {
@@ -178,7 +196,10 @@ describe('InsightView', () => {
   /** Answers the snapshot, the analysis and the chart upload by their path; returns the calls made. */
   function routed(saved: { savedId: string | null; hasChart: boolean }, upload = 200) {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      if (init?.method === 'PUT') return upload === 200 ? json(200, { hasChart: true }) : json(upload, { error: { code: 'x', message: 'x' } });
+      if (init?.method === 'PUT')
+        return upload === 200
+          ? json(200, { hasChart: true })
+          : json(upload, { error: { code: 'x', message: 'x' } });
       if (url.endsWith('/analysis')) return json(200, { ...analysis, ...saved });
       return json(200, snapshot);
     });
@@ -201,6 +222,62 @@ describe('InsightView', () => {
     expect(put[1].body).toBeInstanceOf(Blob);
     expect(capture).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(en.insight.reading.chartNotSaved)).not.toBeInTheDocument();
+  });
+
+  it('still uploads the picture when the page was left while the AI worked', async () => {
+    let answer: (r: Response) => void = () => {};
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') return json(200, { hasChart: true });
+      if (url.endsWith('/analysis')) return new Promise<Response>((res) => (answer = res));
+      return json(200, snapshot);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const view = renderView();
+    await screen.findByText('47.60');
+    fireEvent.click(screen.getByRole('button', { name: en.insight.reading.run }));
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some((c) => String(c[0]).endsWith('/analysis'))).toBe(true),
+    );
+    view.unmount();
+    answer(json(200, { ...analysis, savedId: 's1', hasChart: false }));
+    await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[1]?.method === 'PUT')).toBe(true));
+  });
+
+  it('takes the private reading and answers off the screen when the session ends', async () => {
+    session.user = { id: 'u1' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('/analysis')
+          ? json(200, { ...analysis, savedId: null })
+          : url.endsWith('/ask')
+            ? json(200, {
+                symbol: 'FPT',
+                question: 'How is the trend?',
+                answer: 'Private answer.',
+                model: 'm',
+                generatedAt: '2026-12-12T08:00:00Z',
+                data: { state: 'closed', sessionDate: '2026-12-11' },
+                droppedParts: 0,
+              })
+            : json(200, snapshot),
+      ),
+    );
+    const view = renderView();
+    await screen.findByText('47.60');
+    fireEvent.click(screen.getByRole('button', { name: en.insight.reading.run }));
+    await screen.findByText(/test\/chat/); // the reading's own line
+    fireEvent.change(screen.getByRole('textbox', { name: en.insight.ask.label }), {
+      target: { value: 'How is the trend?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: en.insight.ask.send }));
+    await screen.findByText('Private answer.');
+
+    session.user = undefined;
+    session.isAuthenticated = false;
+    view.again();
+    expect(screen.queryByText(/test\/chat/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Private answer.')).not.toBeInTheDocument();
   });
 
   it('does not upload when the reading has its picture already or was not kept', async () => {

@@ -3,7 +3,16 @@ import { useLocale } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { ApiError } from '@/shared/lib/http-client';
 import { useSession } from '@/features/auth';
-import { analyze, ask, deleteSaved, getChart, getSaved, getSnapshot, listSaved } from '../api/insight-api';
+import {
+  analyze,
+  ask,
+  deleteSaved,
+  getChart,
+  getSaved,
+  getSnapshot,
+  listSaved,
+  uploadChart,
+} from '../api/insight-api';
 import type { Style } from '../types';
 
 /** While the worker catches up (stale data or a symbol it has not fetched yet) poll fast, then slow down. */
@@ -44,12 +53,41 @@ export function useSnapshot(symbol: string | null) {
   return q;
 }
 
+/**
+ * The chart picture is passed through the variables and kept here, in the mutation's own onSuccess: the one given
+ * to mutate() is skipped when the component is gone (symbol, page or language changed while the AI worked),
+ * which would lose the picture of a reading already paid for.
+ */
 export function useAnalyze(symbol: string | null) {
   const locale = useLocale();
+  const qc = useQueryClient();
+  const { user } = useSession();
   return useMutation({
-    mutationFn: (v: { style: Style; margin: boolean }) => analyze(symbol as string, { ...v, locale }),
+    mutationFn: ({ style, margin }: AnalyzeVars) => analyze(symbol as string, { style, margin, locale }),
+    onSuccess: (next, { picture, onChartMissing }) => {
+      void qc.invalidateQueries({ queryKey: ['insight', 'saved'] });
+      if (!next.savedId || next.hasChart) return;
+      const id = next.savedId;
+      void picture
+        .then((png) => (png ? uploadChart(id, png) : Promise.reject(new Error('no picture'))))
+        .then(() => {
+          void qc.invalidateQueries({ queryKey: ['insight', 'saved'] });
+          // An open copy of this reading was cached without its picture and never refetches by itself.
+          void qc.invalidateQueries({ queryKey: ['insight', 'saved-one', user?.id, id] });
+        })
+        .catch(() => onChartMissing());
+    },
   });
 }
+
+type AnalyzeVars = {
+  style: Style;
+  margin: boolean;
+  /** The chart as it was when the button was pressed; null when it cannot be drawn. Never rejects. */
+  picture: Promise<Blob | null>;
+  /** Called when the picture could not be kept: the screen, if still there, says so. */
+  onChartMissing: () => void;
+};
 
 export function useAsk(symbol: string) {
   const locale = useLocale();

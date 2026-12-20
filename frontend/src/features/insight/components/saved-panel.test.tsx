@@ -99,12 +99,22 @@ describe('SavedPanel', () => {
     const fetchMock = api(state);
     vi.stubGlobal('fetch', fetchMock);
     renderPanel();
-    fireEvent.click(await screen.findByRole('button', { name: en.insight.saved.delete }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Delete reading from / }));
     expect(fetchMock.mock.calls.some((c) => c[1]?.method === 'DELETE')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: en.insight.saved.confirmDelete }));
     expect(await screen.findByText(en.insight.saved.empty)).toBeInTheDocument();
     const del = fetchMock.mock.calls.find((c) => c[1]?.method === 'DELETE');
     expect(String(del?.[0])).toContain('/insight/saved/s1');
+  });
+
+  it('moves keyboard focus to the confirmation and back to the bin on cancel', async () => {
+    vi.stubGlobal('fetch', api({ list: [item] }));
+    renderPanel();
+    const bin = await screen.findByRole('button', { name: /^Delete reading from .*2026/ });
+    fireEvent.click(bin);
+    expect(screen.getByRole('button', { name: en.insight.saved.confirmDelete })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: en.insight.saved.cancel }));
+    expect(await screen.findByRole('button', { name: /^Delete reading from / })).toHaveFocus();
   });
 
   it('shows the empty and the error states', async () => {

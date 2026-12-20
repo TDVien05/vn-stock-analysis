@@ -94,6 +94,21 @@ function SavedRow({ item }: { item: SavedItem }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const del = useDeleteSaved();
+  const bin = useRef<HTMLButtonElement>(null);
+  const yes = useRef<HTMLButtonElement>(null);
+  const toBin = useRef(false); // the bin button is back after a cancel: focus it again
+  // The button under the keyboard is replaced when asking and when closing; keep focus on the next control.
+  useEffect(() => {
+    if (confirm) yes.current?.focus();
+    else if (toBin.current) {
+      toBin.current = false;
+      bin.current?.focus();
+    }
+  }, [confirm]);
+  const close = () => {
+    toBin.current = true;
+    setConfirm(false);
+  };
   return (
     <li className="py-3">
       <div className="flex items-center gap-2">
@@ -118,22 +133,24 @@ function SavedRow({ item }: { item: SavedItem }) {
         {confirm ? (
           <>
             <Button
+              ref={yes}
               size="sm"
               variant="secondary"
               className="text-danger"
-              onClick={() => del.mutate(item.id, { onSettled: () => setConfirm(false) })}
+              onClick={() => del.mutate(item.id, { onSettled: close })}
             >
               {t('saved.confirmDelete')}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
+            <Button size="sm" variant="ghost" onClick={close}>
               {t('saved.cancel')}
             </Button>
           </>
         ) : (
           <button
+            ref={bin}
             type="button"
-            aria-label={t('saved.delete')}
-            title={t('saved.delete')}
+            aria-label={t('saved.delete', { date: when(locale, item.generatedAt) })}
+            title={t('saved.delete', { date: when(locale, item.generatedAt) })}
             onClick={() => setConfirm(true)}
             className="grid size-8 place-items-center rounded-md text-text-muted hover:bg-fill hover:text-text focus-visible:outline-2 focus-visible:outline-focus"
           >

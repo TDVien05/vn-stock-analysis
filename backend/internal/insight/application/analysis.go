@@ -463,11 +463,12 @@ func dataStatusFacts(d domain.DataStatus, t *domain.Technical) map[string]any {
 }
 
 // reusable tells whether a cached reading still fits the data now: the same last bar, the same data state,
-// the index comparison present or absent as then, and no significant move of the numbers (domain.Moved).
+// the index comparison and the same-time volume ratio present or absent as then, and no significant move of the numbers (domain.Moved).
 // The cache entry's own TTL covers its age.
 func reusable(c cached, tech *domain.Technical, data domain.DataStatus) bool {
 	return c.Technical != nil && c.Technical.LastDate.Equal(tech.LastDate) && c.Data == data &&
-		(c.Technical.VsIndex20 != nil) == (tech.VsIndex20 != nil) && !domain.Moved(c.Technical, tech)
+		(c.Technical.VsIndex20 != nil) == (tech.VsIndex20 != nil) &&
+		(c.Technical.VolumeRatio20 != nil) == (tech.VolumeRatio20 != nil) && !domain.Moved(c.Technical, tech)
 }
 
 // volumeBasisMeaning says in one sentence what lastVolumeVsAvg20 compares.

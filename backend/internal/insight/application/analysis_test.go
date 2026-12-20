@@ -475,3 +475,17 @@ func TestClosedBarKeepsTheFullDayVolumeRatio(t *testing.T) {
 		t.Fatalf("%+v %+v %v", snap.Data, snap.Technical, err)
 	}
 }
+
+func TestReadingWithoutTheVolumeRatioIsNotReusedOnceItExists(t *testing.T) {
+	day := time.Date(2026, 3, 20, 0, 0, 0, 0, time.UTC)
+	ratio := 1.2
+	old := cached{Technical: &domain.Technical{LastDate: day, LastClose: 10}}
+	now := &domain.Technical{LastDate: day, LastClose: 10}
+	if !reusable(old, now, domain.DataStatus{}) {
+		t.Fatal("same numbers, same ratio presence: reusable")
+	}
+	now.VolumeRatio20 = &ratio
+	if reusable(old, now, domain.DataStatus{}) {
+		t.Fatal("the ratio exists now but not when the reading was written: write it again")
+	}
+}

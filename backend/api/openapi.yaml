@@ -63,12 +63,12 @@ paths:
         Browser navigation, not an XHR. OAuth 2.0 authorization code with PKCE (S256), state and nonce. Sets the httpOnly
         `google_oauth_state` cookie (SameSite=Lax, Path=/api/v1/auth/google, 10 minutes) and answers 302 to
         accounts.google.com. When the feature is off it answers 302 to `/{locale}/login?error=google_unavailable`.
-        Rate limited per IP.
+        Rate limited per IP: a refused request is also a 302 to `/{locale}/login?error=google_failed` (never JSON, since
+        this is a page navigation).
       parameters:
         - { name: locale, in: query, schema: { type: string, enum: [vi, en], default: vi } }
       responses:
-        '302': { description: Redirect to Google, or to the login page on failure }
-        '429': { $ref: '#/components/responses/Error' }
+        '302': { description: 'Redirect to Google, or to the login page on failure or when rate limited' }
   /auth/google/callback:
     get:
       tags: [auth]
@@ -78,14 +78,14 @@ paths:
         Success sets the refresh cookie like login and answers 302 to `/{locale}/dashboard`. Any failure answers 302 to
         `/{locale}/login?error=` one of `google_failed`, `google_denied`, `registration_closed`. Redirects are always relative
         paths on this site. Accounts: matched by Google id, else by verified email (linked; an account whose email was never
-        verified loses its password and all sessions), else created when registration is open.
+        verified loses its password and all sessions), else created when registration is open. Rate limited per IP: a
+        refused request is a 302 to `/vi/login?error=google_failed` (never JSON).
       parameters:
         - { name: state, in: query, schema: { type: string } }
         - { name: code, in: query, schema: { type: string } }
         - { name: error, in: query, schema: { type: string } }
       responses:
         '302': { description: Redirect to the dashboard or the login page }
-        '429': { $ref: '#/components/responses/Error' }
   /auth/register:
     post:
       tags: [auth]
@@ -268,9 +268,9 @@ paths:
       description: Served from the cache the worker fills from DNSE; never calls DNSE. Search ignores case and Vietnamese accents.
       parameters:
         - { name: q, in: query, schema: { type: string, maxLength: 60 }, description: Symbol or part of the company name }
-        - { name: marketId, in: query, schema: { type: string, enum: [STO, STX, UPX] }, description: STO HOSE, STX HNX, UPX UPCOM }
-        - { name: groupId, in: query, schema: { type: string, enum: [ST, EF] }, description: ST stock, EF ETF }
-        - { name: index, in: query, schema: { type: string }, description: Index membership, e.g. VN30 }
+        - { name: marketId, in: query, schema: { type: string, enum: [STO, STX, UPX] }, description: 'STO HOSE, STX HNX, UPX UPCOM' }
+        - { name: groupId, in: query, schema: { type: string, enum: [ST, EF] }, description: 'ST stock, EF ETF' }
+        - { name: index, in: query, schema: { type: string }, description: 'Index membership, e.g. VN30' }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
       responses:
@@ -314,8 +314,8 @@ paths:
         `withData` rows that have a price, `listed` all symbols. 404 `no_data` while the listing is not loaded.
       parameters:
         - { name: q, in: query, schema: { type: string, maxLength: 60 }, description: Symbol or part of the company name }
-        - { name: marketId, in: query, schema: { type: string, enum: [STO, STX, UPX] }, description: STO HOSE, STX HNX, UPX UPCOM }
-        - { name: groupId, in: query, schema: { type: string, enum: [ST, EF] }, description: ST stock, EF ETF }
+        - { name: marketId, in: query, schema: { type: string, enum: [STO, STX, UPX] }, description: 'STO HOSE, STX HNX, UPX UPCOM' }
+        - { name: groupId, in: query, schema: { type: string, enum: [ST, EF] }, description: 'ST stock, EF ETF' }
         - { name: index, in: query, schema: { type: string, example: VN30 }, description: 'Index membership, e.g. VN30, VN100, HNX30' }
         - { name: minPrice, in: query, schema: { type: number }, description: Thousand VND }
         - { name: maxPrice, in: query, schema: { type: number }, description: Thousand VND }
@@ -771,7 +771,7 @@ paths:
               type: object
               required: [upTo]
               properties:
-                upTo: { type: string, format: date-time, description: RFC 3339, nanoseconds allowed }
+                upTo: { type: string, format: date-time, description: 'RFC 3339, nanoseconds allowed' }
       responses:
         '204': { description: Marked }
         '400': { $ref: '#/components/responses/Error' }
@@ -816,8 +816,8 @@ paths:
         least 2 values from the input data, or "insufficient". No caller gets a price target, entry,
         exit or stop price or a margin ratio; an answer that does is refused (`advice_blocked`, 502). Plain text in the
         requested locale. Clients must show the AI disclaimer next to it. A reading is reused (same `generatedAt`,
-        `technical` and `data` as when it was written) while the last bar, the data state and the index
-        comparison are unchanged, it is under 6 hours old and the numbers have not moved significantly (RSI14 across 30
+        `technical` and `data` as when it was written) while the last bar, the data state, the index
+        comparison and the same-time volume ratio (present or absent) are unchanged, it is under 6 hours old and the numbers have not moved significantly (RSI14 across 30
         or 70, the close across SMA20/50/200 or more than 2% from the one it was written with); otherwise it is written
         again. It only runs when the user asks. Every reading is kept for the caller (newest 50; the older go with their
         pictures): `savedId` names the copy and the client then uploads a picture of the chart on screen with
@@ -973,7 +973,7 @@ paths:
       responses:
         '200': { description: PNG, content: { image/png: { schema: { type: string, format: binary } } } }
         '401': { $ref: '#/components/responses/Error' }
-        '404': { description: Not found, someone else's, or the reading has no picture, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: "Not found, someone else's, or the reading has no picture", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /insight/{symbol}/ask:
     post:
       tags: [insight]
@@ -1395,7 +1395,7 @@ components:
             images:
               type: array
               items: { type: object, properties: { id: { type: string }, contentType: { type: string }, size: { type: integer } } }
-            pnl: { type: integer, nullable: true, description: Realized, sells only }
+            pnl: { type: integer, nullable: true, description: 'Realized, sells only' }
             pnlPct: { type: number, nullable: true }
     JournalStats:
       type: object
@@ -1415,7 +1415,7 @@ components:
       properties:
         url: { type: string, format: uri, description: http(s) link to the publisher's page }
         title: { type: string }
-        snippet: { type: string, description: Plain text, at most about 400 characters }
+        snippet: { type: string, description: 'Plain text, at most about 400 characters' }
         source: { type: string, example: CafeF }
         publishedAt: { type: string, format: date-time, nullable: true }
         dateText: { type: string, description: Relative date when publishedAt is null }
@@ -1726,7 +1726,7 @@ components:
               time: { type: string, format: date-time }
               price: { type: number }
               quantity: { type: integer, format: int64 }
-              side: { type: string, description: BUY, SELL, or empty when unknown }
+              side: { type: string, description: 'BUY, SELL, or empty when unknown' }
         foreign:
           nullable: true
           type: object

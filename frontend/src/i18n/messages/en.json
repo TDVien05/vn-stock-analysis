@@ -571,7 +571,7 @@
       "errorOne": "Could not load this reading.",
       "withMargin": "with margin",
       "hasChart": "has a chart picture",
-      "delete": "Delete reading",
+      "delete": "Delete reading from {date}",
       "confirmDelete": "Delete",
       "cancel": "Cancel",
       "deleteFailed": "Could not delete the reading, try again later.",

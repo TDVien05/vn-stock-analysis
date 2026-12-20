@@ -34,11 +34,17 @@ func (s *stubGoogle) GoogleCallback(context.Context, in.GoogleCallbackInput) (in
 	return in.GoogleCallbackResult{Tokens: tokens(), Locale: s.locale}, s.err
 }
 
-func googleRouter(g in.GoogleSignIn) *gin.Engine {
+func googleRouter(g in.GoogleSignIn) *gin.Engine { return googleRouterWith(g, allowAll{}) }
+
+type denyAll struct{}
+
+func (denyAll) Allow(context.Context, string, int, time.Duration) (bool, error) { return false, nil }
+
+func googleRouterWith(g in.GoogleSignIn, rl httpx.RateLimiter) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	r := httpx.NewEngine(httpx.EngineOptions{Log: log})
-	Routes(r.Group("/api/v1"), Deps{Log: log, Auth: fakeAuth{}, RateLimiter: allowAll{}, Cookie: CookieOptions{Secure: true},
+	Routes(r.Group("/api/v1"), Deps{Log: log, Auth: fakeAuth{}, RateLimiter: rl, Cookie: CookieOptions{Secure: true},
 		LoginRateMax: 10, LoginRateSpan: time.Minute, RegistrationEnabled: true, Google: g})
 	return r
 }
@@ -139,4 +145,13 @@ func TestGoogleCallbackFailureMapping(t *testing.T) {
 func TestGoogleCallbackIgnoresInjectedLocale(t *testing.T) {
 	w := get(googleRouter(&stubGoogle{locale: "//evil.test"}), "/api/v1/auth/google/callback?state=s&code=c&locale=//evil.test", "s")
 	assert.Equal(t, "/vi/dashboard", assertLocal(t, w))
+}
+
+func TestRateLimitedGoogleNavigationRedirectsToLogin(t *testing.T) {
+	r := googleRouterWith(&stubGoogle{}, denyAll{})
+	assert.Equal(t, "/en/login?error=google_failed", assertLocal(t, get(r, "/api/v1/auth/google/start?locale=en", "")))
+	assert.Equal(t, "/vi/login?error=google_failed", assertLocal(t, get(r, "/api/v1/auth/google/start?locale=//evil.test", "")))
+	assert.Equal(t, "/vi/login?error=google_failed", assertLocal(t, get(r, "/api/v1/auth/google/callback?state=a&code=b", "a")))
+	// Other routes keep the JSON 429.
+	assert.Equal(t, http.StatusTooManyRequests, do(r, http.MethodPost, "/api/v1/auth/login", `{}`, nil).Code)
 }

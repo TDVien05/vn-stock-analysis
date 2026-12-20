@@ -571,7 +571,7 @@
       "errorOne": "Chưa tải được nhận định này.",
       "withMargin": "có ký quỹ",
       "hasChart": "có ảnh biểu đồ",
-      "delete": "Xóa nhận định",
+      "delete": "Xóa nhận định lúc {date}",
       "confirmDelete": "Xóa",
       "cancel": "Hủy",
       "deleteFailed": "Chưa xóa được nhận định, thử lại sau.",

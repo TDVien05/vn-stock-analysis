@@ -33,11 +33,22 @@ func Routes(v1 *gin.RouterGroup, d Deps) {
 	limit := func(name string) gin.HandlerFunc {
 		return httpx.RateLimit(d.RateLimiter, name, d.LoginRateMax, d.LoginRateSpan, d.Log)
 	}
+	// Google routes are full-page navigations: a refused one goes back to the login page, not to raw JSON.
+	limitPage := func(name, locale string) gin.HandlerFunc {
+		return httpx.RateLimitWith(d.RateLimiter, name, d.LoginRateMax, d.LoginRateSpan, d.Log, func(c *gin.Context) {
+			l := locale
+			if l == "" {
+				l = c.Query("locale")
+			}
+			redirectLogin(c, l, loginErrFailed)
+			c.Abort()
+		})
+	}
 	a.GET("/options", h.Options)
 	a.POST("/login", limit("login"), h.Login)
 	a.POST("/register", limit("register"), h.Register)
-	a.GET("/google/start", limit("google-start"), h.GoogleStart)
-	a.GET("/google/callback", limit("google-callback"), h.GoogleCallback)
+	a.GET("/google/start", limitPage("google-start", ""), h.GoogleStart)
+	a.GET("/google/callback", limitPage("google-callback", "vi"), h.GoogleCallback)
 	a.POST("/password/forgot", limit("pw-forgot"), h.ForgotPassword)
 	a.POST("/password/reset", limit("pw-reset"), h.ResetPassword)
 	a.POST("/password", RequireAuth(d.Auth), limit("pw-change"), h.ChangePassword)

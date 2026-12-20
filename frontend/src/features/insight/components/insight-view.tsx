@@ -1,6 +1,5 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState, type FormEvent } from 'react';
 import { useSession } from '@/features/auth';
@@ -11,7 +10,6 @@ import { Button, Input, Label, Panel, Segmented, Skeleton, Term, ToggleButton } 
 import { captureChartPng } from '@/shared/utils/capture-svg';
 import { formatDate } from '@/shared/utils/format';
 import { useAnalyze, useSnapshot } from '../hooks/use-insight';
-import { uploadChart } from '../api/insight-api';
 import { errorKey } from '../lib/format';
 import { readingOutdated } from '../lib/moved';
 import { STYLES, type Analysis, type Style, type Technical } from '../types';
@@ -123,7 +121,7 @@ function SymbolInsight({ symbol }: { symbol: string }) {
   const locale = useLocale();
   const snap = useSnapshot(symbol);
   const [style, setStyle] = useState<Style>('long_term'); // shared by the criteria table and the reading
-  const { isAuthenticated } = useSession();
+  const { isAuthenticated, user } = useSession();
   const chart = useRef<HTMLDivElement>(null); // the chart on screen, drawn into the picture kept with a reading
 
   if (snap.isLoading) {
@@ -167,7 +165,9 @@ function SymbolInsight({ symbol }: { symbol: string }) {
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+          {/* Keyed by the user: a reading and answers are private, so they go with the session. */}
           <Reading
+            key={`reading-${user?.id ?? 'guest'}`}
             symbol={symbol}
             locale={locale}
             style={style}
@@ -175,7 +175,7 @@ function SymbolInsight({ symbol }: { symbol: string }) {
             live={s.technical}
             capture={() => captureChartPng(chart.current)}
           />
-          <AskPanel symbol={symbol} className="flex-1" />
+          <AskPanel key={`ask-${user?.id ?? 'guest'}`} symbol={symbol} className="flex-1" />
         </div>
       </div>
       {isAuthenticated && <SavedPanel symbol={symbol} />}
@@ -212,7 +212,6 @@ function Reading({
   capture: () => Promise<Blob | null>;
 }) {
   const t = useTranslations('insight');
-  const qc = useQueryClient();
   const { isAuthenticated } = useSession();
   const [margin, setMargin] = useState(false);
   const run = useAnalyze(symbol);
@@ -223,28 +222,20 @@ function Reading({
   // The reading is kept without its chart picture: capturing or uploading failed.
   const [chartMissing, setChartMissing] = useState(false);
 
-  const keepChart = (next: Analysis, picture: Promise<Blob | null>) => {
-    const saved = ['insight', 'saved'];
-    void qc.invalidateQueries({ queryKey: saved });
-    if (!next.savedId || next.hasChart) return;
-    const id = next.savedId;
-    void picture
-      .then((png) => (png ? uploadChart(id, png) : Promise.reject(new Error('no picture'))))
-      .then(() => qc.invalidateQueries({ queryKey: saved }))
-      .catch(() => setChartMissing(true));
-  };
-
   const analyze = () => {
     setUnchanged(false);
     setChartMissing(false);
-    const picture = capture(); // the chart as it is now, not as it is when the answer arrives
     run.mutate(
-      { style, margin },
+      {
+        style,
+        margin,
+        picture: capture(), // the chart as it is now, not as it is when the answer arrives
+        onChartMissing: () => setChartMissing(true),
+      },
       {
         onSuccess: (next) => {
           setUnchanged(shown?.generatedAt === next.generatedAt);
           setShown(next);
-          keepChart(next, picture);
         },
       },
     );
