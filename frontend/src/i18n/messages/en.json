@@ -549,7 +549,7 @@
       "again": "Analyze again",
       "running": "Analyzing…",
       "wait": "The model usually takes 15–40 seconds.",
-      "unchanged": "No new trading day since the reading of {date}, so it was not analyzed again. For a different view, change the style or margin.",
+      "unchanged": "The numbers have not changed significantly since the reading of {date}, so it was not analyzed again. For a different view, change the style or margin.",
       "shownFor": "Reading for the {style} style.",
       "shownForMargin": "Reading for the {style} style, using margin.",
       "otherChoice": "Press Analyze again to analyze your new choice.",
@@ -557,7 +557,10 @@
       "meta": "Model {model} · {date}",
       "scope": "The reading only interprets the data above against the chosen style's criteria; it does not say whether to buy, sell or at what price.",
       "scopeVerdict": "The reading interprets the data above against the chosen style's criteria. The Conclusion (admin account only) says buy or not yet only when at least 2 values from the input data back it; it gives no price target, entry price or stop level.",
-      "dropped": "{count, plural, one {# point} other {# points}} from the AI removed because the figures did not match the data above."
+      "dropped": "{count, plural, one {# point} other {# points}} from the AI removed because the figures did not match the data above.",
+      "numbersTitle": "Numbers the AI used",
+      "analyzedAt": "Analyzed at {time} on {date}",
+      "outdated": "The numbers have changed significantly since this analysis. Press Analyze again to update."
     },
     "technical": {
       "trend": "Trend (thousand VND)",
@@ -608,7 +611,9 @@
       "vsIndex": "Against VN-Index",
       "points": "{value} pts",
       "billion": "{value}bn VND",
-      "noLine": "None"
+      "noLine": "None",
+      "volumeSameTime": "vs the same time of day, up to {time}",
+      "volumeNoRatio": "not enough intraday data yet"
     },
     "errors": {
       "generic": "Something went wrong, try again later.",
@@ -672,6 +677,42 @@
         "trend": "How is the trend of {symbol}?",
         "index": "Is {symbol} stronger or weaker than VN-Index?",
         "risk": "What risks stand out for {symbol}?"
+      }
+    },
+    "criteria": {
+      "title": "Criteria of the {style} style",
+      "names": {
+        "trend_long": "Long-term trend",
+        "change_long": "Long-term price change",
+        "volatility": "Volatility",
+        "liquidity": "Liquidity",
+        "trend_short": "Short-term trend",
+        "momentum": "Momentum"
+      },
+      "status": {
+        "met": "Met",
+        "partial": "Partly met",
+        "not_met": "Not met",
+        "no_data": "No data"
+      },
+      "pass": "Passed",
+      "fail": "Failed",
+      "noData": "An input is missing, so this criterion cannot be graded.",
+      "note": "Graded by fixed rules and thresholds from the numbers above, without AI. Not investment advice.",
+      "checks": {
+        "close_above_sma200": "Close {close} above SMA200 {sma200}",
+        "sma50_above_sma200": "SMA50 {sma50} above SMA200 {sma200}",
+        "change120_positive": "120-bar change above zero ({change120})",
+        "change250_positive": "250-bar change above zero ({change250})",
+        "atr_below_met": "ATR14 below 2.5% of the price ({atr14Pct})",
+        "atr_within_partial": "ATR14 at most 4% of the price ({atr14Pct})",
+        "value_reaches_met": "20-bar average trading value at least 20 billion VND ({avgValue20})",
+        "value_reaches_partial": "20-bar average trading value at least 5 billion VND ({avgValue20})",
+        "close_above_sma20": "Close {close} above SMA20 {sma20}",
+        "sma20_above_sma50": "SMA20 {sma20} above SMA50 {sma50}",
+        "adx_trending": "ADX14 at least 20 ({adx14})",
+        "rsi_in_band": "RSI14 from 50 to 70 ({rsi14})",
+        "macd_hist_positive": "MACD histogram above zero ({macdHistogram})"
       }
     }
   },

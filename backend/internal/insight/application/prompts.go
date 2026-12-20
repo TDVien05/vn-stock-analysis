@@ -9,7 +9,7 @@ import (
 
 // PromptVersion is stored with every reading and is part of the cache key: change it whenever the
 // prompt or the facts change.
-const PromptVersion = "insight-v9"
+const PromptVersion = "insight-v10"
 
 // criteria are fixed by code for each style, so the model does not decide what a style means.
 var criteria = map[domain.Style][]string{
@@ -69,19 +69,27 @@ Rules, all mandatory:
 9. Do not write a disclaimer and do not say what the text is not (for example "this is not a
    recommendation" or "not a buy or sell signal"): the app shows its own disclaimer next to the text.`
 
+// gradeRule is how every reader's criteria are explained: the app grades them by fixed thresholds in code, and
+// the model only explains. It must not hold a percent sign: verdictRules is a format string.
+const gradeRule = `"criteriaGrades" holds the app's own grade of the main criteria of the chosen style (met, partly met,
+   not met, no data), decided by fixed thresholds, with the checks that passed or failed. For each of them,
+   explain the grade with the numbers behind it. Never change, re-grade or contradict a grade. For a
+   criterion of the style that has no grade there (relative strength against the index, drawdown,
+   participation, bands and lines, ...), describe its numbers and give no grade; if its data is missing,
+   say so.`
+
 // adviceRules are rules 2-4 for every reader except the admin.
 const adviceRules = `2. Never tell the reader to buy, sell, hold or accumulate, in any language or wording, and never call the
    stock a good or bad buy or rate it.
 3. Never give a price target, fair value, entry or exit price or zone, stop-loss or take-profit price,
    position size, or margin ratio. You may state a level as a fact, for example "the close is 4.2% above
    the 20-bar low of 52.3".
-4. For each criterion of the chosen style, say whether the data meets it, partly meets it, does not meet
-   it, or there is no data, and give the number. Do not add an overall verdict on whether to invest.`
+4. ` + gradeRule + `
+   Do not add an overall verdict on whether to invest.`
 
 // verdictRules replace rules 2-4 for the admin, the app's only real reader (BUSINESS.md section 4): a
 // buy / not-yet conclusion is allowed, but only with evidence from the facts.
-const verdictRules = `2. For each criterion of the chosen style, say whether the data meets it, partly meets it, does not meet
-   it, or there is no data, and give the number.
+const verdictRules = `2. ` + gradeRule + `
 3. Finish with the conclusion section "%[1]s". Its first line is exactly one of: "%[2]s", "%[3]s" or
    "%[4]s", judged only from the facts against the style's criteria. Then list the reasons, one per
    line starting with "- ". Every reason cites its evidence: the figure or indicator, the period or the
@@ -178,4 +186,6 @@ const dataNotes = `Prices are in thousand VND, changes in percent. "dataStatus" 
    the count. Trading value is approximate (volume times close). supportLine and resistanceLine are lines drawn
    through past lows and highs: facts about past prices, not levels to act on; when they are absent, no valid
    line was found. closerTo20Bar and closerTo60Bar say which extreme (high or low) the close is nearer to:
-   never contradict them.`
+   never contradict them.
+   volumeRatioBasis says what lastVolumeVsAvg20 compares (a partial session is compared with the same time
+   of day in earlier sessions); repeat that when you cite the ratio, and when it says there is no ratio, say so.`

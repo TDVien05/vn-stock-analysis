@@ -60,8 +60,8 @@
 | I4 | Dòng nhắc chỉ mang tính tham khảo ở mọi khối AI | P1 | xong | `FE/shared/components/ai/ai-disclaimer.tsx:5` |
 | I5 | AI_QUALITY P4: kiểm số trong thân bài | P1 | xong | `BE/insight/domain/body.go`, test `body_test.go` |
 | I6 | AI_QUALITY P5: sụt giảm từ đỉnh, so với VN-Index, giá trị giao dịch, hỗ trợ/kháng cự | P1 | xong | `BE/insight/domain/technical.go`, `trendline.go` |
-| I7 | AI_QUALITY P6: ngưỡng chấm tiêu chí | P1 | chưa làm | Xem câu hỏi C4 |
-| I8 | AI_QUALITY P7: chỉ tính trên phiên đã đóng | P1 | chưa làm | Xem câu hỏi C5 |
+| I7 | AI_QUALITY P6: ngưỡng chấm tiêu chí | P1 | xong | `BE/insight/domain/criteria.go`, `FE/features/insight/components/criteria-list.tsx`, test `criteria_test.go` |
+| I8 | AI_QUALITY P7: nhận định gắn với ảnh chụp số liệu, khối lượng so cùng giờ | P1 | xong | `BE/insight/domain/volume_time.go`, `moved.go`, `BE/bootstrap/worker_stocks.go` (nến 15 phút), `FE/features/insight/components/reading-numbers.tsx` |
 | I9 | AI_QUALITY P8: viết lại Q1-Q11 cho đúng phạm vi, bộ eval Q4 (phần không gọi model) | P2 | xong | `BE/cmd/ai-eval`, `BE/insight/application/eval.go`, `docs/AI_QUALITY.md` |
 | I10 | AI_QUALITY P8: lưu nhận định | P1 | chưa làm | `BE/insight/application/saved.go` có code, chưa có route. Xem câu hỏi C6 |
 | I11 | Đo baseline cho `insight-v9` bằng model thật (Q4) | P1 | chưa làm | `BE/cmd/ai-eval` đã chạy được, mới thử với AI giả. Xem câu hỏi C8 |
@@ -151,6 +151,7 @@
 
 ## Đề xuất (ngoài BUSINESS.md, không làm khi chưa duyệt)
 
+- **Cảnh báo khối lượng so cùng giờ**: cảnh báo hiện so khối lượng cộng dồn trong ngày với trung bình cả ngày, nên không báo sai nhưng báo muộn. Có thể dùng lại cách so cùng giờ của I8.
 - **Xác minh email khi đăng ký**: hiện ai cũng đăng ký được bằng email của người khác và thư cảnh báo sẽ tới địa chỉ đó. Cần SMTP (C2). Đề xuất: chỉ gửi email cảnh báo cho địa chỉ đã xác minh.
 
 ## Nhật ký vòng
@@ -165,3 +166,4 @@
 | 6 | 19/12/2026 | Kiểm số cả bài (P4), thêm chỉ báo (P5), hỏi đáp AI (§4) | Nhận định viết lúc thiếu VN-Index bị giữ 6 giờ; "mạnh hơn" bị đọc thành dấu dương làm loại số đúng. Đã sửa, có test cho lỗi thứ hai |
 | 7 | 19/12/2026 | Bộ đo AI (Q4), viết lại Q1-Q11 (P8) | Bộ đo tính số so với VN-Index là sai dù đúng (đã sửa, có test) |
 | 8 | 20/12/2026 | Đăng nhập Google (A3) | Không có lỗi mới; thêm test Postgres thật cho `LinkGoogle` |
+| 9 | 21/12/2026 | Ngưỡng tiêu chí (I7), nhận định gắn với số liệu lúc phân tích, khối lượng so cùng giờ (I8) | TimescaleDB **không** có khối lượng theo khung giờ như C5 giả định: worker lấy thêm nến 15 phút từ DNSE vào Redis (khoảng 2% hạn mức) |

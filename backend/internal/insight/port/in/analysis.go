@@ -13,6 +13,8 @@ type Snapshot struct {
 	Symbol    string
 	Technical *domain.Technical
 	Data      domain.DataStatus
+	// Criteria grades every style, so a client can switch style without another call.
+	Criteria map[domain.Style][]domain.Criterion
 }
 
 // Analysis is an AI reading of a symbol for one investment style. It assesses the data against the
@@ -33,6 +35,8 @@ type Analysis struct {
 	Technical *domain.Technical
 	// Data says whether the last bar was final when the reading was served.
 	Data domain.DataStatus
+	// Criteria are the grades of the style, from Technical (the numbers the text was written from).
+	Criteria []domain.Criterion
 	// Verdict is set only for admin readings (domain.Request.Verdict).
 	Verdict domain.Verdict
 	// Dropped counts the lines and sentences removed because their numbers did not match the facts.

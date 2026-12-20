@@ -782,7 +782,8 @@ paths:
       summary: Inputs of a style-based reading (no AI call)
       description: |
         Public. Technical indicators computed from cached daily bars (prices in thousand VND; vs*, change* and
-        atr14Pct in percent; null when there are too few bars).
+        atr14Pct in percent; null when there are too few bars). While the last bar is partial, `volumeRatio20` compares
+        today's volume so far with the same time of earlier sessions (`volumeBasis` same_time).
       parameters:
         - { name: symbol, in: path, required: true, schema: { type: string, example: FPT } }
       responses:
@@ -796,6 +797,12 @@ paths:
                   symbol: { type: string }
                   technical: { $ref: '#/components/schemas/InsightTechnical' }
                   data: { $ref: '#/components/schemas/InsightDataStatus' }
+                  criteria:
+                    type: object
+                    description: Fixed-rule grades of the criteria of every style, from the numbers above, so a client can switch style without another call.
+                    additionalProperties:
+                      type: array
+                      items: { $ref: '#/components/schemas/InsightCriterion' }
         '404': { description: 'no_data: no price history', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { $ref: '#/components/responses/Error' }
   /insight/{symbol}/analysis:
@@ -808,7 +815,11 @@ paths:
         also get a last "Kết luận"/"Conclusion" section and `verdict` (buy / not_yet / insufficient), backed by at
         least 2 values from the input data, or "insufficient". No caller gets a price target, entry,
         exit or stop price or a margin ratio; an answer that does is refused (`advice_blocked`, 502). Plain text in the
-        requested locale. Clients must show the AI disclaimer next to it.
+        requested locale. Clients must show the AI disclaimer next to it. A reading is reused (same `generatedAt`,
+        `technical` and `data` as when it was written) while the last bar, the data state and the index
+        comparison are unchanged, it is under 6 hours old and the numbers have not moved significantly (RSI14 across 30
+        or 70, the close across SMA20/50/200 or more than 2% from the one it was written with); otherwise it is written
+        again. It only runs when the user asks.
       security: [{ bearerAuth: [] }]
       parameters:
         - { name: symbol, in: path, required: true, schema: { type: string } }
@@ -840,6 +851,10 @@ paths:
                   generatedAt: { type: string, format: date-time }
                   technical: { allOf: [{ $ref: '#/components/schemas/InsightTechnical' }], nullable: true }
                   data: { $ref: '#/components/schemas/InsightDataStatus' }
+                  criteria:
+                    type: array
+                    description: Fixed-rule grades of the criteria of its style, computed from `technical` (the numbers the text was written from).
+                    items: { $ref: '#/components/schemas/InsightCriterion' }
                   sections:
                     type: array
                     items: { type: string }
@@ -1328,7 +1343,9 @@ components:
         macdSignal: { type: number, nullable: true }
         macdHistogram: { type: number, nullable: true }
         atr14Pct: { type: number, nullable: true }
-        volumeRatio20: { type: number, nullable: true }
+        volumeRatio20: { type: number, nullable: true, description: 'Basis in volumeBasis. Null when a same_time comparison has too little intraday history (never the full-day figure then).' }
+        volumeBasis: { type: string, enum: [full_day, same_time], description: 'full_day: the last bar against the mean of 20 whole sessions. same_time: the last bar is partial; today so far against the mean of the previous 20 sessions up to the same time of day.' }
+        volumeAsOf: { type: string, nullable: true, example: '10:15', description: 'Time of day (Vietnam time) a same_time comparison runs to' }
         avgVolume20: { type: number, nullable: true }
         high20: { type: number, nullable: true }
         low20: { type: number, nullable: true }
@@ -1371,6 +1388,30 @@ components:
               group: { type: string, enum: [trend, momentum, volume, range, volatility] }
               bias: { type: string, enum: [positive, neutral, negative, ''], description: Empty when there is no data or the group has no direction. }
               code: { type: string, enum: [no_data, trend_up, trend_down, trend_mixed, trend_weak, momentum_up, momentum_down, momentum_mixed, overbought, oversold, volume_up, volume_down, volume_balanced, near_high, near_low, mid_range, squeeze, expanded, normal_volatility] }
+    InsightCriterion:
+      type: object
+      description: |
+        One criterion graded by fixed rules and thresholds in code (docs/BUSINESS.md section 4), not by the model.
+        trend_long, change_long, volatility, liquidity, trend_short, momentum. All checks pass is met, some is
+        partial, none is not_met; no_data when an input is missing (then `checks` is empty).
+      properties:
+        code: { type: string, enum: [trend_long, change_long, volatility, liquidity, trend_short, momentum] }
+        status: { type: string, enum: [met, partial, not_met, no_data] }
+        checks:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string, example: close_above_sma200 }
+              pass: { type: boolean }
+              values:
+                type: array
+                description: The numbers the check compared (name, value), so a reader sees why.
+                items:
+                  type: object
+                  properties:
+                    name: { type: string, example: close }
+                    value: { type: number }
     WatchlistName:
       type: object
       required: [name]

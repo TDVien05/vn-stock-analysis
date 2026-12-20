@@ -15,6 +15,8 @@ type CandleSource interface {
 	Daily(ctx context.Context, symbol string) (domain.History, error)
 	// Index is the VN-Index daily history, for the comparison with the index. An empty History means none.
 	Index(ctx context.Context) (domain.History, error)
+	// Intraday is the 15-minute history of a symbol (cached by the worker), for the same-time volume ratio. An empty History means none.
+	Intraday(ctx context.Context, symbol string) (domain.History, error)
 }
 
 // MarketClock tells what day and session the market is in, from the cached calendar (never DNSE).

@@ -549,7 +549,7 @@
       "again": "Phân tích lại",
       "running": "Đang phân tích…",
       "wait": "Mô hình thường mất 15–40 giây.",
-      "unchanged": "Chưa có phiên giao dịch mới kể từ lần phân tích lúc {date}, nên không phân tích lại. Muốn có góc nhìn khác, hãy đổi phong cách hoặc ký quỹ.",
+      "unchanged": "Số liệu chưa thay đổi đáng kể kể từ lần phân tích lúc {date}, nên chưa phân tích lại. Muốn góc nhìn khác, hãy đổi phong cách hoặc ký quỹ.",
       "shownFor": "Nhận định theo phong cách {style}.",
       "shownForMargin": "Nhận định theo phong cách {style}, có dùng ký quỹ.",
       "otherChoice": "Bấm Phân tích lại để phân tích theo lựa chọn mới.",
@@ -557,7 +557,10 @@
       "meta": "Mô hình {model} · {date}",
       "scope": "Nhận định chỉ diễn giải số liệu ở trên theo tiêu chí của phong cách đã chọn; không cho biết có nên mua, bán hay mua ở giá nào.",
       "scopeVerdict": "Nhận định diễn giải số liệu ở trên theo tiêu chí của phong cách đã chọn. Mục Kết luận (chỉ tài khoản admin) chỉ nói nên mua hay chưa khi có ít nhất 2 số liệu trong dữ liệu đầu vào làm dẫn chứng; không đưa giá mục tiêu, giá vào lệnh hay mức cắt lỗ.",
-      "dropped": "Đã bỏ {count} ý của AI vì số liệu không khớp với dữ liệu ở trên."
+      "dropped": "Đã bỏ {count} ý của AI vì số liệu không khớp với dữ liệu ở trên.",
+      "numbersTitle": "Số liệu AI đã dùng",
+      "analyzedAt": "Phân tích lúc {time} {date}",
+      "outdated": "Số liệu đã thay đổi đáng kể từ lúc phân tích, bấm Phân tích lại để cập nhật."
     },
     "technical": {
       "trend": "Xu hướng (nghìn đồng)",
@@ -608,7 +611,9 @@
       "vsIndex": "So với VN-Index",
       "points": "{value} điểm %",
       "billion": "{value} tỷ đồng",
-      "noLine": "Không có"
+      "noLine": "Không có",
+      "volumeSameTime": "so với cùng thời điểm, tính đến {time}",
+      "volumeNoRatio": "chưa đủ dữ liệu trong phiên"
     },
     "errors": {
       "generic": "Có lỗi xảy ra, thử lại sau.",
@@ -672,6 +677,42 @@
         "trend": "Xu hướng của {symbol} đang thế nào?",
         "index": "{symbol} mạnh hay yếu hơn VN-Index?",
         "risk": "Điểm rủi ro nào đáng chú ý ở {symbol}?"
+      }
+    },
+    "criteria": {
+      "title": "Tiêu chí của phong cách {style}",
+      "names": {
+        "trend_long": "Xu hướng dài hạn",
+        "change_long": "Biến động giá dài hạn",
+        "volatility": "Mức biến động",
+        "liquidity": "Thanh khoản",
+        "trend_short": "Xu hướng ngắn hạn",
+        "momentum": "Động lượng"
+      },
+      "status": {
+        "met": "Đạt",
+        "partial": "Đạt một phần",
+        "not_met": "Chưa đạt",
+        "no_data": "Chưa đủ dữ liệu"
+      },
+      "pass": "Đạt",
+      "fail": "Không đạt",
+      "noData": "Thiếu một số liệu đầu vào nên chưa xếp loại được tiêu chí này.",
+      "note": "Xếp loại theo quy tắc và ngưỡng cố định từ các số liệu trên, không dùng AI. Không phải khuyến nghị đầu tư.",
+      "checks": {
+        "close_above_sma200": "Giá đóng cửa {close} cao hơn SMA200 {sma200}",
+        "sma50_above_sma200": "SMA50 {sma50} cao hơn SMA200 {sma200}",
+        "change120_positive": "Thay đổi giá 120 phiên lớn hơn 0 ({change120})",
+        "change250_positive": "Thay đổi giá 250 phiên lớn hơn 0 ({change250})",
+        "atr_below_met": "ATR14 dưới 2,5% giá ({atr14Pct})",
+        "atr_within_partial": "ATR14 không quá 4% giá ({atr14Pct})",
+        "value_reaches_met": "Giá trị giao dịch TB 20 phiên từ 20 tỷ đồng trở lên ({avgValue20})",
+        "value_reaches_partial": "Giá trị giao dịch TB 20 phiên từ 5 tỷ đồng trở lên ({avgValue20})",
+        "close_above_sma20": "Giá đóng cửa {close} cao hơn SMA20 {sma20}",
+        "sma20_above_sma50": "SMA20 {sma20} cao hơn SMA50 {sma50}",
+        "adx_trending": "ADX14 từ 20 trở lên ({adx14})",
+        "rsi_in_band": "RSI14 từ 50 đến 70 ({rsi14})",
+        "macd_hist_positive": "Histogram MACD lớn hơn 0 ({macdHistogram})"
       }
     }
   },

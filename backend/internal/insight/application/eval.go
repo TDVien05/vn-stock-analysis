@@ -94,6 +94,9 @@ func (e evalCandles) Daily(context.Context, string) (domain.History, error) {
 func (e evalCandles) Index(context.Context) (domain.History, error) {
 	return domain.History{Candles: e.c.Index}, nil
 }
+func (e evalCandles) Intraday(context.Context, string) (domain.History, error) {
+	return domain.History{}, nil
+}
 
 // RunEval runs every case through the real service. One case failing does not stop the rest.
 func RunEval(ctx context.Context, chat out.Chat, log *slog.Logger, cases []EvalCase) []EvalResult {

@@ -121,3 +121,28 @@ func TestNumberStatsCountsEveryNumberAndAgreesWithCheckBody(t *testing.T) {
 		t.Fatalf("checked %d, unsupported %d, bad %v", checked, unsupported, bad)
 	}
 }
+
+// The app's own grading thresholds (criteria.go) may appear in a body as context, never as a claim about the value.
+func TestCheckBodyAcceptsTheGradingThresholds(t *testing.T) {
+	fine := []string{
+		"Biến động: ATR14 bằng 2.3% giá, dưới ngưỡng 2.5 nên tiêu chí được đáp ứng.",
+		"ATR14 là 2.3%, trong vùng dưới 2.5 của tiêu chí biến động.",
+		"Giá trị giao dịch trung bình 20 phiên là 45.3 tỷ đồng, trên ngưỡng 20 tỷ đồng.",
+		"RSI14 là 44.8, chưa vào vùng 50 đến 70 của tiêu chí động lượng.",
+		"ADX14 là 19.9, dưới ngưỡng 20.",
+	}
+	for _, l := range fine {
+		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) != 0 {
+			t.Errorf("%q wrongly rejected: %v", l, bad)
+		}
+	}
+	for _, l := range []string{
+		"ATR14 là 2.3%, trên ngưỡng 4 nên biến động rất lớn.",
+		"Giá trị giao dịch trung bình 20 phiên là 45.3 tỷ đồng, dưới ngưỡng 5 tỷ đồng.",
+		"ATR14 là 4.",
+	} {
+		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) == 0 {
+			t.Errorf("%q must be rejected", l)
+		}
+	}
+}

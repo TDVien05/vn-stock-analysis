@@ -58,7 +58,7 @@ src/
 │   │   ├── utils.ts
 │   │   └── index.ts              # Public API của feature
 │   ├── stock-detail/
-│   ├── insight/                 # Đã dựng: tab /analysis (biểu đồ giá PriceChartPanel lấy từ stocks qua index.ts, chỉ báo kỹ thuật, nhận định AI tách theo mục), AnalysisLink ở trang mã. Cảnh báo `DataNotice` đầu panel dữ liệu khi nến cuối chưa chốt, cũ hoặc không rõ (có ngày nến cuối); snapshot tự tải lại mỗi 5 giây khi `stale`/`no_data` rồi 60 giây, và làm mới biểu đồ giá khi có nến mới. Đổi phong cách/ký quỹ vẫn giữ bản đang xem (có ghi lựa chọn của nó); phân tích lại mà nhận đúng bản cũ thì báo không phân tích lại
+│   ├── insight/                 # Đã dựng: tab /analysis (biểu đồ giá PriceChartPanel lấy từ stocks qua index.ts, chỉ báo kỹ thuật, nhận định AI tách theo mục), AnalysisLink ở trang mã. Cảnh báo `DataNotice` đầu panel dữ liệu khi nến cuối chưa chốt, cũ hoặc không rõ (có ngày nến cuối); snapshot tự tải lại mỗi 5 giây khi `stale`/`no_data` rồi 60 giây (bảng chỉ báo chạy theo giá; nhận định giữ nguyên bộ số đã dùng, kèm "Phân tích lúc", và báo khi số liệu đổi đáng kể theo `lib/moved.ts`, bản sao của `Moved` ở backend; không tự gọi lại AI), bảng "Tiêu chí của phong cách" (`criteria-list.tsx`, dữ liệu từ `snapshot.criteria`, không cần AI), và làm mới biểu đồ giá khi có nến mới. Đổi phong cách/ký quỹ vẫn giữ bản đang xem (có ghi lựa chọn của nó); phân tích lại mà nhận đúng bản cũ thì báo không phân tích lại
 │   ├── watchlist/
 │   ├── alerts/                  # Đã dựng: /alerts (đặt cảnh báo, hộp thông báo), NotificationBell ở khung app (hỏi lại mỗi 30 giây), AlertLink ở trang mã
 │   ├── screener/                # Đã dựng: /screener (tiêu chí, bộ lọc đã lưu); bảng kết quả là BoardResults của stocks

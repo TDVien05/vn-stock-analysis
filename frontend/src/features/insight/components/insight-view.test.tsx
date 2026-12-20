@@ -80,10 +80,23 @@ const tech = {
     { group: 'volatility', bias: '', code: 'normal_volatility' },
   ],
 };
+const checks = [
+  { code: 'close_above_sma200', pass: false, values: [{ name: 'close', value: 47.6 }, { name: 'sma200', value: 61.31 }] },
+  { code: 'sma50_above_sma200', pass: false, values: [{ name: 'sma50', value: 51.09 }, { name: 'sma200', value: 61.31 }] },
+];
+const criteria = {
+  long_term: [
+    { code: 'trend_long', status: 'not_met', checks },
+    { code: 'change_long', status: 'no_data', checks: [] },
+  ],
+  cyclical: [{ code: 'momentum', status: 'partial', checks: [] }],
+  swing: [{ code: 'trend_short', status: 'met', checks: [] }],
+};
 const snapshot = {
   symbol: 'FPT',
   technical: tech,
   data: { state: 'closed', sessionDate: '2026-12-11' },
+  criteria,
 };
 const analysis = {
   symbol: 'FPT',
@@ -96,6 +109,7 @@ const analysis = {
   generatedAt: '2026-12-12T08:00:00Z',
   technical: tech,
   data: { state: 'closed', sessionDate: '2026-12-11' },
+  criteria: criteria.swing,
   droppedParts: 0,
 };
 
@@ -307,6 +321,52 @@ describe('InsightView waiting for data', () => {
       });
       expect(await screen.findByText('47.60')).toBeInTheDocument();
       expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('InsightView criteria and reading numbers', () => {
+  it('grades the chosen style by fixed rules before any AI call, with the numbers behind each check', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json(200, snapshot));
+    vi.stubGlobal('fetch', fetchMock);
+    renderView();
+    await screen.findByText('47.60');
+    expect(screen.getByText('Criteria of the Long-term style')).toBeInTheDocument();
+    expect(screen.getByText('Not met')).toBeInTheDocument();
+    expect(screen.getByText(/Close 47\.60 above SMA200 61\.31/)).toBeInTheDocument();
+    expect(screen.getByText(/Graded by fixed rules/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: en.insight.styles.swing.label }));
+    expect(screen.getByText('Criteria of the Swing style')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1); // switching style needs no call
+  });
+
+  it('freezes the numbers of the reading while the table moves, and tells when they changed a lot', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const moved = { ...snapshot, technical: { ...tech, lastClose: 52 } }; // +9% on the close
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(json(200, snapshot))
+        .mockResolvedValueOnce(json(200, analysis))
+        .mockResolvedValue(json(200, moved));
+      vi.stubGlobal('fetch', fetchMock);
+      renderView();
+      await screen.findByText('47.60');
+      fireEvent.click(screen.getByRole('button', { name: en.insight.reading.run }));
+      await screen.findByText(/The close is 2.8% above SMA20/);
+      expect(screen.getByText(/^Analyzed at /)).toBeInTheDocument();
+      expect(screen.getByText(en.insight.reading.numbersTitle)).toBeInTheDocument();
+      expect(screen.queryByText(en.insight.reading.outdated)).not.toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000); // the live snapshot refetches on its own
+      });
+      expect(await screen.findByText('52.00')).toBeInTheDocument(); // the table moved
+      expect(screen.getByText(en.insight.reading.outdated)).toBeInTheDocument();
+      expect(screen.getByText('47.60')).toBeInTheDocument(); // the numbers of the reading did not
+      expect(fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/analysis'))).toHaveLength(1); // no automatic AI call
     } finally {
       vi.useRealTimers();
     }

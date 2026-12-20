@@ -31,20 +31,24 @@ type technicalDTO struct {
 	BBWidthRank120 *float64 `json:"bbWidthRank120"`
 	OBV20Pct       *float64 `json:"obv20Pct"`
 	VolumeRatio20  *float64 `json:"volumeRatio20"`
-	AvgVolume20    *float64 `json:"avgVolume20"`
-	High20         *float64 `json:"high20"`
-	Low20          *float64 `json:"low20"`
-	VsHigh20       *float64 `json:"vsHigh20"`
-	VsLow20        *float64 `json:"vsLow20"`
-	High60         *float64 `json:"high60"`
-	Low60          *float64 `json:"low60"`
-	VsHigh60       *float64 `json:"vsHigh60"`
-	VsLow60        *float64 `json:"vsLow60"`
-	RangePos60     *float64 `json:"rangePos60"`
-	Change20       *float64 `json:"change20"`
-	Change60       *float64 `json:"change60"`
-	Change120      *float64 `json:"change120"`
-	Change250      *float64 `json:"change250"`
+	// full_day compares the last bar with 20 whole sessions; same_time compares today so far with the same
+	// time of earlier sessions, up to volumeAsOf (HH:mm Vietnam time).
+	VolumeBasis string   `json:"volumeBasis"`
+	VolumeAsOf  *string  `json:"volumeAsOf"`
+	AvgVolume20 *float64 `json:"avgVolume20"`
+	High20      *float64 `json:"high20"`
+	Low20       *float64 `json:"low20"`
+	VsHigh20    *float64 `json:"vsHigh20"`
+	VsLow20     *float64 `json:"vsLow20"`
+	High60      *float64 `json:"high60"`
+	Low60       *float64 `json:"low60"`
+	VsHigh60    *float64 `json:"vsHigh60"`
+	VsLow60     *float64 `json:"vsLow60"`
+	RangePos60  *float64 `json:"rangePos60"`
+	Change20    *float64 `json:"change20"`
+	Change60    *float64 `json:"change60"`
+	Change120   *float64 `json:"change120"`
+	Change250   *float64 `json:"change250"`
 	// Trading value in billion VND; vsIndex in percentage points against VN-Index over the same dates.
 	DrawdownMaxPct *float64 `json:"drawdownMaxPct"`
 	DrawdownNowPct *float64 `json:"drawdownNowPct"`
@@ -83,7 +87,7 @@ func toTechnicalDTO(t *domain.Technical) *technicalDTO {
 		ADX14: t.ADX14, PlusDI: t.PlusDI, MinusDI: t.MinusDI,
 		BBUpper: t.BBUpper, BBLower: t.BBLower, BBWidthPct: t.BBWidthPct, BBWidthRank120: t.BBWidthRank120,
 		OBV20Pct: t.OBV20Pct, RangePos60: t.RangePos60, Signals: signals,
-		VolumeRatio20: t.VolumeRatio20, AvgVolume20: t.AvgVolume20,
+		VolumeRatio20: t.VolumeRatio20, AvgVolume20: t.AvgVolume20, VolumeBasis: volumeBasis(t), VolumeAsOf: volumeAsOf(t),
 		High20: t.High20, Low20: t.Low20, VsHigh20: t.VsHigh20, VsLow20: t.VsLow20,
 		High60: t.High60, Low60: t.Low60, VsHigh60: t.VsHigh60, VsLow60: t.VsLow60,
 		Change20: t.Change20, Change60: t.Change60, Change120: t.Change120, Change250: t.Change250,
@@ -105,6 +109,8 @@ type snapshotDTO struct {
 	Symbol    string        `json:"symbol"`
 	Technical *technicalDTO `json:"technical"`
 	Data      dataDTO       `json:"data"`
+	// Criteria are the fixed-rule grades of every style, by style.
+	Criteria map[string][]criterionDTO `json:"criteria"`
 }
 
 type analysisDTO struct {
@@ -117,6 +123,8 @@ type analysisDTO struct {
 	GeneratedAt time.Time     `json:"generatedAt"`
 	Technical   *technicalDTO `json:"technical"`
 	Data        dataDTO       `json:"data"`
+	// Criteria are the grades of its style, from the numbers the text was written from.
+	Criteria []criterionDTO `json:"criteria"`
 	// The headings the reading uses, in order (see insight/application/prompts.go).
 	Sections []string `json:"sections"`
 	// Verdict is buy, not_yet or insufficient for the admin, absent for everyone else.
@@ -134,4 +142,53 @@ type answerDTO struct {
 	GeneratedAt  time.Time `json:"generatedAt"`
 	Data         dataDTO   `json:"data"`
 	DroppedParts int       `json:"droppedParts"`
+}
+
+// volumeBasis names how volumeRatio20 was measured; saved readings from before the field default to full_day.
+func volumeBasis(t *domain.Technical) string {
+	if t.VolumeBasis == "" {
+		return domain.VolumeFullDay
+	}
+	return t.VolumeBasis
+}
+
+func volumeAsOf(t *domain.Technical) *string {
+	if t.VolumeAsOf == "" {
+		return nil
+	}
+	return &t.VolumeAsOf
+}
+
+type checkValueDTO struct {
+	Name  string  `json:"name"`
+	Value float64 `json:"value"`
+}
+
+type checkDTO struct {
+	Code   string          `json:"code"`
+	Pass   bool            `json:"pass"`
+	Values []checkValueDTO `json:"values"`
+}
+
+// criterionDTO is one criterion with its status (met, partial, not_met, no_data) and the checks behind it.
+type criterionDTO struct {
+	Code   string     `json:"code"`
+	Status string     `json:"status"`
+	Checks []checkDTO `json:"checks"`
+}
+
+func toCriteriaDTO(list []domain.Criterion) []criterionDTO {
+	out := make([]criterionDTO, len(list))
+	for i, c := range list {
+		checks := make([]checkDTO, len(c.Checks))
+		for j, k := range c.Checks {
+			vals := make([]checkValueDTO, len(k.Values))
+			for n, v := range k.Values {
+				vals[n] = checkValueDTO{Name: v.Name, Value: v.Value}
+			}
+			checks[j] = checkDTO{Code: k.Code, Pass: k.Pass, Values: vals}
+		}
+		out[i] = criterionDTO{Code: c.Code, Status: string(c.Status), Checks: checks}
+	}
+	return out
 }

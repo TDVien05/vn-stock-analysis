@@ -58,7 +58,11 @@ func (h *handler) snapshot(c *gin.Context) {
 		h.fail(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, snapshotDTO{Symbol: s.Symbol, Technical: toTechnicalDTO(s.Technical), Data: toDataDTO(s.Data)})
+	crit := make(map[string][]criterionDTO, len(s.Criteria))
+	for st, list := range s.Criteria {
+		crit[string(st)] = toCriteriaDTO(list)
+	}
+	c.JSON(http.StatusOK, snapshotDTO{Symbol: s.Symbol, Technical: toTechnicalDTO(s.Technical), Data: toDataDTO(s.Data), Criteria: crit})
 }
 
 func (h *handler) analyze(c *gin.Context) {
@@ -88,7 +92,7 @@ func (h *handler) analyze(c *gin.Context) {
 	c.JSON(http.StatusOK, analysisDTO{
 		Symbol: a.Symbol, Style: string(a.Style), Margin: a.Margin, Locale: a.Locale, Text: a.Text, Model: a.Model,
 		GeneratedAt: a.GeneratedAt, Technical: toTechnicalDTO(a.Technical), Data: toDataDTO(a.Data), Sections: a.Sections,
-		Verdict: string(a.Verdict), DroppedParts: a.Dropped,
+		Criteria: toCriteriaDTO(a.Criteria), Verdict: string(a.Verdict), DroppedParts: a.Dropped,
 	})
 }
 

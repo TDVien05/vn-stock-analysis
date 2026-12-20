@@ -31,6 +31,8 @@ type WorkerConfig struct {
 	StockLivePollTrading time.Duration `envconfig:"MARKET_STOCK_POLL_TRADING" default:"60s"`
 	StockLivePollIdle    time.Duration `envconfig:"MARKET_STOCK_POLL_IDLE" default:"10m"`
 	StockStaticPoll      time.Duration `envconfig:"MARKET_STOCK_STATIC_POLL" default:"30m"`
+	// 15-minute bars of every tracked stock (same-time volume comparison of the AI reading), while trading.
+	StockIntradayPoll time.Duration `envconfig:"MARKET_STOCK_INTRADAY_POLL" default:"15m"`
 
 	// Full symbol listing (HOSE/HNX/UPCOM stocks and ETFs) for search, and symbols tracked on demand
 	// while users view them. Dynamic symbols use REST polling only, not the WebSocket.
@@ -78,6 +80,9 @@ func LoadWorker() (WorkerConfig, error) {
 	c.MarketSymbols = syms
 	if c.StockLivePollTrading < 15*time.Second || c.StockLivePollIdle < c.StockLivePollTrading || c.StockStaticPoll < 5*time.Minute {
 		return c, fmt.Errorf("stock poll intervals too short (live >= 15s, idle >= live, static >= 5m)")
+	}
+	if c.StockIntradayPoll < 5*time.Minute {
+		return c, fmt.Errorf("MARKET_STOCK_INTRADAY_POLL must be >= 5m")
 	}
 	if c.CatalogPoll < time.Hour || c.DynamicMax < 0 || c.DynamicMax > 30 || c.DynamicIdleTTL < time.Minute {
 		return c, fmt.Errorf("catalog poll >= 1h, dynamic max 0-30, dynamic ttl >= 1m")

@@ -316,3 +316,162 @@ func TestFactsSayWhichExtremeIsNearer(t *testing.T) {
 		t.Fatalf("%s", r.chat.users[0])
 	}
 }
+
+// withLastClose is candles(80) with the last close scaled: same last date, different numbers.
+func withLastClose(f float64) []domain.Candle {
+	c := candles(80)
+	c[79].Close *= f
+	c[79].High = max(c[79].High, c[79].Close)
+	return c
+}
+
+func TestCachedReadingIsReusedUntilTheNumbersMove(t *testing.T) {
+	ctx := context.Background()
+	r := newRig(fakeCandles{list: candles(80)}, "Tổng quan\nDữ liệu cho thấy xu hướng.")
+	first, err := r.svc.Analyze(ctx, req(domain.StyleSwing, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// +1% of the close: no significant move, the reading and its own numbers are served again.
+	r.svc.Candles = fakeCandles{list: withLastClose(1.01)}
+	again, err := r.svc.Analyze(ctx, req(domain.StyleSwing, false))
+	if err != nil || r.chat.calls != 1 || again.Technical.LastClose != first.Technical.LastClose || !again.GeneratedAt.Equal(first.GeneratedAt) {
+		t.Fatalf("calls=%d %v", r.chat.calls, err)
+	}
+	if len(again.Criteria) != 4 || again.Criteria[0].Code != "trend_short" {
+		t.Fatalf("criteria of the swing style: %+v", again.Criteria)
+	}
+	// +5%: more than 2% from the numbers of the reading, so it is written again.
+	r.svc.Candles = fakeCandles{list: withLastClose(1.05)}
+	moved, err := r.svc.Analyze(ctx, req(domain.StyleSwing, false))
+	if err != nil || r.chat.calls != 2 || moved.Technical.LastClose <= first.Technical.LastClose {
+		t.Fatalf("calls=%d %v", r.chat.calls, err)
+	}
+	// A new last bar is never served from the old reading, however close the numbers are.
+	r.svc.Candles = fakeCandles{list: candles(81)}
+	if _, err := r.svc.Analyze(ctx, req(domain.StyleSwing, false)); err != nil || r.chat.calls != 3 {
+		t.Fatalf("calls=%d %v", r.chat.calls, err)
+	}
+}
+
+func TestCachedReadingKeepsTheDataStatusItWasWrittenFor(t *testing.T) {
+	vn := time.FixedZone("ICT", 7*3600)
+	last := candles(80)[79].Time
+	r := newRig(fakeCandles{list: candles(80), fetched: time.Date(2026, 3, 21, 10, 50, 0, 0, vn)}, "Tổng quan\nDữ liệu cho thấy xu hướng.")
+	r.svc.Clock = fakeClock{clock: domain.MarketClock{
+		Now: time.Date(2026, 3, 21, 11, 0, 0, 0, vn), CalendarKnown: true, PhaseKnown: true, Started: true, Trading: true,
+		LastSession: last, LastSessionFetched: time.Date(2026, 3, 21, 10, 59, 0, 0, vn),
+	}}
+	first, err := r.svc.Analyze(context.Background(), req(domain.StyleSwing, false))
+	if err != nil || first.Data.State != domain.DataInProgress {
+		t.Fatalf("%+v %v", first.Data, err)
+	}
+	// Five minutes later it is still in progress, so the cache serves it, with the state as of the reading.
+	r.svc.Clock = fakeClock{clock: domain.MarketClock{
+		Now: time.Date(2026, 3, 21, 11, 5, 0, 0, vn), CalendarKnown: true, PhaseKnown: true, Started: true, Trading: true,
+		LastSession: last, LastSessionFetched: time.Date(2026, 3, 21, 11, 4, 0, 0, vn),
+	}}
+	r.svc.Candles = fakeCandles{list: candles(80), fetched: time.Date(2026, 3, 21, 11, 2, 0, 0, vn)}
+	again, err := r.svc.Analyze(context.Background(), req(domain.StyleSwing, false))
+	if err != nil || r.chat.calls != 1 || again.Data != first.Data {
+		t.Fatalf("calls=%d %+v %v", r.chat.calls, again.Data, err)
+	}
+}
+
+func TestIndexComparisonComingBackRegeneratesTheReading(t *testing.T) {
+	r := newRig(fakeCandles{list: candles(80), indexErr: errors.New("redis down")})
+	_, _ = r.svc.Analyze(context.Background(), req(domain.StyleSwing, false))
+	idx := candles(80)
+	r.svc.Candles = fakeCandles{list: candles(80), index: idx}
+	if _, err := r.svc.Analyze(context.Background(), req(domain.StyleSwing, false)); err != nil || r.chat.calls != 2 {
+		t.Fatalf("calls=%d %v", r.chat.calls, err)
+	}
+}
+
+func TestCriteriaGradesAreInTheFactsAndTheSnapshot(t *testing.T) {
+	r := newRig(fakeCandles{list: candles(260)})
+	snap, err := r.svc.Snapshot(context.Background(), "fpt")
+	if err != nil || len(snap.Criteria) != 3 || len(snap.Criteria[domain.StyleLongTerm]) != 4 || len(snap.Criteria[domain.StyleCyclical]) != 3 {
+		t.Fatalf("%+v %v", snap.Criteria, err)
+	}
+	if _, err := r.svc.Analyze(context.Background(), req(domain.StyleLongTerm, false)); err != nil {
+		t.Fatal(err)
+	}
+	u := r.chat.users[0]
+	for _, want := range []string{`"criteriaGrades"`, `"criterion": "long-term trend"`, `"grade":`, "the close is above SMA200", "ATR14 as a percent of the price is below 2.5", `"volumeRatioBasis"`} {
+		if !strings.Contains(u, want) {
+			t.Errorf("facts lack %q", want)
+		}
+	}
+	if !strings.Contains(r.chat.system, "never change, re-grade or contradict a grade") && !strings.Contains(strings.ToLower(r.chat.system), "never change, re-grade or contradict a grade") {
+		t.Error("the prompt forbids re-grading")
+	}
+	if !strings.Contains(PromptVersion, "v10") {
+		t.Error(PromptVersion)
+	}
+}
+
+// intradayBars is 12 earlier sessions of 24 bars (100 shares each) up to 20 March and today's first slots.
+func intradayBars(todaySlots int, todayVolume int64) []domain.Candle {
+	vn := time.FixedZone("ICT", 7*3600)
+	var out []domain.Candle
+	add := func(day, slots int, v int64) {
+		for s := 0; s < slots; s++ {
+			out = append(out, domain.Candle{Time: time.Date(2026, 3, day, 9, 0, 0, 0, vn).Add(time.Duration(s) * 15 * time.Minute), Volume: v})
+		}
+	}
+	for d := 8; d <= 20; d++ {
+		add(d, 24, 100)
+	}
+	add(21, todaySlots, todayVolume)
+	return out
+}
+
+func TestPartialBarGetsTheSameTimeVolumeRatio(t *testing.T) {
+	vn := time.FixedZone("ICT", 7*3600)
+	last := candles(80)[79].Time
+	clock := fakeClock{clock: domain.MarketClock{
+		Now: time.Date(2026, 3, 21, 11, 10, 0, 0, vn), CalendarKnown: true, PhaseKnown: true, Started: true, Trading: true,
+		LastSession: last, LastSessionFetched: time.Date(2026, 3, 21, 11, 9, 0, 0, vn),
+	}}
+	daily := fakeCandles{list: candles(80), fetched: time.Date(2026, 3, 21, 11, 5, 0, 0, vn)}
+	daily.intraday = domain.History{Candles: intradayBars(8, 250), FetchedAt: time.Date(2026, 3, 21, 11, 5, 0, 0, vn)}
+	r := newRig(daily)
+	r.svc.Clock = clock
+	snap, err := r.svc.Snapshot(context.Background(), "fpt")
+	if err != nil || snap.Data.State != domain.DataInProgress {
+		t.Fatalf("%+v %v", snap.Data, err)
+	}
+	tc := snap.Technical
+	if tc.VolumeBasis != domain.VolumeSameTime || tc.VolumeAsOf != "11:00" || tc.VolumeRatio20 == nil || *tc.VolumeRatio20 != 2.5 {
+		t.Fatalf("%s %s %v", tc.VolumeBasis, tc.VolumeAsOf, tc.VolumeRatio20)
+	}
+
+	// The intraday cache cannot be read: a warning and no ratio, never the full-day one.
+	daily.intradayErr = errors.New("redis down")
+	r.svc.Candles = daily
+	snap, err = r.svc.Snapshot(context.Background(), "fpt")
+	if err != nil || snap.Technical.VolumeRatio20 != nil || snap.Technical.VolumeBasis != domain.VolumeSameTime {
+		t.Fatalf("%+v %v", snap.Technical, err)
+	}
+	if _, err := r.svc.Analyze(context.Background(), req(domain.StyleSwing, false)); err != nil || !strings.Contains(r.chat.users[0], "no volume ratio") {
+		t.Fatalf("the model is told there is no ratio: %v", err)
+	}
+}
+
+func TestClosedBarKeepsTheFullDayVolumeRatio(t *testing.T) {
+	vn := time.FixedZone("ICT", 7*3600)
+	last := candles(80)[79].Time
+	daily := fakeCandles{list: candles(80), fetched: time.Date(2026, 3, 21, 16, 0, 0, 0, vn)}
+	daily.intradayErr = errors.New("must not be read for a final bar")
+	r := newRig(daily)
+	r.svc.Clock = fakeClock{clock: domain.MarketClock{
+		Now: time.Date(2026, 3, 22, 10, 0, 0, 0, vn), CalendarKnown: true, PhaseKnown: true,
+		LastSession: last, LastSessionFetched: time.Date(2026, 3, 22, 9, 0, 0, 0, vn),
+	}}
+	snap, err := r.svc.Snapshot(context.Background(), "fpt")
+	if err != nil || snap.Data.State != domain.DataClosed || snap.Technical.VolumeBasis != domain.VolumeFullDay ||
+		snap.Technical.VolumeRatio20 == nil || *snap.Technical.VolumeRatio20 != 1 || snap.Technical.VolumeAsOf != "" {
+		t.Fatalf("%+v %+v %v", snap.Data, snap.Technical, err)
+	}
+}
