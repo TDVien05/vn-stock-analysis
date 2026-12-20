@@ -148,7 +148,7 @@ function SymbolInsight({ symbol }: { symbol: string }) {
   return (
     <div className="space-y-4">
       <div className="grid items-stretch gap-4 lg:grid-cols-12">
-        <div className="flex flex-col gap-4 lg:col-span-7">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
           <Panel title={t('data', { symbol })}>
             <div className="mt-3 space-y-5">
               <DataNotice status={s.data} lastDate={s.technical.lastDate} />
@@ -158,7 +158,7 @@ function SymbolInsight({ symbol }: { symbol: string }) {
             </div>
           </Panel>
           {/* Same daily bars and the same indicator formulas as the table and the reading. */}
-          <div ref={chart} className="flex flex-1 flex-col">
+          <div ref={chart} className="flex min-w-0 flex-1 flex-col">
             <PriceChartPanel
               symbol={symbol}
               initial={{ ma: true, rsi: true, macd: true }}
@@ -166,7 +166,7 @@ function SymbolInsight({ symbol }: { symbol: string }) {
             />
           </div>
         </div>
-        <div className="flex flex-col gap-4 lg:col-span-5">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
           <Reading
             symbol={symbol}
             locale={locale}

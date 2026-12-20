@@ -171,3 +171,4 @@
 | 9 | 21/12/2026 | Ngưỡng tiêu chí (I7), nhận định gắn với số liệu lúc phân tích, khối lượng so cùng giờ (I8) | TimescaleDB **không** có khối lượng theo khung giờ như C5 giả định: worker lấy thêm nến 15 phút từ DNSE vào Redis (khoảng 2% hạn mức) |
 | 10 | 21/12/2026 | Tự lưu nhận định kèm ảnh biểu đồ (I10), hướng dẫn Gmail (A6); thử chụp biểu đồ trong Edge thật | Nút mở nhận định có `aria-label` che mất ngày và phong cách với trình đọc màn hình (đã sửa) |
 | 11 | 21/12/2026 | Chạy bộ đo AI với model thật (I11) | Bộ kiểm số bắt nhầm câu giải thích ngưỡng và danh sách kỳ, làm mất dòng chấm tiêu chí và gọi model hai lần (đã sửa, có test) |
+| 12 | 21/12/2026 | Rà soát: chạy trọn luồng trên stack riêng (Redis, MinIO, Postgres, AI giả) và trong Edge: phân tích, lưu, chụp, xem lại, đo 11 trang ở 375 px | Trang Phân tích tràn ngang khi thu nhỏ cửa sổ (đã sửa) |
