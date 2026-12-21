@@ -76,7 +76,7 @@ paths:
       description: |
         Google sends the browser here. The `state` query must equal the state cookie and be unused; the cookie is always cleared.
         Success sets the refresh cookie like login and answers 302 to `/{locale}/dashboard`. Any failure answers 302 to
-        `/{locale}/login?error=` one of `google_failed`, `google_denied`, `registration_closed`. Redirects are always relative
+        `/{locale}/login?error=` one of `google_failed`, `google_denied`, `registration_closed`, `google_unavailable` (Google sign-in not configured). Redirects are always relative
         paths on this site. Accounts: matched by Google id, else by verified email (linked; an account whose email was never
         verified loses its password and all sessions), else created when registration is open. Rate limited per IP: a
         refused request is a 302 to `/vi/login?error=google_failed` (never JSON).

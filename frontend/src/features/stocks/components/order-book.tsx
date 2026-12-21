@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { formatNumber } from '@/shared/utils/format';
-import { STATE_CLASS, priceState } from '../lib/price-state';
+import { STATE_CLASS, STATE_GLYPH, priceState } from '../lib/price-state';
 import type { Limits, Quote } from '../types';
 
 type Level = Quote['bids'][number];
@@ -42,6 +42,11 @@ function Side({
                 style={{ width: `${max ? (l.quantity / max) * 100 : 0}%` }}
               />
               <span className={`num relative font-medium ${state ? STATE_CLASS[state] : ''}`}>
+                {state && (
+                  <span aria-hidden className="mr-1 text-[0.7em]">
+                    {STATE_GLYPH[state]}
+                  </span>
+                )}
                 {formatNumber(locale, l.price, 2)}
               </span>
               <span className="num relative text-text-muted">{formatNumber(locale, l.quantity)}</span>

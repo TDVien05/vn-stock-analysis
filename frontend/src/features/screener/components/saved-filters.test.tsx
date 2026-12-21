@@ -1,0 +1,42 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
+import { beforeEach, expect, it, vi } from 'vitest';
+import en from '@/i18n/messages/en.json';
+import { SavedFilters } from './saved-filters';
+
+const h = vi.hoisted(() => ({ getFilters: vi.fn(), saveFilter: vi.fn(), deleteFilter: vi.fn() }));
+vi.mock('../api/screener-api', () => h);
+vi.mock('@/features/auth', () => ({
+  useSession: () => ({ user: { id: 'u1' }, isAuthenticated: true, status: 'authenticated' }),
+}));
+vi.mock('@/i18n/navigation', () => ({ Link: 'a' }));
+
+const f = (id: string) => ({ id, name: `Filter ${id}`, criteria: { index: 'VN30' }, createdAt: '' });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  let rows = [f('a'), f('b')];
+  h.getFilters.mockImplementation(async () => ({ filters: rows, max: 20 }));
+  h.deleteFilter.mockImplementation(async (id: string) => {
+    rows = rows.filter((r) => r.id !== id);
+  });
+});
+
+it('moves keyboard focus off a deleted filter to its neighbour, then to the name field', async () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SavedFilters current={{}} onApply={() => {}} />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  );
+  const del = (id: string) => screen.findByRole('button', { name: `Delete filter Filter ${id}` });
+
+  await userEvent.click(await del('a'));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Filter b' })).toHaveFocus());
+
+  await userEvent.click(await del('b'));
+  await waitFor(() => expect(document.getElementById('s-name')).toHaveFocus());
+});
