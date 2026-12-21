@@ -60,6 +60,26 @@ func TestNoRetryOnClientErrorAndErrorCode(t *testing.T) {
 	}
 }
 
+func TestUntilResetParsesRetryAfterForms(t *testing.T) {
+	now := time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC)
+	for name, tc := range map[string]struct {
+		h    http.Header
+		want time.Duration
+	}{
+		"seconds":          {http.Header{"Retry-After": {"7"}}, 7 * time.Second},
+		"http date":        {http.Header{"Retry-After": {now.Add(30 * time.Second).Format(http.TimeFormat)}}, 30 * time.Second},
+		"date in the past": {http.Header{"Retry-After": {now.Add(-time.Minute).Format(http.TimeFormat)}}, 0},
+		"date past falls back to reset header": {http.Header{
+			"Retry-After":       {now.Add(-time.Minute).Format(http.TimeFormat)},
+			"X-Ratelimit-Reset": {"4"}}, 4 * time.Second},
+		"garbage": {http.Header{"Retry-After": {"soon"}}, 0},
+	} {
+		if got := untilReset(tc.h, now); got != tc.want {
+			t.Errorf("%s: got %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
 func TestOHLCValidatesInput(t *testing.T) {
 	c := testClient(t, func(http.ResponseWriter, *http.Request) {})
 	if _, err := c.GetOHLC(context.Background(), OHLCQuery{}); err == nil {
