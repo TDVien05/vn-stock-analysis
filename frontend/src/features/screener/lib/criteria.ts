@@ -1,13 +1,31 @@
 import type { Criteria } from '../types';
 
-export const NUMBERS = ['minPrice', 'maxPrice', 'minChange', 'maxChange', 'minVolume', 'minValue'] as const;
+export const NUMBERS = [
+  'minPrice',
+  'maxPrice',
+  'minChange',
+  'maxChange',
+  'minVolume',
+  'minValue',
+  'minCap',
+  'maxCap',
+] as const;
 export type NumberKey = (typeof NUMBERS)[number];
 export type Draft = Record<NumberKey, string>;
 
-/** The traded value is typed in billion VND and sent in VND. */
-const SCALE: Partial<Record<NumberKey, number>> = { minValue: 1e9 };
+/** The traded value and the market cap are typed in billion VND and sent in VND. */
+const SCALE: Partial<Record<NumberKey, number>> = { minValue: 1e9, minCap: 1e9, maxCap: 1e9 };
 
-export const EMPTY: Draft = { minPrice: '', maxPrice: '', minChange: '', maxChange: '', minVolume: '', minValue: '' };
+export const EMPTY: Draft = {
+  minPrice: '',
+  maxPrice: '',
+  minChange: '',
+  maxChange: '',
+  minVolume: '',
+  minValue: '',
+  minCap: '',
+  maxCap: '',
+};
 
 /** Saved numbers back into the fields, with the decimal mark of the locale. */
 export function toDraft(c: Criteria, locale: string): Draft {
@@ -36,9 +54,12 @@ export function parseDraft(d: Draft): { numbers: Pick<Criteria, NumberKey>; inva
     if (!(signed ? /^[+-]?\d+(\.\d+)?$/ : /^\d+(\.\d+)?$/).test(s)) invalid.push(k);
     else numbers[k] = Number(s) * (SCALE[k] ?? 1);
   }
-  const { minPrice, maxPrice, minChange, maxChange } = numbers;
-  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) invalid.push('minPrice', 'maxPrice');
-  if (minChange !== undefined && maxChange !== undefined && minChange > maxChange) invalid.push('minChange', 'maxChange');
+  const { minPrice, maxPrice, minChange, maxChange, minCap, maxCap } = numbers;
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice)
+    invalid.push('minPrice', 'maxPrice');
+  if (minChange !== undefined && maxChange !== undefined && minChange > maxChange)
+    invalid.push('minChange', 'maxChange');
+  if (minCap !== undefined && maxCap !== undefined && minCap > maxCap) invalid.push('minCap', 'maxCap');
   return { numbers, invalid };
 }
 

@@ -12,7 +12,15 @@ import { STATE_CLASS, STATE_GLYPH, priceState } from '../lib/price-state';
 import type { BoardRow, Sort, SortKey } from '../types';
 
 /** The match price; its background flashes when it changes (CSS only, DESIGN.md B5). */
-function PriceCell({ value, className, children }: { value: number | null; className: string; children: ReactNode }) {
+function PriceCell({
+  value,
+  className,
+  children,
+}: {
+  value: number | null;
+  className: string;
+  children: ReactNode;
+}) {
   const [seen, setSeen] = useState({ value, n: 0, flash: '' });
   if (seen.value !== value) {
     const flash = seen.value === null || value === null ? '' : value > seen.value ? 'flash-up' : 'flash-down';
@@ -43,7 +51,12 @@ const Row = memo(
         : null;
     const tone = state ? STATE_CLASS[state] : '';
     const level = (v: number | null, color: string) => (
-      <td className={cn('num hidden px-2 py-2 text-right lg:table-cell', v === null ? 'text-text-muted' : color)}>
+      <td
+        className={cn(
+          'num hidden px-2 py-2 text-right lg:table-cell',
+          v === null ? 'text-text-muted' : color,
+        )}
+      >
         {v === null ? '—' : formatNumber(locale, v, 2)}
       </td>
     );
@@ -76,7 +89,11 @@ const Row = memo(
           )}
         </PriceCell>
         <td className="px-2 py-2 text-right">
-          {r.changePct === null ? <span className="text-text-muted">—</span> : <DeltaBadge percent={r.changePct} />}
+          {r.changePct === null ? (
+            <span className="text-text-muted">—</span>
+          ) : (
+            <DeltaBadge percent={r.changePct} />
+          )}
         </td>
         <td className="num hidden px-2 py-2 text-right text-text-muted sm:table-cell">
           {r.volume === null ? '—' : formatNumber(locale, r.volume)}
@@ -85,6 +102,9 @@ const Row = memo(
           <>
             <td className="num hidden px-2 py-2 text-right text-text-muted md:table-cell">
               {r.avgValue20 === null ? '—' : formatCompact(locale, r.avgValue20)}
+            </td>
+            <td className="num hidden px-2 py-2 text-right text-text-muted md:table-cell">
+              {r.marketCap === null ? '—' : formatCompact(locale, r.marketCap)}
             </td>
             <td className="num hidden whitespace-nowrap py-2 pl-2 pr-3 text-right text-xs text-text-muted sm:table-cell">
               {r.day ? formatDate(locale, `${r.day}T05:00:00Z`, { day: '2-digit', month: '2-digit' }) : '—'}
@@ -118,11 +138,18 @@ export function BoardTable({
   const sortable = (key: SortKey, text: string, className: string) => {
     const on = sort?.key === key;
     return (
-      <th scope="col" className={cn(head, className)} aria-sort={on ? (sort.desc ? 'descending' : 'ascending') : undefined}>
+      <th
+        scope="col"
+        className={cn(head, className)}
+        aria-sort={on ? (sort.desc ? 'descending' : 'ascending') : undefined}
+      >
         <button
           type="button"
           onClick={() => onSort(nextSort(sort, key))}
-          className={cn('rounded hover:text-text focus-visible:outline-2 focus-visible:outline-focus', on && 'text-text')}
+          className={cn(
+            'rounded hover:text-text focus-visible:outline-2 focus-visible:outline-focus',
+            on && 'text-text',
+          )}
         >
           {text}
           <span aria-hidden className="ml-1 inline-block w-2 text-[0.8em]">
@@ -153,6 +180,7 @@ export function BoardTable({
           {endOfDay && (
             <>
               {sortable('value', t('colValue'), 'hidden text-right md:table-cell')}
+              {sortable('cap', t('colCap'), 'hidden text-right md:table-cell')}
               <th scope="col" className={cn(head, 'hidden pr-3 text-right sm:table-cell')}>
                 {t('colDay')}
               </th>

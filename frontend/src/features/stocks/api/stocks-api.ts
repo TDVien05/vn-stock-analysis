@@ -1,8 +1,12 @@
-import { apiFetch } from '@/shared/lib/http-client';
+import { ApiError, apiBlob, apiFetch } from '@/shared/lib/http-client';
 import {
   boardPageSchema,
   catalogPageSchema,
+  companySchema,
   eventsSchema,
+  importErrorSchema,
+  importResultSchema,
+  sectorsSchema,
   seriesSchema,
   streamingSchema,
   stockSchema,
@@ -73,5 +77,42 @@ export async function getStreamingSymbols(signal?: AbortSignal): Promise<string[
 
 /** Upcoming dividends, rights and meetings (no past ones). */
 export function getStockEvents(symbol: string, signal?: AbortSignal) {
-  return apiFetch(`/market/stocks/${encodeURIComponent(symbol)}/events`, { schema: eventsSchema, auth: false, signal });
+  return apiFetch(`/market/stocks/${encodeURIComponent(symbol)}/events`, {
+    schema: eventsSchema,
+    auth: false,
+    signal,
+  });
+}
+
+/** The imported company profile; a symbol without one answers 404 (ApiError code not_found). */
+export function getCompany(symbol: string, signal?: AbortSignal) {
+  return apiFetch(`/market/stocks/${encodeURIComponent(symbol)}/company`, {
+    schema: companySchema,
+    auth: false,
+    signal,
+  });
+}
+
+export async function getSectors(signal?: AbortSignal) {
+  return (await apiFetch('/market/sectors', { schema: sectorsSchema, auth: false, signal })).items;
+}
+
+// Admin only: the backend checks the role on every call.
+export function getCompanyTemplate(locale: string): Promise<Blob> {
+  return apiBlob(`/admin/market/company/template?locale=${encodeURIComponent(locale)}`);
+}
+
+export function importCompanies(file: File, dryRun: boolean) {
+  return apiFetch(`/admin/market/company/import?dryRun=${dryRun}`, {
+    method: 'POST',
+    body: file,
+    schema: importResultSchema,
+  });
+}
+
+/** The rejected lines of an import, or null when the error is about something else. */
+export function importErrorRows(e: unknown) {
+  if (!(e instanceof ApiError) || e.code !== 'import_invalid') return null;
+  const parsed = importErrorSchema.safeParse(e.body);
+  return parsed.success ? { rows: parsed.data.rows, count: parsed.data.errorCount } : null;
 }

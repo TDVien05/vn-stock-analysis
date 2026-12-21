@@ -5,12 +5,15 @@ export const criteriaSchema = z.object({
   marketId: z.string().optional(),
   groupId: z.string().optional(),
   index: z.string().optional(),
+  sector: z.string().optional(),
   minPrice: z.number().optional(),
   maxPrice: z.number().optional(),
   minChange: z.number().optional(),
   maxChange: z.number().optional(),
   minVolume: z.number().optional(),
   minValue: z.number().optional(),
+  minCap: z.number().optional(),
+  maxCap: z.number().optional(),
 });
 export type Criteria = z.infer<typeof criteriaSchema>;
 

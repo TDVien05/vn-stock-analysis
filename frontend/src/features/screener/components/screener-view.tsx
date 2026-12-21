@@ -21,8 +21,8 @@ export function ScreenerView() {
     const r = parseDraft(draft);
     setInvalid(r.invalid);
     if (r.invalid.length > 0) return;
-    const { marketId, groupId, index } = criteria;
-    setCriteria(compact({ marketId, groupId, index, ...r.numbers }));
+    const { marketId, groupId, index, sector } = criteria;
+    setCriteria(compact({ marketId, groupId, index, sector, ...r.numbers }));
   };
   const apply = (c: Criteria) => {
     setCriteria(compact(c));

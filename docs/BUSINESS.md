@@ -18,7 +18,7 @@
 
 ## 3. Xem chi tiết một mã
 Khi bấm vào một mã, người dùng xem được:
-- **Tổng quan doanh nghiệp**: tên, ngành, vốn hóa, ban lãnh đạo, cổ đông lớn. *(Mới có tên, sàn, rổ chỉ số, ngày niêm yết; phần còn lại chưa có nguồn dữ liệu.)*
+- **Tổng quan doanh nghiệp**: tên, ngành, vốn hóa, ban lãnh đạo, cổ đông lớn. *(DNSE chỉ có tên, sàn, rổ chỉ số, ngày niêm yết. Ngành, số cổ phiếu lưu hành, ban lãnh đạo, cổ đông lớn do admin nhập từ file CSV theo mẫu ở `/admin/company` (quyết định C9, 21/12/2026); vốn hóa = số cổ phiếu lưu hành × giá khớp hiện tại.)*
 - **Biểu đồ giá**: nến, đường, theo ngày/tuần/tháng/năm, có các chỉ báo kỹ thuật cơ bản (MA, RSI, MACD, Bollinger).
 - **Tin tức & sự kiện**: tin liên quan, lịch chia cổ tức, đại hội cổ đông (các sự kiện sắp tới do DNSE công bố, không có sự kiện đã qua). Tin liên quan lấy từ tìm kiếm trên các trang tin tài chính và trang tin của DNSE trong 30 ngày gần nhất, ưu tiên tin có thể tác động đến giá cổ phiếu của mã (kết quả kinh doanh, cổ tức, tăng vốn, giao dịch cổ đông lớn, nhân sự, hợp đồng, pháp lý; sau đó là dòng tiền khối ngoại, thanh khoản), chỉ hiện tiêu đề, đoạn trích và link tới bài gốc; cần đăng nhập để xem (mỗi lần tìm mới tốn lượt của dịch vụ tìm kiếm). Có thể bấm để AI tóm tắt các bài chính, kèm trích dẫn nguồn (đã chốt ngày 13/12/2026).
 - **Giải thích thuật ngữ**: rê chuột (hoặc chạm, hoặc focus bằng bàn phím) vào thuật ngữ, chỉ số có gạch chân chấm để xem định nghĩa và công thức. Áp dụng ở tổng quan, trang mã, phân tích, nhật ký và chơi ảo.

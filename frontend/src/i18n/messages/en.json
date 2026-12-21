@@ -68,7 +68,8 @@
       "login": "Sign in",
       "guest": "Guest",
       "menu": "Account and settings",
-      "account": "Account"
+      "account": "Account",
+      "adminCompany": "Import company profiles"
     },
     "register": {
       "title": "Create an account",
@@ -428,7 +429,10 @@
       "prev": "Previous",
       "next": "Next",
       "hint": "Tracked symbols show prices from the session. Others show the close of the date in the Day column, against the session before. Opening a symbol asks the system to start tracking it.",
-      "basket": "Index basket"
+      "basket": "Index basket",
+      "sector": "Sector",
+      "allSectors": "All sectors",
+      "sectorOption": "{sector} ({count})"
     },
     "tabsLabel": "View",
     "catalogTab": "Whole market",
@@ -455,7 +459,24 @@
       "noData": "No event data yet.",
       "error": "Events could not be loaded. Try again later.",
       "source": "Source: DNSE. Only upcoming or ongoing events."
-    }
+    },
+    "company": {
+      "title": "Company profile",
+      "sector": "Sector",
+      "shares": "Shares outstanding",
+      "sharesValue": "{value} shares",
+      "cap": "Market cap",
+      "capValue": "VND {value} bn",
+      "capHint": "At the current match price",
+      "leaders": "Leadership",
+      "shareholders": "Major shareholders",
+      "holder": "Shareholder",
+      "percent": "Stake",
+      "updated": "Updated {date}",
+      "noData": "No company profile yet.",
+      "error": "Could not load the company profile."
+    },
+    "colCap": "Mkt cap"
   },
   "watchlist": {
     "metaTitle": "Watchlist",
@@ -1272,7 +1293,9 @@
       "minChange": "Change from (%)",
       "maxChange": "Change to (%)",
       "minVolume": "Volume from (shares)",
-      "minValue": "Avg. value, 20 sessions, from (billion VND)"
+      "minValue": "Avg. value, 20 sessions, from (billion VND)",
+      "minCap": "Market cap from (VND bn)",
+      "maxCap": "Market cap to (VND bn)"
     },
     "note": "A symbol with no data for a criterion is left out. Sector and market cap are not available yet because there is no data source for them.",
     "saved": {
@@ -1290,6 +1313,49 @@
       "validation_error": "The name or the criteria are not valid.",
       "name_taken": "You already have a filter with this name.",
       "too_many_filters": "You have reached the maximum number of filters. Delete one first."
+    }
+  },
+  "adminCompany": {
+    "title": "Import company profiles",
+    "subtitle": "Update sector, shares, leadership and major shareholders from a CSV file.",
+    "forbidden": "You do not have access to this page.",
+    "howTitle": "How to fill it in",
+    "colSymbol": "symbol: a listed ticker, e.g. FPT.",
+    "colSector": "sector: sector name, may be empty.",
+    "colShares": "shares_outstanding: a positive whole number.",
+    "colLeaders": "leaders: \"Name - Position\", separated by ;.",
+    "colShareholders": "shareholders: \"Name: percent\", separated by ;.",
+    "quoteNote": "Multi-value cells must be quoted (Excel does this when saving CSV).",
+    "template": "Download template",
+    "importTitle": "Import file",
+    "choose": "Choose CSV file",
+    "checking": "Checking…",
+    "valid": "File is valid: {rows} symbols.",
+    "confirm": "Import {rows} symbols",
+    "importing": "Importing…",
+    "done": "Imported profiles for {rows} symbols.",
+    "rejected": "{count} rows have errors; nothing was imported.",
+    "line": "Line {line}:",
+    "more": "and {count} more",
+    "rowErrors": {
+      "invalid_symbol": "Invalid symbol.",
+      "unknown_symbol": "Symbol not in the catalog.",
+      "duplicate_symbol": "Symbol repeated in the file.",
+      "invalid_sector": "Invalid sector.",
+      "invalid_shares": "Shares must be a positive whole number.",
+      "invalid_leaders": "Leaders must be \"Name - Position\".",
+      "invalid_shareholders": "Shareholders must be \"Name: percent\".",
+      "empty_row": "Empty row.",
+      "too_many_columns": "Too many columns.",
+      "other": "Invalid row."
+    },
+    "errors": {
+      "import_header": "Header does not match the template.",
+      "import_unreadable": "Could not read the file (CSV, max 1 MB).",
+      "import_too_many_rows": "Too many rows.",
+      "catalog_unavailable": "Symbol catalog unavailable, try later.",
+      "forbidden": "You are not allowed to import.",
+      "unknown": "Something went wrong, try again."
     }
   }
 }

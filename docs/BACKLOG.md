@@ -32,7 +32,7 @@
 |---|---|---|---|---|
 | D1 | Bảng giá realtime có trần, sàn, tham chiếu, giá khớp, khối lượng, % | P1 | xong | `FE/features/stocks/components/board-table.tsx`, realtime `hooks/use-stock-list-stream.ts` |
 | D2 | Lọc theo sàn và theo nhóm VN30, HNX30 trên bảng giá | P1 | xong | `FE/features/stocks/components/facet-picker.tsx`, `BE/market/application/board.go` |
-| D3 | Lọc theo ngành | P2 | chờ tôi | DNSE `/market/instruments` không có trường ngành. Xem câu hỏi C9 |
+| D3 | Lọc theo ngành | P2 | xong | Ngành từ file CSV admin nhập (C9). Ô Ngành ở `FE/features/stocks/components/facet-picker.tsx`, `GET /market/board?sector=`, `GET /market/sectors` |
 | D4 | Sắp xếp theo giá, khối lượng, % thay đổi | P1 | xong | `FE/features/stocks/lib/board.ts`, `BE/market/application/board.go` |
 | D5 | Tìm nhanh mã theo tên hoặc mã | P1 | xong | `FE/features/dashboard/components/quick-search.tsx` |
 | D6 | Chỉ số VN-Index, HNX-Index, UPCOM-Index | P1 | xong | `FE/features/dashboard/components/dashboard-view.tsx` (INDICES) |
@@ -43,7 +43,7 @@
 | ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
 | M1 | Tên, sàn, rổ chỉ số, ngày niêm yết | P1 | xong | `FE/features/stocks/components/stock-view.tsx:218` |
-| M2 | Ngành, vốn hóa, ban lãnh đạo, cổ đông lớn | P2 | chờ tôi | Không có trong spec DNSE 2026-09-15. Xem câu hỏi C9 |
+| M2 | Ngành, vốn hóa, ban lãnh đạo, cổ đông lớn | P2 | xong | `FE/features/stocks/components/company-panel.tsx`, `BE/market/application/company_query.go`, migration `000013`; nhập ở `/admin/company` (`company-import.tsx`, `company_import.go`) |
 | M3 | Biểu đồ nến/đường theo ngày và tuần, MA, RSI, MACD, Bollinger | P1 | xong | `FE/features/stocks/components/price-chart-panel.tsx:130` |
 | M4 | Biểu đồ theo tháng và năm | P2 | xong | `BE/market/application/long_sync.go`, `BE/market/domain/aggregate.go`, `FE/features/stocks/components/price-chart-panel.tsx` |
 | M5 | Tin liên quan và AI tóm tắt | P1 | xong | `BE/news/application/articles.go:90`, `summary.go:35` |
@@ -65,7 +65,8 @@
 | I9 | AI_QUALITY P8: viết lại Q1-Q11 cho đúng phạm vi, bộ eval Q4 (phần không gọi model) | P2 | xong | `BE/cmd/ai-eval`, `BE/insight/application/eval.go`, `docs/AI_QUALITY.md` |
 | I10 | AI_QUALITY P8: tự lưu nhận định kèm ảnh biểu đồ | P1 | xong | `BE/insight/application/saved.go`, migration `000012`, `FE/features/insight/components/saved-panel.tsx`, `FE/shared/utils/capture-svg.ts` |
 | I11 | Đo baseline bằng model thật (Q4) | P1 | xong | Chạy 21/12/2026 với `insight-v10`: 81,9% số khớp, hỏi lại 100%, 0,61 USD. Phần lớn là bộ kiểm bắt nhầm, đã sửa ở `BE/insight/domain/evidence.go` |
-| I12 | Đo lại sau khi sửa bộ kiểm số | P1 | chờ tôi | Xem câu hỏi C10 |
+| I12 | Đo lại sau khi sửa bộ kiểm số | P1 | xong | Chạy 21/12/2026 với `insight-v11`: 89,0% số khớp (47/426), hỏi lại 81,8%, 0,56 USD. Chưa đạt mục tiêu C10, xem I13 |
+| I13 | Bộ kiểm số đạt mục tiêu C10 (hỏi lại dưới 30%, số khớp trên 95%) | P1 | đang làm | Phần lớn số bị gắn cờ ở lần đo I12 là bắt nhầm ("closed at", "300 daily bars", "120 thanh", "không thỏa điều kiện dưới 2,5%"...). Sửa và đo offline trên chính các câu trả lời của lần I12, không gọi model |
 
 ## §5 Danh sách theo dõi
 
@@ -89,7 +90,7 @@
 | S1 | Dữ liệu cuối ngày cho toàn danh mục (giá, %, khối lượng, thanh khoản) | P1 | xong | `BE/market/application/eod_sync.go`, `BE/bootstrap/worker_eod.go` |
 | S2 | Lọc theo sàn, rổ, giá, % thay đổi, khối lượng, thanh khoản | P1 | xong | `FE/features/screener/components/screener-view.tsx` |
 | S3 | Lưu bộ lọc để dùng lại | P1 | xong | `BE/screener/`, `FE/features/screener/components/saved-filters.tsx` |
-| S4 | Lọc theo ngành, vốn hóa | P2 | chờ tôi | Thiếu nguồn dữ liệu. Xem câu hỏi C9 |
+| S4 | Lọc theo ngành, vốn hóa | P2 | xong | `FE/features/screener/lib/criteria.ts` (`minCap`, `maxCap` theo tỷ đồng), `BE/screener/domain/filter.go`, `BE/market/domain/board.go` (`MarketCap`) |
 
 ## §8 Nhật ký giao dịch
 
@@ -137,8 +138,8 @@
 
 | Mã | Câu hỏi | Phương án đề xuất |
 |---|---|---|
-| C9 | PyPI đã **cách ly toàn bộ vnstock từ 24/09/2026** để rà soát bảo mật, `pip install vnstock` không chạy. Giấy phép vnstock chỉ cho dùng cá nhân/học tập/nghiên cứu và đòi thoả thuận riêng nếu sản phẩm chủ yếu cho bên thứ ba truy xuất dữ liệu; thế hệ 6 cần gói trả phí và khoá của từng nguồn. Vẫn dùng, đổi nguồn, hay nhập CSV? | Nhập CSV (mã, ngành, số cổ phiếu lưu hành, ban lãnh đạo, cổ đông lớn) do chủ dự án cung cấp. Không cài bản GitHub khi PyPI còn cách ly. |
-| C10 | Chạy bộ đo AI thêm một lần để biết bộ kiểm số sau khi sửa còn bắt nhầm bao nhiêu? C8 mới duyệt một lần, đã dùng. | Đồng ý, khoảng 0,6 USD. Mục tiêu: hỏi lại dưới 30%, số khớp trên 95%. |
+| C9 | PyPI đã **cách ly toàn bộ vnstock từ 24/09/2026** để rà soát bảo mật, `pip install vnstock` không chạy. Giấy phép vnstock chỉ cho dùng cá nhân/học tập/nghiên cứu và đòi thoả thuận riêng nếu sản phẩm chủ yếu cho bên thứ ba truy xuất dữ liệu; thế hệ 6 cần gói trả phí và khoá của từng nguồn. Vẫn dùng, đổi nguồn, hay nhập CSV? **Chủ dự án (21/12/2026): cho nhập CSV, có file mẫu để tải về và điền.** Đã làm: chỉ admin nhập (dữ liệu dùng chung cho mọi người), sai một dòng thì không nhập gì, file mẫu chỉ có dòng tiêu đề. Không dùng vnstock. |
+| C10 | Chạy bộ đo AI thêm một lần để biết bộ kiểm số sau khi sửa còn bắt nhầm bao nhiêu? C8 mới duyệt một lần, đã dùng. **Chủ dự án (21/12/2026): cho phép.** Đã chạy (I12), 0,56 USD. Mục tiêu: hỏi lại dưới 30%, số khớp trên 95%. |
 
 ### Bảng ngưỡng đã duyệt (C4)
 

@@ -68,7 +68,8 @@
       "login": "Đăng nhập",
       "guest": "Khách",
       "menu": "Tài khoản và cài đặt",
-      "account": "Tài khoản"
+      "account": "Tài khoản",
+      "adminCompany": "Nhập hồ sơ doanh nghiệp"
     },
     "register": {
       "title": "Tạo tài khoản",
@@ -428,7 +429,10 @@
       "prev": "Trước",
       "next": "Sau",
       "hint": "Mã đang theo dõi có giá trong phiên. Mã khác là giá đóng cửa của ngày ghi ở cột Ngày, so với phiên liền trước. Mở một mã sẽ yêu cầu hệ thống bắt đầu theo dõi mã đó.",
-      "basket": "Rổ chỉ số"
+      "basket": "Rổ chỉ số",
+      "sector": "Ngành",
+      "allSectors": "Tất cả ngành",
+      "sectorOption": "{sector} ({count})"
     },
     "tabsLabel": "Chế độ xem",
     "catalogTab": "Toàn thị trường",
@@ -455,7 +459,24 @@
       "noData": "Chưa có dữ liệu sự kiện.",
       "error": "Không tải được sự kiện. Thử lại sau.",
       "source": "Nguồn: DNSE. Chỉ gồm sự kiện sắp hoặc đang diễn ra."
-    }
+    },
+    "company": {
+      "title": "Hồ sơ doanh nghiệp",
+      "sector": "Ngành",
+      "shares": "Cổ phiếu lưu hành",
+      "sharesValue": "{value} cp",
+      "cap": "Vốn hóa",
+      "capValue": "{value} tỷ đồng",
+      "capHint": "Theo giá khớp hiện tại",
+      "leaders": "Ban lãnh đạo",
+      "shareholders": "Cổ đông lớn",
+      "holder": "Cổ đông",
+      "percent": "Tỷ lệ",
+      "updated": "Cập nhật ngày {date}",
+      "noData": "Chưa có dữ liệu hồ sơ doanh nghiệp.",
+      "error": "Không tải được hồ sơ doanh nghiệp."
+    },
+    "colCap": "Vốn hóa"
   },
   "watchlist": {
     "metaTitle": "Danh sách theo dõi",
@@ -1272,7 +1293,9 @@
       "minChange": "Thay đổi từ (%)",
       "maxChange": "Thay đổi đến (%)",
       "minVolume": "Khối lượng từ (cp)",
-      "minValue": "GTGD TB 20 phiên từ (tỷ đồng)"
+      "minValue": "GTGD TB 20 phiên từ (tỷ đồng)",
+      "minCap": "Vốn hóa từ (tỷ đồng)",
+      "maxCap": "Vốn hóa đến (tỷ đồng)"
     },
     "note": "Mã chưa có dữ liệu ở một tiêu chí thì không nằm trong kết quả. Chưa lọc được theo ngành và vốn hóa vì chưa có nguồn dữ liệu.",
     "saved": {
@@ -1290,6 +1313,49 @@
       "validation_error": "Tên hoặc tiêu chí chưa hợp lệ.",
       "name_taken": "Đã có bộ lọc tên này.",
       "too_many_filters": "Đã đạt số bộ lọc tối đa. Xóa bớt rồi lưu lại."
+    }
+  },
+  "adminCompany": {
+    "title": "Nhập hồ sơ doanh nghiệp",
+    "subtitle": "Cập nhật ngành, số cổ phiếu, ban lãnh đạo và cổ đông lớn từ file CSV.",
+    "forbidden": "Bạn không có quyền xem trang này.",
+    "howTitle": "Cách điền",
+    "colSymbol": "Mã: mã cổ phiếu có trong danh mục, ví dụ FPT.",
+    "colSector": "Ngành: tên ngành, để trống nếu chưa có.",
+    "colShares": "Số cổ phiếu lưu hành: số nguyên dương.",
+    "colLeaders": "Ban lãnh đạo: \"Tên - Chức vụ\", nhiều người cách nhau bằng dấu ;.",
+    "colShareholders": "Cổ đông lớn: \"Tên: tỷ lệ %\", nhiều cổ đông cách nhau bằng dấu ;.",
+    "quoteNote": "Ô có nhiều giá trị phải nằm trong ngoặc kép (Excel tự làm khi lưu CSV).",
+    "template": "Tải file mẫu",
+    "importTitle": "Nhập file",
+    "choose": "Chọn file CSV",
+    "checking": "Đang kiểm tra…",
+    "valid": "File hợp lệ: {rows} mã.",
+    "confirm": "Nhập {rows} mã",
+    "importing": "Đang nhập…",
+    "done": "Đã nhập hồ sơ cho {rows} mã.",
+    "rejected": "File có {count} dòng lỗi, chưa nhập gì.",
+    "line": "Dòng {line}:",
+    "more": "và {count} dòng khác",
+    "rowErrors": {
+      "invalid_symbol": "Mã không đúng định dạng.",
+      "unknown_symbol": "Mã không có trong danh mục.",
+      "duplicate_symbol": "Mã bị lặp trong file.",
+      "invalid_sector": "Tên ngành không hợp lệ.",
+      "invalid_shares": "Số cổ phiếu phải là số nguyên dương.",
+      "invalid_leaders": "Ban lãnh đạo sai định dạng \"Tên - Chức vụ\".",
+      "invalid_shareholders": "Cổ đông sai định dạng \"Tên: tỷ lệ\".",
+      "empty_row": "Dòng trống.",
+      "too_many_columns": "Thừa cột.",
+      "other": "Dòng không hợp lệ."
+    },
+    "errors": {
+      "import_header": "Dòng tiêu đề không khớp file mẫu.",
+      "import_unreadable": "Không đọc được file (CSV, tối đa 1 MB).",
+      "import_too_many_rows": "File có quá nhiều dòng.",
+      "catalog_unavailable": "Chưa có danh mục mã, thử lại sau.",
+      "forbidden": "Bạn không có quyền nhập.",
+      "unknown": "Có lỗi, thử lại sau."
     }
   }
 }
