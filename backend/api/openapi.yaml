@@ -325,7 +325,7 @@ paths:
         - { name: minValue, in: query, schema: { type: number }, description: Average traded value of the last 20 sessions, VND }
         - { name: sector, in: query, schema: { type: string, maxLength: 80 }, description: 'Exact sector name from GET /market/sectors (trimmed); rows without a sector are dropped' }
         - { name: minCap, in: query, schema: { type: number }, description: 'Market cap, VND; rows with unknown cap are dropped' }
-        - { name: maxCap, in: query, schema: { type: number }, description: 'Market cap, VND' }
+        - { name: maxCap, in: query, schema: { type: number }, description: 'Market cap, VND; rows with unknown cap are dropped' }
         - { name: sort, in: query, schema: { type: string, enum: [symbol, price, change, volume, value, cap] }, description: Default symbol (search rank with q) }
         - { name: dir, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
