@@ -87,21 +87,21 @@ var mentionDefs = func() []mentionDef {
 		def(`đường tín hiệu|signal line`, false, "macd*"),
 		withThr(def(`adx\d*`, false, "adx*"), "adx14", 20, 25),
 		def(`(?:\+|plus\s*)di\d*|di\+`, false, "plusDi*"),
-		def(`[-−–]di\d*|di[-−–]`, false, "minusDi*"),
+		def(`[-−–]di\d*|di[-−–]|minus\s*di\d*`, false, "minusDi*"),
 		withBodyThr(def(`atr\d*`, false, "atr*"), "atr14PctOfPrice", GradeATRMet, GradeATRPartial),
 		withBodyThr(def(`bollinger`, false, "bollinger*"), "bollingerWidthRankIn120BarsPct", 20, 80),
 		withBodyThr(def(`khối lượng|thanh khoản|volume|obv|liquidity`, false, "netVolume*", "lastVolume*", "avgVolume*", "avgTradingValue*"), "netVolume20BarsPct", 10),
 		withBodyThr(def(`giá trị giao dịch|trading value|turnover`, false, "avgTradingValue*"), "avgTradingValue20BarsBillionVnd", GradeValuePartial, GradeValueMet),
 		def(`hỗ trợ|support`, false, "supportLine", "closeVsSupportPct"),
 		def(`kháng cự|resistance`, false, "resistanceLine", "closeVsResistancePct"),
-		def(`vn-?index|thị trường chung`, false, "vsIndex*"),
-		def(`sụt giảm|drawdown|mức giảm (?:lớn|sâu) nhất`, false, "maxDrawdownPct", "drawdownFromPeakPct"),
-		def(`đỉnh|cao nhất|high(?:est)?\d*`, false, "high*", "closeVsHigh*", "closeInRange60Pct", "maxDrawdownPct", "drawdownFromPeakPct"),
-		def(`đáy|thấp nhất|low(?:est)?\d*`, false, "low*", "closeVsLow*", "closeInRange60Pct"),
-		withBodyThr(def(`vùng|biên|range\d*|vị trí`, false, "closeInRange60Pct"), "closeInRange60Pct", 0, 20, 50, 80, 100),
+		def(`vn-?index|thị trường chung|vsindex\w*`, false, "vsIndex*"),
+		def(`sụt giảm|mức sụt|drawdown\w*|maxdrawdownpct|mức giảm (?:lớn|sâu) nhất|(?:mức )?giảm tối đa|sụt tối đa|fall(?:s|en)?`, false, "maxDrawdownPct", "drawdownFromPeakPct"),
+		def(`đỉnh|cao nhất|high(?:est|s)?\d*`, false, "high*", "closeVsHigh*", "closeInRange60Pct", "maxDrawdownPct", "drawdownFromPeakPct"),
+		def(`đáy|thấp nhất|low(?:est|s)?\d*`, false, "low*", "closeVsLow*", "closeInRange60Pct"),
+		withBodyThr(def(`vùng|biên|range\d*|vị trí|closeinrange\w*`, false, "closeInRange60Pct"), "closeInRange60Pct", 0, 20, 50, 80, 100),
 		def(`biên độ|amplitude`, false, "high*", "low*", "closeVsHigh*", "closeVsLow*", "closeInRange60Pct"), // after the line above: it wins the tie
-		def(`giá|đóng cửa|price|close`, true, "lastClose", "change*", "closeVs*", "closeInRange60Pct"),
-		def(`thay đổi|tăng|giảm|change|rose|fell|up|down|gain|lost`, true, "change*"),
+		def(`giá|đóng cửa|price|closed?|closing`, true, "lastClose", "change*", "closeVs*", "closeInRange60Pct"),
+		def(`thay đổi|tăng|giảm|changes?|rose|fell|up|down|gain|lost`, true, "change*"),
 	)
 }()
 
@@ -117,7 +117,7 @@ func hasFact(list []string, name string) bool {
 var (
 	// Grouped numbers with a decimal part in the other separator (1.284,56 or 1,284.56) first, then grouped integers.
 	numberRe  = regexp.MustCompile(`\d{1,3}(?:\.\d{3})+,\d+|\d{1,3}(?:,\d{3})+\.\d+|\d{1,3}(?:[.,]\d{3}){2,}|\d+(?:[.,]\d+)?`)
-	windowRe  = regexp.MustCompile(`(\d+)[\s-]*(?:phiên|ngày|bars?|sessions?|days?)`)
+	windowRe  = regexp.MustCompile(`(\d+)[\s-]*(?:daily\s+)?(?:phiên|ngày|thanh(?:\s+ngày)?|bars?|sessions?|days?)`)
 	maParamRe = regexp.MustCompile(`(?:sma|ma|đường trung bình)[\s(]*(\d+)`)
 	oscParam  = regexp.MustCompile(`(?:rsi|adx|atr|di)[\s(]*(\d+)`)
 	fixedRe   = regexp.MustCompile(`macd[\s(]*12\D{1,3}26\D{1,3}9|bollinger[\s(]*20\s*[,/]\s*2|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}(?:/\d{4})?|^\d+[.)]\s`)
@@ -128,16 +128,18 @@ var (
 	cmpRe     = regexp.MustCompile(`dưới|trên|vượt|ngưỡng|mức|below|above|over|under|threshold`)
 	lowerCmp  = regexp.MustCompile(`dưới|below|under`)
 	// In a body a threshold is explained in more ways than in a conclusion.
-	bodyCmpRe    = regexp.MustCompile(`không quá|dưới|trên|vượt|ngưỡng|below|above|over|under|threshold|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?`)
-	bodyLowerCmp = regexp.MustCompile(`không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
+	bodyCmpRe    = regexp.MustCompile(`không quá|dưới|trên|vượt|ngưỡng|below|above|over|under|threshold|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?|hơn`)
+	bodyLowerCmp = regexp.MustCompile(`kém hơn|ít hơn|không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
 	cmpNegatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not|neither|nor)\s+(?:nằm\s+|being\s+|be\s+)?$`)
 	// A failed check, or a value outside the band, states the threshold and nothing that can be compared here.
-	failedRe     = regexp.MustCompile(`fail(?:s|ed)?|outside|(?:không|chưa)\s+(?:đạt|vào|thuộc|tới|đến)|ngoài\s+(?:vùng|khoảng|ngưỡng)|not\s+(?:in|within|inside)`)
-	nextNumRe    = regexp.MustCompile(`^\s*\d`)
-	windowListRe = regexp.MustCompile(`\d+(?:-?\s*(?:,\s*(?:and|và)?|/|and|và|or|hoặc|hay)\s*\d+)+[\s-]*(?:phiên|ngày|bars?|sessions?|days?)`)
-	intRe        = regexp.MustCompile(`\d+`)
-	negWords     = regexp.MustCompile(`giảm|thấp hơn|dưới|âm|mất|kém|below|under|down|fell|lower|lost|negative`)
-	posWords     = regexp.MustCompile(`tăng|cao hơn|trên|vượt|dương|above|over|up|rose|higher|gain|positive`)
+	failedRe      = regexp.MustCompile(`fail(?:s|ed)?|outside|(?:không|chưa)\s+(?:đạt|vào|thuộc|tới|đến|thỏa|thoả|đáp ứng)|ngoài\s+(?:vùng|khoảng|ngưỡng)|not\s+(?:in|within|inside)`)
+	nextNumRe     = regexp.MustCompile(`^\s*\d`)
+	sentenceEndRe = regexp.MustCompile(`[.;!?](?:\s|$)`)
+	failedAfterRe = regexp.MustCompile(`^%?\s*(?:failed|fails|was not met|is not met|không đạt|chưa đạt)`) // "the check for below 2.5% failed"
+	windowListRe  = regexp.MustCompile(`\d+(?:-?\s*(?:,\s*(?:and|và)?|/|and|và|or|hoặc|hay)\s*\d+)+[\s-]*(?:daily\s+)?(?:phiên|ngày|thanh(?:\s+ngày)?|bars?|sessions?|days?)`)
+	intRe         = regexp.MustCompile(`\d+`)
+	negWords      = regexp.MustCompile(`giảm|thấp hơn|dưới|âm|mất|kém|below|under|down|fell|lower|lost|negative`)
+	posWords      = regexp.MustCompile(`tăng|cao hơn|trên|vượt|dương|above|over|up|rose|higher|gain|positive`)
 	// Strength words give a direction only against the index: "áp lực bán mạnh hơn" says nothing about a sign.
 	negRel = regexp.MustCompile(`yếu hơn|underperform(?:ed|s)?|weaker|` + negWords.String())
 	posRel = regexp.MustCompile(`mạnh hơn|outperform(?:ed|s)?|stronger|` + posWords.String())
@@ -387,6 +389,9 @@ func (r *reader) windowNear(pos, lo, hi int) (val int, ok bool) {
 // it changed 1, 2 and 3 percent", or the values first and the list after), else the nearest one.
 func (r *reader) windowOf(n cited, lo, hi int) (val int, ok bool) {
 	for _, l := range r.lists {
+		if a, b := min(l.end, n.end), max(l.start, n.start); a < b && sentenceEndRe.MatchString(r.s[a:b]) {
+			continue // a list in another sentence: "... 60 thanh (85,46). Số liệu 120 và 250 thanh ..."
+		}
 		i := 0 // numbers between the list and n
 		for _, o := range r.nums {
 			if o.start >= l.end && o.start < n.start || o.start > n.start && o.start < l.start {
@@ -560,7 +565,11 @@ func (r *reader) judgeAs(n cited) int {
 		if signedFact(f.name) && v != 0 {
 			got := n.sign
 			if got == 0 {
-				got = direction(r.s[lo:n.start], strings.HasPrefix(f.name, "vsIndex"))
+				from := lo
+				if spec != nil && slices.ContainsFunc(r.nums, func(o cited) bool { return o.start >= lo && o.end <= spec.start }) {
+					from = max(lo, spec.start) // "MACD 0,894 thấp hơn đường tín hiệu 0,959": the word is about the first number
+				}
+				got = direction(r.s[from:n.start], strings.HasPrefix(f.name, "vsIndex"))
 			}
 			if got == 0 && after != nil {
 				got = direction(r.s[n.end:after.start], strings.HasPrefix(f.name, "vsIndex"))
@@ -605,7 +614,7 @@ func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool
 	cmps, lower := cmpRe, lowerCmp
 	if r.body {
 		cmps, lower = bodyCmpRe, bodyLowerCmp
-		if len(words(failedRe, ctx)) > 0 {
+		if len(words(failedRe, ctx)) > 0 || failedAfterRe.MatchString(r.s[n.end:max(n.end, min(hi, len(r.s)))]) {
 			return neutral, true // "it fails the check of at least 20"
 		}
 		if m := thrValueRe.FindStringSubmatch(ctx); valueRe.MatchString(ctx) && (m == nil || claimGapRe.MatchString(m[1])) {

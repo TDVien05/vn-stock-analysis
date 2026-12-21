@@ -66,7 +66,8 @@
 | I10 | AI_QUALITY P8: tự lưu nhận định kèm ảnh biểu đồ | P1 | xong | `BE/insight/application/saved.go`, migration `000012`, `FE/features/insight/components/saved-panel.tsx`, `FE/shared/utils/capture-svg.ts` |
 | I11 | Đo baseline bằng model thật (Q4) | P1 | xong | Chạy 21/12/2026 với `insight-v10`: 81,9% số khớp, hỏi lại 100%, 0,61 USD. Phần lớn là bộ kiểm bắt nhầm, đã sửa ở `BE/insight/domain/evidence.go` |
 | I12 | Đo lại sau khi sửa bộ kiểm số | P1 | xong | Chạy 21/12/2026 với `insight-v11`: 89,0% số khớp (47/426), hỏi lại 81,8%, 0,56 USD. Chưa đạt mục tiêu C10, xem I13 |
-| I13 | Bộ kiểm số đạt mục tiêu C10 (hỏi lại dưới 30%, số khớp trên 95%) | P1 | đang làm | Phần lớn số bị gắn cờ ở lần đo I12 là bắt nhầm ("closed at", "300 daily bars", "120 thanh", "không thỏa điều kiện dưới 2,5%"...). Sửa và đo offline trên chính các câu trả lời của lần I12, không gọi model |
+| I13 | Bộ kiểm số đạt mục tiêu C10 (hỏi lại dưới 30%, số khớp trên 95%) | P1 | xong | `BE/insight/domain/evidence.go`: thêm đơn vị kỳ "thanh", "daily bars"; tên fact viết thẳng (`maxDrawdownPct`, `minusDi14`, `vsIndex…`, `closeInRange…`); "closed", "lows", "changes", "mức sụt", "giảm tối đa"; "không thỏa", "… failed" sau số; "hơn", "kém hơn"; danh sách kỳ chỉ dùng trong cùng câu; câu "A thấp hơn [chỉ báo] B". Đo offline trên 11 câu trả lời đầu của lần I12: số khớp 89,0% → 100% (398 số), hỏi lại 9/11 → 0/11; bộ câu trả lời I11 vẫn 0 số bắt nhầm. Có test cho cả câu đúng và câu sai tương ứng |
+| I14 | Đo live xác nhận I13 trên câu trả lời mới | P1 | chờ tôi | Số của I13 đo trên chính các câu đã dùng để sửa nên có thể lạc quan. Xem câu hỏi C11 |
 
 ## §5 Danh sách theo dõi
 
@@ -140,6 +141,7 @@
 |---|---|---|
 | C9 | PyPI đã **cách ly toàn bộ vnstock từ 24/09/2026** để rà soát bảo mật, `pip install vnstock` không chạy. Giấy phép vnstock chỉ cho dùng cá nhân/học tập/nghiên cứu và đòi thoả thuận riêng nếu sản phẩm chủ yếu cho bên thứ ba truy xuất dữ liệu; thế hệ 6 cần gói trả phí và khoá của từng nguồn. Vẫn dùng, đổi nguồn, hay nhập CSV? **Chủ dự án (21/12/2026): cho nhập CSV, có file mẫu để tải về và điền.** Đã làm: chỉ admin nhập (dữ liệu dùng chung cho mọi người), sai một dòng thì không nhập gì, file mẫu chỉ có dòng tiêu đề. Không dùng vnstock. |
 | C10 | Chạy bộ đo AI thêm một lần để biết bộ kiểm số sau khi sửa còn bắt nhầm bao nhiêu? C8 mới duyệt một lần, đã dùng. **Chủ dự án (21/12/2026): cho phép.** Đã chạy (I12), 0,56 USD. Mục tiêu: hỏi lại dưới 30%, số khớp trên 95%. |
+| C11 | Chạy bộ đo AI live thêm một lần (khoảng 0,6 USD) để xác nhận I13 trên câu trả lời mới? | Đề xuất: đồng ý. Chưa trả lời |
 
 ### Bảng ngưỡng đã duyệt (C4)
 

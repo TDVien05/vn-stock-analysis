@@ -173,6 +173,12 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"Average trading value is 45.3 billion VND, neither below 20 nor below 5 billion.",
 		"RSI14 là 44.8; ngưỡng quá mua là 70.",
 		"RSI14 is 44.8 and the neutral threshold is 50.",
+		// Phrasings of the I12 live run (21/12/2026) that were wrongly removed.
+		"Thay đổi giá -1,9% sau 20 thanh và -3,6% sau 60 thanh.",
+		"Changes: -1.9% over 20 bars and -3.6% over 60 daily bars.",
+		"ADX14 là 19,9, không thỏa điều kiện từ 20 trở lên.",
+		"ADX14 is 19.9; the check for at least 20 failed.",
+		"ADX14 19,9 chỉ kém hơn 20 một chút.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) != 0 {
 			t.Errorf("%q wrongly rejected: %v", l, bad)
@@ -204,6 +210,10 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"RSI14 nhắc tới ngưỡng rồi là 70.",
 		"RSI14 mentions the threshold then is 70.",
 		"Giá trị giao dịch trung bình 20 phiên đạt 2030 tỷ đồng.",
+		"Thay đổi giá -6,8% sau 60 thanh.",
+		"Thay đổi giá -1,9% sau 20 thanh. Số liệu 60 và 120 thanh: -6,8% và -3,6%.",
+		"RSI14 hơn 70.",
+		"ADX14 kém hơn 15.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) == 0 {
 			t.Errorf("%q must be rejected", l)
