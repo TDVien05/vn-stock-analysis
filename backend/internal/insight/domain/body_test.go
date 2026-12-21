@@ -47,6 +47,8 @@ func TestCheckBodyThresholdsAndCounts(t *testing.T) {
 		"Từ đầu năm 2026 cổ phiếu này có RSI14 là 44.8.",
 		"In 2025 shares of this stock had RSI14 at 44.8.",
 		"Trong năm 2025 đồng thời RSI14 là 44.8.",
+		"Trong năm 2025 tỷ trọng khối ngoại giảm, RSI14 là 44.8.",
+		"Năm 2026 tỷ lệ RSI14 là 44.8.",
 	}
 	for _, l := range fine {
 		if _, bad, _ := CheckBody(l, nil, realTechnical(), removed); len(bad) != 0 {

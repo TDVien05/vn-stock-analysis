@@ -309,7 +309,7 @@ func newReader(line string, bars int, facts []evFact, body bool) *reader {
 		}
 		v, dec, ok := parseNumber(line[m[0]:m[1]])
 		rest := strings.TrimLeft(line[m[1]:], " ")
-		if !ok || dec == 0 && v >= 1990 && v <= 2100 && !amountAfterRe.MatchString(rest) { // a year, unless "2030 tỷ"
+		if u := unitOf(rest); !ok || dec == 0 && v >= 1990 && v <= 2100 && !percentAfterRe.MatchString(rest) && (u == "" || u == "dong") { // a year, unless "2030 tỷ"
 			continue
 		}
 		n := cited{text: line[m[0]:m[1]], start: m[0], end: m[1], value: v, dec: dec}
@@ -426,15 +426,16 @@ var priceFacts = []string{"lastClose", "sma*", "macd", "macdSignal", "macdHistog
 var (
 	thousandsRe      = regexp.MustCompile(`^[1-9]\d{0,2}\.\d{3}$`) // 911.500: a decimal or a Vietnamese thousands separator
 	commaThousandsRe = regexp.MustCompile(`^[1-9]\d{0,2},\d{3}$`)  // 1,234: a thousands separator or a decimal comma
-	// amountAfterRe: words after a number that only an amount takes ("năm 2026 cổ phiếu..." and "2025 đồng thời" are years).
-	amountAfterRe = regexp.MustCompile(`^(?:%|percent|nghìn tỷ|ngàn tỷ|tỷ|triệu|trillion|billion|million)`)
-	countRe       = regexp.MustCompile(`^(?:nhóm|tiêu chí|chỉ báo|tín hiệu|điểm|lý do|yếu tố|đường|groups?|criteria|criterion|indicators?|signals?|reasons?|factors?|points?)`)
-	ofRe          = regexp.MustCompile(`^(?:trên|out of|of)\s+[1-9]`) // "3 trên 5 tiêu chí"
-	hypRe         = regexp.MustCompile(`nếu|liệu|hay không|whether|if`)
-	cueRe         = regexp.MustCompile(`(?:ngưỡng|vùng|threshold|zone|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$|(?:mức|level)\s+$`)
-	rangeBefore   = regexp.MustCompile(`(\d+(?:[.,]\d+)?)(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*$`)
-	rangeAfter    = regexp.MustCompile(`^(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*(\d+(?:[.,]\d+)?)`)
-	valueRe       = regexp.MustCompile(`(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
+	percentAfterRe   = regexp.MustCompile(`^(?:%|percent)`)
+	// compoundRe: words that start like a unit but are not one ("tỷ lệ" is a ratio, "đồng thời" means "at the same time").
+	compoundRe  = regexp.MustCompile(`^(?:tỷ\s+(?:lệ|trọng|suất|giá)|đồng\s+(?:thời|nghĩa|thuận|pha|loạt|bộ|hành))(?:[^\p{L}]|$)`)
+	countRe     = regexp.MustCompile(`^(?:nhóm|tiêu chí|chỉ báo|tín hiệu|điểm|lý do|yếu tố|đường|groups?|criteria|criterion|indicators?|signals?|reasons?|factors?|points?)`)
+	ofRe        = regexp.MustCompile(`^(?:trên|out of|of)\s+[1-9]`) // "3 trên 5 tiêu chí"
+	hypRe       = regexp.MustCompile(`nếu|liệu|hay không|whether|if`)
+	cueRe       = regexp.MustCompile(`(?:ngưỡng|vùng|threshold|zone|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$|(?:mức|level)\s+$`)
+	rangeBefore = regexp.MustCompile(`(\d+(?:[.,]\d+)?)(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*$`)
+	rangeAfter  = regexp.MustCompile(`^(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*(\d+(?:[.,]\d+)?)`)
+	valueRe     = regexp.MustCompile(`(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
 	// thrValueRe is a value claim about the threshold itself ("ngưỡng quá mua là 70"); group 1 is the gap.
 	thrValueRe = regexp.MustCompile(`(?:ngưỡng|threshold)((?:\s+[^\s.,;:!?]+){0,2})\s+(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
 	// claimGapRe in that gap turns it back into a claim about the value now ("ngưỡng rồi là 70").
@@ -444,6 +445,9 @@ var (
 // unitOf reads the unit written after a number: "tỷ", "nghìn tỷ", "triệu", "đồng" and their English forms.
 // "nghìn đồng" stays empty: the value is already in thousand VND.
 func unitOf(rest string) string {
+	if compoundRe.MatchString(rest) {
+		return ""
+	}
 	for _, u := range []struct{ word, unit string }{
 		{"nghìn tỷ", "trillion"}, {"ngàn tỷ", "trillion"}, {"trillion", "trillion"}, {"tỷ", "billion"}, {"billion", "billion"},
 		{"triệu", "million"}, {"million", "million"}, {"đồng", "dong"}, {"vnd", "dong"}, {"vnđ", "dong"},
