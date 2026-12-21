@@ -130,18 +130,18 @@ var (
 	lowerCmp  = regexp.MustCompile(`dưới|below|under`)
 	// In a body a threshold is explained in more ways than in a conclusion. A bare "hơn" reads as "more than",
 	// so every "<lower adjective> hơn" must be listed before it, in both lists.
-	bodyCmpRe    = regexp.MustCompile(`kém hơn|ít hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|trên|vượt|ngưỡng|below|above|over|under|threshold|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?|hơn`)
-	bodyLowerCmp = regexp.MustCompile(`kém hơn|ít hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
+	bodyCmpRe    = regexp.MustCompile(`kém hơn|ít hơn|ít\s+\p{L}+(?:\s+\p{L}+)?\s+hơn|sâu hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|trên|vượt|ngưỡng|below|above|over|under|threshold|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?|hơn`)
+	bodyLowerCmp = regexp.MustCompile(`kém hơn|ít hơn|ít\s+\p{L}+(?:\s+\p{L}+)?\s+hơn|sâu hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
 	cmpNegatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not|neither|nor)\s+(?:nằm\s+|being\s+|be\s+)?$`)
 	// A failed check, or a value outside the band, states the threshold and nothing that can be compared here.
 	failedRe  = regexp.MustCompile(`fail(?:s|ed)?|outside|(?:không|chưa)\s+(?:đạt|vào|thuộc|tới|đến|thỏa|thoả|đáp ứng)|ngoài\s+(?:vùng|khoảng|ngưỡng)|not\s+(?:in|within|inside)`)
 	nextNumRe = regexp.MustCompile(`^\s*\d`)
-	// Not ";": Vietnamese lists values with it ("-1,9%; -3,6% và -6,8%").
-	sentenceEndRe = regexp.MustCompile(`[.!?](?:\s|$)`)
+	// ";" ends a clause only before a word: Vietnamese lists values with it ("-1,9%; -3,6% và -6,8%").
+	sentenceEndRe = regexp.MustCompile(`[.!?](?:\s|$)|;\s*\p{L}`)
 	failedAfterRe = regexp.MustCompile(`^%?\s*(?:failed|fails|was not met|is not met|không đạt|chưa đạt)`) // "the check for below 2.5% failed"
 	windowListRe  = regexp.MustCompile(`\d+(?:-?\s*(?:,\s*(?:and|và)?|/|and|và|or|hoặc|hay)\s*\d+)+[\s-]*(?:daily\s+)?(?:phiên|ngày|thanh(?:\s+ngày)?|bars?|sessions?|days?)`)
 	intRe         = regexp.MustCompile(`\d+`)
-	negWords      = regexp.MustCompile(`giảm|thấp hơn|dưới|âm|mất|kém|below|under|down|fell|lower|lost|negative`)
+	negWords      = regexp.MustCompile(`giảm|thấp hơn|dưới|âm|mất|kém|below|under|down|fell|fall(?:s|en|ing)?|lower|lost|negative`)
 	posWords      = regexp.MustCompile(`tăng|cao hơn|trên|vượt|dương|above|over|up|rose|higher|gain|positive`)
 	// Strength words give a direction only against the index: "áp lực bán mạnh hơn" says nothing about a sign.
 	negRel = regexp.MustCompile(`yếu hơn|underperform(?:ed|s)?|weaker|` + negWords.String())
@@ -640,8 +640,7 @@ func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool
 			continue // "over 20 sessions": it compares with another number
 		}
 		compared = true
-		if w := ctx[m[0]:m[1]]; w != "ngưỡng" && w != "mức" && w != "threshold" && (w != "hơn" || strings.TrimSpace(ctx[m[1]:]) == "") {
-			// a bare "hơn" gives a direction only right before the number ("RSI14 hơn 70"): "sâu hơn ngưỡng -10%" may be lower
+		if w := ctx[m[0]:m[1]]; w != "ngưỡng" && w != "mức" && w != "threshold" {
 			dir, negated = 1, r.body && cmpNegatedRe.MatchString(ctx[:m[0]])
 			if lower.MatchString(w) {
 				dir = -1

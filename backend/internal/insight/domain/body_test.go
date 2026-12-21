@@ -190,6 +190,8 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"Thay đổi giá 20, 60 và 120 phiên lần lượt là -1,9%; -3,6% và -6,8%.",
 		"The price has fallen 3.6% over 60 sessions.",
 		"The price falls 1.9% over 20 bars.",
+		"Giá thay đổi -1,9% và -3,6% trong 20 và 60 phiên; cổ phiếu yếu hơn VN-Index 3,5 điểm % trong 60 phiên.",
+		"Khối lượng ròng 20 phiên âm 13,1%, sâu hơn ngưỡng -10%.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) != 0 {
 			t.Errorf("%q wrongly rejected: %v", l, bad)
@@ -224,6 +226,8 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"Thay đổi giá -6,8% sau 60 thanh.",
 		"Thay đổi giá -1,9% sau 20 thanh. Số liệu 60 và 120 thanh: -6,8% và -3,6%.",
 		"RSI14 hơn 70.",
+		"ADX14 19,9, mạnh hơn ngưỡng 25.",
+		"RSI14 44,8, mạnh hơn ngưỡng trung tính 50.",
 		"ADX14 kém hơn 15.",
 		"Giá 20,75 cao hơn SMA20 0,5%.",
 		"Giá 20,75 mạnh hơn VN-Index 3,5 điểm % trong 60 phiên.",
@@ -254,5 +258,13 @@ func TestReaderKeepsAGroupedNumberWithItsDecimals(t *testing.T) {
 		if len(r.nums) != 1 || r.nums[0].value != want {
 			t.Errorf("%q: read %+v, want one number %v", line, r.nums, want)
 		}
+	}
+}
+
+func TestFallenReadsAsDown(t *testing.T) {
+	tech := richTechnical()
+	tech.Change20 = ptr(1.8913)
+	if _, bad, _ := CheckBody("The price has fallen 1.9% over 20 bars.", nil, tech, removed); len(bad) == 0 {
+		t.Fatal("a rise written as a fall must be rejected")
 	}
 }
