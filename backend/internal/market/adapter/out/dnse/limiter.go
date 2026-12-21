@@ -49,13 +49,18 @@ func (l *limiter) wait(ctx context.Context) error {
 			t.Stop()
 			return ctx.Err()
 		}
-		// A hold set while we slept covers this slot: wait for its end, then check again.
+		// A hold set while we slept covers this slot: take a new slot after it, so the callers it
+		// caught stay spaced out instead of firing together when it ends.
 		l.mu.Lock()
-		end := l.holdEnd
-		l.mu.Unlock()
-		if !time.Now().Before(end) {
+		if !time.Now().Before(l.holdEnd) {
+			l.mu.Unlock()
 			return nil
 		}
-		at = end
+		at = l.next
+		if at.Before(l.holdEnd) {
+			at = l.holdEnd
+		}
+		l.next = at.Add(l.interval)
+		l.mu.Unlock()
 	}
 }

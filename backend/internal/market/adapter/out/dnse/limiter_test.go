@@ -2,6 +2,7 @@ package dnse
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 )
@@ -26,6 +27,37 @@ func TestHoldAfterReservationDelaysSleepingCaller(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("waiter never returned")
+	}
+}
+
+func TestHoldKeepsCaughtCallersSpacedWhenItEnds(t *testing.T) {
+	l := newLimiter(20) // 50ms apart
+	l.mu.Lock()
+	l.next = time.Now().Add(20 * time.Millisecond)
+	l.mu.Unlock()
+	done := make(chan time.Time, 3)
+	for i := 0; i < 3; i++ { // three callers reserve slots 20, 70 and 120ms away
+		go func() {
+			_ = l.wait(context.Background())
+			done <- time.Now()
+		}()
+	}
+	time.Sleep(5 * time.Millisecond)
+	l.hold(200 * time.Millisecond) // covers all three slots
+	var got []time.Time
+	for i := 0; i < 3; i++ {
+		select {
+		case at := <-done:
+			got = append(got, at)
+		case <-time.After(3 * time.Second):
+			t.Fatal("a waiter never returned")
+		}
+	}
+	slices.SortFunc(got, func(a, b time.Time) int { return a.Compare(b) })
+	for i := 1; i < len(got); i++ {
+		if d := got[i].Sub(got[i-1]); d < 35*time.Millisecond {
+			t.Fatalf("callers %d and %d fired %v apart after the hold, want about 50ms", i-1, i, d)
+		}
 	}
 }
 

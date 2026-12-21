@@ -193,6 +193,10 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"RSI14 chưa tới ngưỡng quá mua và đang là 70.",
 		"RSI14 ở ngưỡng trung tính hiện là 50.",
 		"RSI14 nằm quanh ngưỡng trung tính khi đạt 50.",
+		"RSI14 vượt ngưỡng và đạt 70.",
+		"RSI14 crossed the threshold and is 70.",
+		"RSI14 nhắc tới ngưỡng rồi là 70.",
+		"RSI14 mentions the threshold then is 70.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) == 0 {
 			t.Errorf("%q must be rejected", l)
