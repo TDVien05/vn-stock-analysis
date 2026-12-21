@@ -119,6 +119,13 @@ export function TechnicalTable({ t: x }: { t: Technical }) {
         {
           key: 'volumeRatio',
           value: x.volumeRatio20 === null ? '—' : `${formatNumber(locale, x.volumeRatio20)}×`,
+          // A partial session is compared with the same time of earlier sessions: say so, and up to when.
+          note:
+            x.volumeBasis === 'same_time'
+              ? x.volumeAsOf
+                ? t('volumeSameTime', { time: x.volumeAsOf })
+                : t('volumeNoRatio')
+              : undefined,
         },
         { key: 'avgVolume', value: formatNumber(locale, x.avgVolume20, 0) },
         {

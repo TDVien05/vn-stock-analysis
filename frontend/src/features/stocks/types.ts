@@ -159,6 +159,8 @@ const boardRowSchema = z.object({
   changePct: z.number().nullable(),
   volume: z.number().nullable(),
   avgValue20: z.number().nullable(),
+  sector: z.string().nullable().default(null),
+  marketCap: z.number().nullable().default(null),
   live: z.boolean(),
 });
 export type BoardRow = z.infer<typeof boardRowSchema>;
@@ -177,16 +179,40 @@ export interface BoardCriteria {
   marketId?: string;
   groupId?: string;
   index?: string;
+  sector?: string;
   minPrice?: number;
   maxPrice?: number;
   minChange?: number;
   maxChange?: number;
   minVolume?: number;
   minValue?: number;
+  /** VND */
+  minCap?: number;
+  maxCap?: number;
 }
 
-export type SortKey = 'symbol' | 'price' | 'change' | 'volume' | 'value';
+export type SortKey = 'symbol' | 'price' | 'change' | 'volume' | 'value' | 'cap';
 export interface Sort {
   key: SortKey;
   desc: boolean;
 }
+
+export const companySchema = z.object({
+  symbol: z.string(),
+  sector: z.string().nullable(),
+  sharesOutstanding: z.number().nullable(),
+  leaders: z.array(z.object({ name: z.string(), position: z.string() })),
+  shareholders: z.array(z.object({ name: z.string(), percent: z.number() })),
+  importedAt: z.string(),
+});
+export type Company = z.infer<typeof companySchema>;
+
+export const sectorsSchema = z.object({
+  items: z.array(z.object({ sector: z.string(), count: z.number() })),
+});
+
+export const importResultSchema = z.object({ dryRun: z.boolean(), rows: z.number() });
+export const importErrorSchema = z.object({
+  rows: z.array(z.object({ line: z.number(), code: z.string() })),
+  errorCount: z.number(),
+});

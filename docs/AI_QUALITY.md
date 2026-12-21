@@ -22,7 +22,7 @@ Mọi hạng mục dưới đây phải giữ:
 
 | Feature | Model (env) | Đầu vào model | Kiểm tra sau khi model trả lời | Prompt | Chi phí đo được |
 |---|---|---|---|---|---|
-| `insight` (phân tích phong cách) | `LLM_MODEL_CHAT` | Chỉ báo kỹ thuật do code tính | Mọi tài khoản: kiểm số cả bài (P4). Người dùng thường: lớp chặn khuyến nghị, hỏi lại 1 lần. Admin: lớp chặn giá + kiểm số trong mục Kết luận (xem dưới) | `insight-v9` (`insight/application/prompts.go`) | 0,0029 USD (Haiku 5.5, FPT, v4); 0,031 USD (Sonnet 5.5, TCB, v7) |
+| `insight` (phân tích phong cách) | `LLM_MODEL_CHAT` | Chỉ báo kỹ thuật do code tính | Mọi tài khoản: kiểm số cả bài (P4). Người dùng thường: lớp chặn khuyến nghị, hỏi lại 1 lần. Admin: lớp chặn giá + kiểm số trong mục Kết luận (xem dưới) | `insight-v11` (`insight/application/prompts.go`) | 0,0029 USD (Haiku 5.5, FPT, v4); 0,031 USD (Sonnet 5.5, TCB, v7) |
 | `news` (tóm tắt tin) | `LLM_MODEL_CHAT` | 5 bài đầu danh sách đã xếp hạng (nội dung TinyFetch hoặc snippet) | Lớp chặn khuyến nghị (bỏ `[n]` trước khi kiểm tra) | `news-v2` (`news/application/prompts.go`) | 0,0025 USD (1 bản) |
 | `journal` (nhận xét nhật ký) | `LLM_MODEL_CHAT` | Tỷ lệ %, ngày, tag, cảm xúc, ghi chú | Lớp chặn khuyến nghị | `journal-v1` | chưa đo |
 
@@ -33,7 +33,7 @@ Mọi hạng mục dưới đây phải giữ:
 
 **Lỗ hổng chính còn lại**
 - Phân tích: số trong cả bài đã được kiểm (P4), nhưng nhận định bằng chữ không có số thì chưa. Tóm tắt tin chưa được kiểm số.
-- **Chưa có số đo thật**: bộ eval đã có (Q4) nhưng chưa chạy với model thật vì tốn tiền.
+- **Mới có một lần đo thật** (21/12/2026, xem Nhật ký); sau lần đo đã sửa bộ kiểm số nhưng chưa đo lại.
 - Một model chat (`LLM_MODEL_CHAT`) dùng chung cho 4 việc có yêu cầu khác nhau (Q13).
 
 ## 2. Lộ trình
@@ -129,27 +129,31 @@ Thứ tự đề xuất sau P1-P8: **chạy Q4 lấy baseline → Q13 → Q2**, 
 
 **Tiêu chí xong**: mỗi chỉ số có test với số tính tay, có ở bảng số liệu, API, facts và từ điển thuật ngữ (vi/en).
 
-### [ ] P6. Code chấm tiêu chí, AI chỉ giải thích (nối với Q7)
+### [x] P6. Code chấm tiêu chí, AI chỉ giải thích (nối với Q7) (xong 21/12/2026)
 
 **Vấn đề**: `criteria` trong `prompts.go` không có ngưỡng, nên model tự quyết thế nào là "đáp ứng một phần".
 
 **Cách làm**: hàm thuần trong `insight/domain` trả `met | partial | not_met | no_data` cho từng tiêu chí của từng phong cách, như `Assess` trong `signal.go`. Đưa kết quả vào facts, prompt cấm chấm lại; FE hiện được bảng tiêu chí mà không cần gọi AI. **Hỏi trước**: trình người dùng bảng ngưỡng trước khi code, và cập nhật BUSINESS.md §4.
 
+**Đã làm**: bảng ngưỡng do chủ dự án duyệt (BACKLOG C4, BUSINESS.md §4). `insight/domain/criteria.go` (`Grade`) chấm từng tiêu chí kèm các check và số đã so; facts có `criteriaGrades`; prompt `insight-v10` cấm chấm lại, tiêu chí chưa có điểm chỉ mô tả số; ngưỡng của app được `CheckBody` chấp nhận làm ngữ cảnh. FE có bảng tiêu chí không cần AI. Test: mọi biên ngưỡng, thiếu đầu vào, cache. Chưa đo bằng model thật (cần chạy `cmd/ai-eval`).
+
 **Tiêu chí xong**: cùng dữ liệu luôn cho cùng mức chấm; thiếu dữ liệu thì luôn là `no_data`.
 
-### [ ] P7. Số liệu lệch nhau trong phiên
+### [x] P7. Số liệu lệch nhau trong phiên (xong 21/12/2026)
 
 **Vấn đề**: `cacheKey` chỉ theo ngày và số nến, giữ 6 giờ, nên trong phiên bảng số đổi còn nhận định giữ số cũ, và FE báo "chưa có phiên giao dịch mới". `VolumeRatio20` so khối lượng của phiên đang chạy với trung bình cả ngày nên trông thấp; khối lượng ròng 20 phiên cũng tính cả nến đang chạy.
 
 **Cách làm** (cần trạng thái nến của P1): đơn giản nhất là tính chỉ báo và nhận định chỉ trên các phiên **đã đóng**. **Hỏi trước** vì bảng số sẽ không còn chạy theo giá trong phiên. FE ghi rõ nhận định dùng số liệu đến ngày nào.
 
+**Đã làm** (không chọn cách "chỉ tính phiên đã đóng": bảng số vẫn chạy theo giá): nhận định gắn với bộ số lúc viết, trả kèm `technical`, `generatedAt` và `data` của lúc đó; cache khoá chỉ theo yêu cầu của người đọc và dùng lại khi cùng nến cuối, cùng trạng thái, chưa quá 6 giờ và `Moved` sai; FE ghi "Phân tích lúc", liệt kê số đã dùng và báo khi số liệu trực tiếp đã đổi đáng kể. Khối lượng trong phiên so với cùng thời điểm của 20 phiên trước bằng nến 15 phút của từng mã (worker `MARKET_STOCK_INTRADAY_POLL`), vị từ `BarPartial`; phiên mã không có giao dịch nào (lấy từ nến ngày VNINDEX) tính là 0. Khối lượng ròng 20 phiên vẫn tính cả nến đang chạy, chưa đổi.
+
 **Tiêu chí xong**: nhận định và bảng số không bao giờ hiện hai bộ số khác nhau mà không ghi chú.
 
 ### [ ] P8. Dọn dẹp
 
-- [ ] **Lưu nhận định**: `application/saved.go`, `domain/saved.go`, `SavedStore`, `ReadingID`, `MaxSaved` có code nhưng không có route, migration hay adapter. **Hỏi trước**: làm nốt (gộp với Q5) hay xoá.
+- [x] **Lưu nhận định**: làm nốt thay vì xoá (chủ dự án chốt, backlog I10, 21/12/2026). Lưu tự động mỗi lần phân tích, tối đa 50 bản gần nhất mỗi người, kèm ảnh biểu đồ lúc đó (bảng `ai_insights`, migration `000012`, MinIO `INSIGHT_BUCKET`); luồng giữ-rồi-bấm-lưu (`hold`, `ReadingID`, `ErrReadingExpired`, `ErrSaveLimit`) đã bỏ. Xem BE_ARCHITECTURE mục insight.
 - [x] Các hạng mục Q1-Q11 còn nhắc BCTC: đã viết lại cho đúng phạm vi hiện tại (19/12/2026).
-- [x] Làm Q4 (bộ eval): xong công cụ và bộ ca cố định; **chờ người dùng** chạy với model thật để có baseline.
+- [x] Làm Q4 (bộ eval): xong công cụ và bộ ca cố định; đã chạy với model thật ngày 21/12/2026.
 
 ---
 
@@ -215,7 +219,7 @@ Thứ tự đề xuất sau P1-P8: **chạy Q4 lấy baseline → Q13 → Q2**, 
 
 ## Giai đoạn 2: Đo lường
 
-### [ ] Q4. Bộ eval cố định (công cụ xong 19/12/2026, chờ chạy với model thật)
+### [x] Q4. Bộ eval cố định (công cụ xong 19/12/2026, baseline 21/12/2026)
 
 **Mục tiêu**: mỗi lần đổi prompt hoặc model đều biết chất lượng tốt lên hay xấu đi.
 
@@ -229,13 +233,15 @@ go run ./cmd/ai-eval -live -out eval.json  # gọi LLM_MODEL_CHAT từ env, TỐ
 **Chỉ số**: % số khớp facts ở câu trả lời đầu tiên, tỷ lệ bị lớp chặn bắt, tỷ lệ phải hỏi lại, số ý bị bỏ, mục bị thiếu, số lần Kết luận bị thay bằng "Không đủ dữ liệu", ca thiếu dữ liệu có kết luận đúng là "Không đủ dữ liệu" không, token và chi phí trung bình.
 
 **Còn lại**
-- Chạy `-live` lấy baseline cho `insight-v9`, ghi vào Nhật ký (cần người dùng đồng ý chi phí; ước tính 11 ca × 1-2 lượt gọi).
+- Đo lại sau khi sửa bộ kiểm số (khoảng 0,6 USD/lần với Sonnet 5.5, cần người dùng đồng ý, BACKLOG C10). File `-out` nay có cả câu trả lời đầu tiên và danh sách số bị gắn cờ.
 - `news` và `journal` chưa có ca.
 - Không chạy trong `go test ./...`; chạy tay trước khi đổi prompt hoặc model.
 
 ### [ ] Q5. Lưu mọi bản phân tích và thu thập lỗi thật
 
 **Mục tiêu**: xem lại được câu sai, biến lỗi thật thành ca eval.
+
+**Tình trạng (21/12/2026)**: phần *lưu* của tab Phân tích đã xong theo hướng riêng tư từng người: bảng `ai_insights` lưu văn bản, số liệu, trạng thái dữ liệu, model, phiên bản prompt, số ý bị loại, kết luận và ảnh biểu đồ; chưa lưu hash facts, token, chi phí, chưa có thời hạn giữ theo env (chỉ giới hạn 50 bản/người), chưa có nút báo lỗi (bước 3-5) và admin chưa xem được bản của người khác (có chủ đích: nhận định riêng tư). Các bước 1-2 bên dưới là kế hoạch ban đầu, chưa cập nhật theo đó.
 
 **Cách làm**
 1. `news_summaries` bị xoá sau `NEWS_SUMMARY_RETENTION` (365 ngày): bảng `ai_insights` nên có thời hạn giữ tương tự, cấu hình qua env.
@@ -379,6 +385,10 @@ Mỗi lần xong một hạng mục, thêm một dòng. Số đo lấy từ bộ
 | 19/12/2026 | P1-P3: trạng thái nến cuối, kiểm dẫn chứng theo chỉ báo/kỳ/hướng, lớp chặn câu chữ | insight-v8 | (không gọi model) | chưa đo | chưa có | chưa đo | 0 | Chỉ kiểm bằng test và dữ liệu giá thật; chưa có nhận định thật nào với v8 |
 | 14/12/2026 | Nguồn DNSE + xếp hạng tin (đổi đầu vào `news`) | news-v2 | theo env | chưa đo | chưa có | chưa đo | chưa đo | Đo theo Q14 |
 | 19/12/2026 | P4, P5, Q1, Q3 (`insight`), công cụ Q4 | insight-v9 | chưa chạy model thật | chưa đo | chưa có | chưa đo | chưa đo | Bộ đo thử với AI giả: bắt đúng số bịa cài sẵn |
+| 21/12/2026 | P6, P7: code chấm tiêu chí theo ngưỡng đã duyệt, nhận định gắn với bộ số lúc viết, khối lượng cùng thời điểm | insight-v10 | chưa chạy model thật | chưa đo | chưa có | chưa đo | chưa đo | Chỉ kiểm bằng test; cần chạy `cmd/ai-eval -live` để xem model có giữ nguyên mức chấm không |
+| 21/12/2026 | Q4: baseline với model thật, 11 ca dữ liệu tự sinh | insight-v10 | anthropic/claude-sonnet-5.5 | 81,9% (79/436 số bị gắn cờ) | chưa có | 0% | 0,055 USD (tổng 0,61) | **Hỏi lại 100%** (11/11), bỏ 23 ý, 0/3 kết luận bị thay, ca thiếu dữ liệu kết luận đúng 1/1. Phần lớn số bị gắn cờ là **bắt nhầm**: câu giải thích ngưỡng ("không dưới 2,5%", "từ 20 tỷ trở lên", "thấp hơn 20") và danh sách kỳ ("20, 60, 120 và 250 phiên"). Đã sửa `evidence.go`, có test; con số sau khi sửa chưa đo |
+| 21/12/2026 | Đo lại sau khi sửa bộ kiểm số (I12, C10) | insight-v11 | anthropic/claude-sonnet-5.5 | 89,0% (47/426 số bị gắn cờ) | chưa có | 0% | 0,051 USD (tổng 0,56) | Hỏi lại 81,8% (9/11), bỏ 16 ý, 1/3 kết luận bị thay, ca thiếu dữ liệu kết luận đúng 1/1. Chưa đạt mục tiêu (hỏi lại dưới 30%, số khớp trên 95%). Phần lớn số bị gắn cờ vẫn là bắt nhầm: "closed at 60.1", "300 daily bars", "120 thanh", "không thỏa điều kiện dưới 2,5%", "the check for below 2.5% failed"; sửa tiếp ở I13 và đo offline trên chính các câu trả lời này |
+| 21/12/2026 | I13: sửa bắt nhầm, đo offline trên 11 câu trả lời đầu của lần I12 (không gọi model) | insight-v11 | (câu trả lời của lần I12) | 100% (0/398) | chưa có | 0% | 0 USD | Hỏi lại 0/11. Đo trên chính các câu đã dùng để sửa nên có thể lạc quan; cần một lần live để xác nhận (BACKLOG C11) |
 
 ## Khi hoàn thành một hạng mục
 

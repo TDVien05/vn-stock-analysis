@@ -56,6 +56,30 @@ func TestUserRepositoryIntegration(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "B", named.FullName)
 
+	// Linking Google to an email nobody proved drops the password; a proven one keeps it.
+	sub := "sub-" + email
+	linked, err := repo.LinkGoogle(ctx, u.ID, sub, changed.Add(time.Second))
+	require.NoError(t, err)
+	assert.Empty(t, linked.PasswordHash)
+	assert.True(t, linked.PasswordChangedAt.Equal(changed.Add(time.Second)))
+	assert.False(t, linked.EmailVerifiedAt.IsZero())
+	_, err = repo.LinkGoogle(ctx, u.ID, "other", changed)
+	assert.ErrorIs(t, err, user.ErrNotFound, "already linked")
+	bySub, err := repo.FindByGoogleSub(ctx, sub)
+	require.NoError(t, err)
+	assert.Equal(t, u.ID, bySub.ID)
+
+	v, err := repo.Create(ctx, user.User{Email: "v" + email, PasswordHash: "keep", FullName: "V", Role: user.RoleUser})
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, v.ID) })
+	require.NoError(t, repo.MarkEmailVerified(ctx, v.ID, changed))
+	_, err = repo.LinkGoogle(ctx, v.ID, sub, changed)
+	assert.ErrorIs(t, err, user.ErrEmailTaken, "the Google account is on another user")
+	kept, err := repo.LinkGoogle(ctx, v.ID, "v"+sub, changed)
+	require.NoError(t, err)
+	assert.Equal(t, "keep", kept.PasswordHash)
+	assert.True(t, kept.PasswordChangedAt.IsZero(), "sessions stay")
+
 	assert.ErrorIs(t, repo.UpdatePassword(ctx, "00000000-0000-0000-0000-000000000000", "h", changed), user.ErrNotFound)
 	_, err = repo.UpdateFullName(ctx, "00000000-0000-0000-0000-000000000000", "x")
 	assert.ErrorIs(t, err, user.ErrNotFound)

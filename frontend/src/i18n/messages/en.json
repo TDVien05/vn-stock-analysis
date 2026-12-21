@@ -56,7 +56,11 @@
       "wrong_password": "The current password is wrong.",
       "registration_disabled": "New sign-ups are closed for now.",
       "invalid_reset_token": "This link is wrong, already used or expired. Please send a new one.",
-      "email_not_configured": "No mail server is set up, so passwords cannot be reset yet. Please contact the administrator."
+      "email_not_configured": "No mail server is set up, so passwords cannot be reset yet. Please contact the administrator.",
+      "google_failed": "Could not sign in with Google. Please try again.",
+      "google_denied": "You cancelled the Google sign-in.",
+      "google_unavailable": "Sign in with Google is not turned on.",
+      "registration_closed": "New sign-ups are closed, so an account cannot be created from Google."
     },
     "session": {
       "signedInAs": "Signed in as {name}",
@@ -64,7 +68,8 @@
       "login": "Sign in",
       "guest": "Guest",
       "menu": "Account and settings",
-      "account": "Account"
+      "account": "Account",
+      "adminCompany": "Import company profiles"
     },
     "register": {
       "title": "Create an account",
@@ -102,7 +107,14 @@
       "newPassword": "New password",
       "passwordHint": "At least 8 characters.",
       "savePassword": "Change password",
-      "passwordSaved": "Password changed. Other devices will be signed out."
+      "passwordSaved": "Password changed. Other devices will be signed out.",
+      "noPassword": "This account signs in with Google and has no password yet.",
+      "noPasswordSet": "To set one, use",
+      "noPasswordOnly": "You keep signing in with Google as usual."
+    },
+    "google": {
+      "continue": "Continue with Google",
+      "or": "or"
     }
   },
   "nav": {
@@ -417,7 +429,10 @@
       "prev": "Previous",
       "next": "Next",
       "hint": "Tracked symbols show prices from the session. Others show the close of the date in the Day column, against the session before. Opening a symbol asks the system to start tracking it.",
-      "basket": "Index basket"
+      "basket": "Index basket",
+      "sector": "Sector",
+      "allSectors": "All sectors",
+      "sectorOption": "{sector} ({count})"
     },
     "tabsLabel": "View",
     "catalogTab": "Whole market",
@@ -444,7 +459,24 @@
       "noData": "No event data yet.",
       "error": "Events could not be loaded. Try again later.",
       "source": "Source: DNSE. Only upcoming or ongoing events."
-    }
+    },
+    "company": {
+      "title": "Company profile",
+      "sector": "Sector",
+      "shares": "Shares outstanding",
+      "sharesValue": "{value} shares",
+      "cap": "Market cap",
+      "capValue": "VND {value} bn",
+      "capHint": "At the current match price",
+      "leaders": "Leadership",
+      "shareholders": "Major shareholders",
+      "holder": "Shareholder",
+      "percent": "Stake",
+      "updated": "Updated {date}",
+      "noData": "No company profile yet.",
+      "error": "Could not load the company profile."
+    },
+    "colCap": "Mkt cap"
   },
   "watchlist": {
     "metaTitle": "Watchlist",
@@ -538,7 +570,7 @@
       "again": "Analyze again",
       "running": "Analyzing…",
       "wait": "The model usually takes 15–40 seconds.",
-      "unchanged": "No new trading day since the reading of {date}, so it was not analyzed again. For a different view, change the style or margin.",
+      "unchanged": "The numbers have not changed significantly since the reading of {date}, so it was not analyzed again. For a different view, change the style or margin.",
       "shownFor": "Reading for the {style} style.",
       "shownForMargin": "Reading for the {style} style, using margin.",
       "otherChoice": "Press Analyze again to analyze your new choice.",
@@ -546,7 +578,36 @@
       "meta": "Model {model} · {date}",
       "scope": "The reading only interprets the data above against the chosen style's criteria; it does not say whether to buy, sell or at what price.",
       "scopeVerdict": "The reading interprets the data above against the chosen style's criteria. The Conclusion (admin account only) says buy or not yet only when at least 2 values from the input data back it; it gives no price target, entry price or stop level.",
-      "dropped": "{count, plural, one {# point} other {# points}} from the AI removed because the figures did not match the data above."
+      "dropped": "{count, plural, one {# point} other {# points}} from the AI removed because the figures did not match the data above.",
+      "numbersTitle": "Numbers the AI used",
+      "analyzedAt": "Analyzed at {time} on {date}",
+      "outdated": "The numbers have changed significantly since this analysis. Press Analyze again to update.",
+      "chartNotSaved": "Could not save the chart picture of this reading."
+    },
+    "saved": {
+      "title": "Saved readings",
+      "note": "Keeps your 50 most recent readings, visible only to you. Each comes with a picture of the chart at the time of the analysis.",
+      "empty": "No readings for this symbol yet. Each time you press Analyze, the result is kept here.",
+      "error": "Could not load the saved readings.",
+      "errorOne": "Could not load this reading.",
+      "withMargin": "with margin",
+      "hasChart": "has a chart picture",
+      "delete": "Delete reading from {date}",
+      "confirmDelete": "Delete",
+      "cancel": "Cancel",
+      "deleteFailed": "Could not delete the reading, try again later.",
+      "verdict": {
+        "buy": "Conclusion: Buy",
+        "not_yet": "Conclusion: Not yet",
+        "insufficient": "Conclusion: not enough data"
+      },
+      "chart": {
+        "title": "Chart at the time of the analysis",
+        "alt": "Picture of the {symbol} price chart at the time of the analysis",
+        "taken": "Taken {date}",
+        "none": "This reading has no chart picture.",
+        "failed": "Could not load the chart picture."
+      }
     },
     "technical": {
       "trend": "Trend (thousand VND)",
@@ -597,7 +658,9 @@
       "vsIndex": "Against VN-Index",
       "points": "{value} pts",
       "billion": "{value}bn VND",
-      "noLine": "None"
+      "noLine": "None",
+      "volumeSameTime": "vs the same time of day, up to {time}",
+      "volumeNoRatio": "not enough intraday data yet"
     },
     "errors": {
       "generic": "Something went wrong, try again later.",
@@ -661,6 +724,42 @@
         "trend": "How is the trend of {symbol}?",
         "index": "Is {symbol} stronger or weaker than VN-Index?",
         "risk": "What risks stand out for {symbol}?"
+      }
+    },
+    "criteria": {
+      "title": "Criteria of the {style} style",
+      "names": {
+        "trend_long": "Long-term trend",
+        "change_long": "Long-term price change",
+        "volatility": "Volatility",
+        "liquidity": "Liquidity",
+        "trend_short": "Short-term trend",
+        "momentum": "Momentum"
+      },
+      "status": {
+        "met": "Met",
+        "partial": "Partly met",
+        "not_met": "Not met",
+        "no_data": "No data"
+      },
+      "pass": "Passed",
+      "fail": "Failed",
+      "noData": "An input is missing, so this criterion cannot be graded.",
+      "note": "Graded by fixed rules and thresholds from the numbers above, without AI. Not investment advice.",
+      "checks": {
+        "close_above_sma200": "Close {close} above SMA200 {sma200}",
+        "sma50_above_sma200": "SMA50 {sma50} above SMA200 {sma200}",
+        "change120_positive": "120-bar change above zero ({change120})",
+        "change250_positive": "250-bar change above zero ({change250})",
+        "atr_below_met": "ATR14 below 2.5% of the price ({atr14Pct})",
+        "atr_within_partial": "ATR14 at most 4% of the price ({atr14Pct})",
+        "value_reaches_met": "20-bar average trading value at least 20 billion VND ({avgValue20})",
+        "value_reaches_partial": "20-bar average trading value at least 5 billion VND ({avgValue20})",
+        "close_above_sma20": "Close {close} above SMA20 {sma20}",
+        "sma20_above_sma50": "SMA20 {sma20} above SMA50 {sma50}",
+        "adx_trending": "ADX14 at least 20 ({adx14})",
+        "rsi_in_band": "RSI14 from 50 to 70 ({rsi14})",
+        "macd_hist_positive": "MACD histogram above zero ({macdHistogram})"
       }
     }
   },
@@ -1194,7 +1293,9 @@
       "minChange": "Change from (%)",
       "maxChange": "Change to (%)",
       "minVolume": "Volume from (shares)",
-      "minValue": "Avg. value, 20 sessions, from (billion VND)"
+      "minValue": "Avg. value, 20 sessions, from (billion VND)",
+      "minCap": "Market cap from (VND bn)",
+      "maxCap": "Market cap to (VND bn)"
     },
     "note": "A symbol with no data for a criterion is left out. Sector and market cap are not available yet because there is no data source for them.",
     "saved": {
@@ -1212,6 +1313,49 @@
       "validation_error": "The name or the criteria are not valid.",
       "name_taken": "You already have a filter with this name.",
       "too_many_filters": "You have reached the maximum number of filters. Delete one first."
+    }
+  },
+  "adminCompany": {
+    "title": "Import company profiles",
+    "subtitle": "Update sector, shares, leadership and major shareholders from a CSV file.",
+    "forbidden": "You do not have access to this page.",
+    "howTitle": "How to fill it in",
+    "colSymbol": "symbol: a listed ticker, e.g. FPT.",
+    "colSector": "sector: sector name, may be empty.",
+    "colShares": "shares_outstanding: a positive whole number.",
+    "colLeaders": "leaders: \"Name - Position\", separated by ;.",
+    "colShareholders": "shareholders: \"Name: percent\", separated by ;.",
+    "quoteNote": "Multi-value cells must be quoted (Excel does this when saving CSV).",
+    "template": "Download template",
+    "importTitle": "Import file",
+    "choose": "Choose CSV file",
+    "checking": "Checking…",
+    "valid": "File is valid: {rows} symbols.",
+    "confirm": "Import {rows} symbols",
+    "importing": "Importing…",
+    "done": "Imported profiles for {rows} symbols.",
+    "rejected": "{count} rows have errors; nothing was imported.",
+    "line": "Line {line}:",
+    "more": "and {count} more",
+    "rowErrors": {
+      "invalid_symbol": "Invalid symbol.",
+      "unknown_symbol": "Symbol not in the catalog.",
+      "duplicate_symbol": "Symbol repeated in the file.",
+      "invalid_sector": "Invalid sector.",
+      "invalid_shares": "Shares must be a positive whole number.",
+      "invalid_leaders": "Leaders must be \"Name - Position\".",
+      "invalid_shareholders": "Shareholders must be \"Name: percent\".",
+      "empty_row": "Empty row.",
+      "too_many_columns": "Too many columns.",
+      "other": "Invalid row."
+    },
+    "errors": {
+      "import_header": "Header does not match the template.",
+      "import_unreadable": "Could not read the file (CSV, max 1 MB).",
+      "import_too_many_rows": "Too many rows.",
+      "catalog_unavailable": "Symbol catalog unavailable, try later.",
+      "forbidden": "You are not allowed to import.",
+      "unknown": "Something went wrong, try again."
     }
   }
 }

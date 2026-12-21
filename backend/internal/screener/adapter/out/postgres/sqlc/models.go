@@ -10,6 +10,29 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AiInsight struct {
+	ID              string
+	UserID          string
+	Symbol          string
+	Style           string
+	Margin          bool
+	Locale          string
+	Text            string
+	Model           string
+	PromptVersion   string
+	Sections        []string
+	Verdict         string
+	Dropped         int32
+	DataState       string
+	DataSessionDate string
+	Technical       []byte
+	GeneratedAt     time.Time
+	CreatedAt       time.Time
+	ChartKey        *string
+	ChartType       *string
+	ChartCapturedAt pgtype.Timestamptz
+}
+
 type Alert struct {
 	ID              string
 	UserID          string
@@ -22,6 +45,16 @@ type Alert struct {
 	ArmedAt         time.Time
 	LastTriggeredAt pgtype.Timestamptz
 	CreatedAt       time.Time
+}
+
+type CompanyProfile struct {
+	Symbol            string
+	Sector            *string
+	SharesOutstanding *int64
+	Leaders           []byte
+	Shareholders      []byte
+	ImportedBy        pgtype.UUID
+	ImportedAt        time.Time
 }
 
 type JournalImage struct {
@@ -136,6 +169,8 @@ type User struct {
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	PasswordChangedAt pgtype.Timestamptz
+	GoogleSub         *string
+	EmailVerifiedAt   pgtype.Timestamptz
 }
 
 type Watchlist struct {

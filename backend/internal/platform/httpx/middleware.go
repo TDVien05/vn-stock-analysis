@@ -88,6 +88,12 @@ func LimitBody(n int64) gin.HandlerFunc {
 // RateLimit allows limit requests per client IP and route in each window.
 // If Redis is down the request goes through (fail open) and the error is logged.
 func RateLimit(rl RateLimiter, name string, limit int, window time.Duration, log *slog.Logger) gin.HandlerFunc {
+	return RateLimitWith(rl, name, limit, window, log, nil)
+}
+
+// RateLimitWith is RateLimit with a custom answer for a refused request, for routes a browser navigates to
+// (a JSON 429 is a blank page there). onLimited must abort the request; nil gives the JSON 429.
+func RateLimitWith(rl RateLimiter, name string, limit int, window time.Duration, log *slog.Logger, onLimited func(*gin.Context)) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 500*time.Millisecond)
 		defer cancel()
@@ -99,6 +105,10 @@ func RateLimit(rl RateLimiter, name string, limit int, window time.Duration, log
 		}
 		if !ok {
 			c.Header("Retry-After", strconv.Itoa(int(window.Seconds())))
+			if onLimited != nil {
+				onLimited(c)
+				return
+			}
 			AbortError(c, http.StatusTooManyRequests, CodeRateLimited, "too many attempts")
 			return
 		}

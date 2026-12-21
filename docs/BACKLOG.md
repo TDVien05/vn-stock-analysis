@@ -2,7 +2,7 @@
 
 > Nguồn sự thật cho việc hoàn thiện sản phẩm. Trạng thái chỉ dùng bốn chữ: `chưa làm`, `đang làm`, `xong`, `chờ tôi`.
 > Ưu tiên: P0 lỗi đang có, P1 làm trước, P2 làm sau, P3 nhỏ. Bằng chứng ghi `file:dòng` (đường dẫn tắt: `BE/` = `backend/internal/`, `FE/` = `frontend/src/`).
-> Nhánh làm việc: `feat/complete-draw-app`, chỉ commit local.
+> Nhánh làm việc: `feat/backlog-decisions`, chỉ commit local.
 
 ## Lỗi đang có
 
@@ -19,10 +19,10 @@
 |---|---|---|---|---|
 | A1 | Đăng nhập email/mật khẩu, đăng xuất, làm mới phiên | P1 | xong | `BE/auth/application/service.go:46` |
 | A2 | Đăng ký email/mật khẩu | P1 | xong | `BE/auth/application/service.go` (Register), `FE/features/auth/components/register-form.tsx` |
-| A3 | Đăng nhập Google | P2 | chờ tôi | không có. Xem câu hỏi C1 |
+| A3 | Đăng nhập Google | P1 | xong | `BE/auth/application/google.go`, `BE/auth/adapter/out/google/client.go`, `FE/features/auth/components/google-button.tsx`; chưa thử với Google thật, cần `GOOGLE_CLIENT_ID/SECRET` |
 | A4 | Đổi mật khẩu | P1 | xong | `service.go` (ChangePassword), `FE/features/auth/components/account-view.tsx` |
 | A5 | Quên mật khẩu: token, màn hình đặt lại, gửi thư qua SMTP cấu hình bằng env | P1 | xong | `service.go` (RequestReset, ResetPassword), `FE/features/auth/components/password-reset.tsx`; gửi thật cần C2 |
-| A6 | Tài khoản SMTP thật để thư đi được | P2 | chờ tôi | Xem câu hỏi C2 |
+| A6 | Gửi thư qua Gmail App Password | P2 | xong | `BE/platform/mail/mail.go`; các bước tạo App Password ở `backend/.env.example` mục `SMTP_*`. Chưa gửi thư thật |
 | A7 | Cập nhật thông tin cá nhân | P1 | xong | `service.go` (UpdateProfile), `account-view.tsx` |
 | A8 | Khách xem được bảng điện và thông tin cơ bản | P1 | xong | `BE/market/adapter/in/http/routes.go:26` (không cần đăng nhập) |
 
@@ -32,7 +32,7 @@
 |---|---|---|---|---|
 | D1 | Bảng giá realtime có trần, sàn, tham chiếu, giá khớp, khối lượng, % | P1 | xong | `FE/features/stocks/components/board-table.tsx`, realtime `hooks/use-stock-list-stream.ts` |
 | D2 | Lọc theo sàn và theo nhóm VN30, HNX30 trên bảng giá | P1 | xong | `FE/features/stocks/components/facet-picker.tsx`, `BE/market/application/board.go` |
-| D3 | Lọc theo ngành | P2 | chờ tôi | DNSE `/market/instruments` không có trường ngành. Xem câu hỏi C3 |
+| D3 | Lọc theo ngành | P2 | xong | Ngành từ file CSV admin nhập (C9). Ô Ngành ở `FE/features/stocks/components/facet-picker.tsx`, `GET /market/board?sector=`, `GET /market/sectors` |
 | D4 | Sắp xếp theo giá, khối lượng, % thay đổi | P1 | xong | `FE/features/stocks/lib/board.ts`, `BE/market/application/board.go` |
 | D5 | Tìm nhanh mã theo tên hoặc mã | P1 | xong | `FE/features/dashboard/components/quick-search.tsx` |
 | D6 | Chỉ số VN-Index, HNX-Index, UPCOM-Index | P1 | xong | `FE/features/dashboard/components/dashboard-view.tsx` (INDICES) |
@@ -43,7 +43,7 @@
 | ID | Mục | Ưu tiên | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
 | M1 | Tên, sàn, rổ chỉ số, ngày niêm yết | P1 | xong | `FE/features/stocks/components/stock-view.tsx:218` |
-| M2 | Ngành, vốn hóa, ban lãnh đạo, cổ đông lớn | P2 | chờ tôi | Không có trong spec DNSE 2026-09-15. Xem câu hỏi C3 |
+| M2 | Ngành, vốn hóa, ban lãnh đạo, cổ đông lớn | P2 | xong | `FE/features/stocks/components/company-panel.tsx`, `BE/market/application/company_query.go`, migration `000013`; nhập ở `/admin/company` (`company-import.tsx`, `company_import.go`) |
 | M3 | Biểu đồ nến/đường theo ngày và tuần, MA, RSI, MACD, Bollinger | P1 | xong | `FE/features/stocks/components/price-chart-panel.tsx:130` |
 | M4 | Biểu đồ theo tháng và năm | P2 | xong | `BE/market/application/long_sync.go`, `BE/market/domain/aggregate.go`, `FE/features/stocks/components/price-chart-panel.tsx` |
 | M5 | Tin liên quan và AI tóm tắt | P1 | xong | `BE/news/application/articles.go:90`, `summary.go:35` |
@@ -60,11 +60,14 @@
 | I4 | Dòng nhắc chỉ mang tính tham khảo ở mọi khối AI | P1 | xong | `FE/shared/components/ai/ai-disclaimer.tsx:5` |
 | I5 | AI_QUALITY P4: kiểm số trong thân bài | P1 | xong | `BE/insight/domain/body.go`, test `body_test.go` |
 | I6 | AI_QUALITY P5: sụt giảm từ đỉnh, so với VN-Index, giá trị giao dịch, hỗ trợ/kháng cự | P1 | xong | `BE/insight/domain/technical.go`, `trendline.go` |
-| I7 | AI_QUALITY P6: ngưỡng chấm tiêu chí | P2 | chờ tôi | Xem câu hỏi C4 |
-| I8 | AI_QUALITY P7: chỉ tính trên phiên đã đóng | P2 | chờ tôi | Xem câu hỏi C5 |
+| I7 | AI_QUALITY P6: ngưỡng chấm tiêu chí | P1 | xong | `BE/insight/domain/criteria.go`, `FE/features/insight/components/criteria-list.tsx`, test `criteria_test.go` |
+| I8 | AI_QUALITY P7: nhận định gắn với ảnh chụp số liệu, khối lượng so cùng giờ | P1 | xong | `BE/insight/domain/volume_time.go`, `moved.go`, `BE/bootstrap/worker_stocks.go` (nến 15 phút), `FE/features/insight/components/reading-numbers.tsx` |
 | I9 | AI_QUALITY P8: viết lại Q1-Q11 cho đúng phạm vi, bộ eval Q4 (phần không gọi model) | P2 | xong | `BE/cmd/ai-eval`, `BE/insight/application/eval.go`, `docs/AI_QUALITY.md` |
-| I10 | AI_QUALITY P8: lưu nhận định | P2 | chờ tôi | `BE/insight/application/saved.go` có code, chưa có route. Xem câu hỏi C6 |
-| I11 | Đo baseline cho `insight-v9` bằng model thật (Q4) | P2 | chờ tôi | `BE/cmd/ai-eval` đã chạy được, mới thử với AI giả. Xem câu hỏi C8 |
+| I10 | AI_QUALITY P8: tự lưu nhận định kèm ảnh biểu đồ | P1 | xong | `BE/insight/application/saved.go`, migration `000012`, `FE/features/insight/components/saved-panel.tsx`, `FE/shared/utils/capture-svg.ts` |
+| I11 | Đo baseline bằng model thật (Q4) | P1 | xong | Chạy 21/12/2026 với `insight-v10`: 81,9% số khớp, hỏi lại 100%, 0,61 USD. Phần lớn là bộ kiểm bắt nhầm, đã sửa ở `BE/insight/domain/evidence.go` |
+| I12 | Đo lại sau khi sửa bộ kiểm số | P1 | xong | Chạy 21/12/2026 với `insight-v11`: 89,0% số khớp (47/426), hỏi lại 81,8%, 0,56 USD. Chưa đạt mục tiêu C10, xem I13 |
+| I13 | Bộ kiểm số đạt mục tiêu C10 (hỏi lại dưới 30%, số khớp trên 95%) | P1 | xong | `BE/insight/domain/evidence.go`: thêm đơn vị kỳ "thanh", "daily bars"; tên fact viết thẳng (`maxDrawdownPct`, `minusDi14`, `vsIndex…`, `closeInRange…`); "closed", "lows", "changes", "mức sụt", "giảm tối đa"; "không thỏa", "… failed" sau số; "hơn", "kém hơn"; danh sách kỳ chỉ dùng trong cùng câu; câu "A thấp hơn [chỉ báo] B". Đo offline trên 11 câu trả lời đầu của lần I12: số khớp 89,0% → 100% (398 số), hỏi lại 9/11 → 0/11; bộ câu trả lời I11 vẫn 0 số bắt nhầm. Có test cho cả câu đúng và câu sai tương ứng |
+| I14 | Đo live xác nhận I13 trên câu trả lời mới | P1 | chờ tôi | Số của I13 đo trên chính các câu đã dùng để sửa nên có thể lạc quan. Xem câu hỏi C11 |
 
 ## §5 Danh sách theo dõi
 
@@ -88,7 +91,7 @@
 | S1 | Dữ liệu cuối ngày cho toàn danh mục (giá, %, khối lượng, thanh khoản) | P1 | xong | `BE/market/application/eod_sync.go`, `BE/bootstrap/worker_eod.go` |
 | S2 | Lọc theo sàn, rổ, giá, % thay đổi, khối lượng, thanh khoản | P1 | xong | `FE/features/screener/components/screener-view.tsx` |
 | S3 | Lưu bộ lọc để dùng lại | P1 | xong | `BE/screener/`, `FE/features/screener/components/saved-filters.tsx` |
-| S4 | Lọc theo ngành, vốn hóa | P2 | chờ tôi | Thiếu nguồn dữ liệu. Xem câu hỏi C3 |
+| S4 | Lọc theo ngành, vốn hóa | P2 | xong | `FE/features/screener/lib/criteria.ts` (`minCap`, `maxCap` theo tỷ đồng), `BE/screener/domain/filter.go`, `BE/market/domain/board.go` (`MarketCap`) |
 
 ## §8 Nhật ký giao dịch
 
@@ -97,7 +100,7 @@
 | J1 | Ghi, sửa, xóa, lọc, ảnh, danh mục, lãi/lỗ, thống kê, nhận xét, AI xem lại | P1 | xong | `BE/journal/application/service.go:80`, `review.go:13` |
 | J2 | Xuất nhật ký ra CSV (mở được bằng Excel) | P1 | xong | `BE/journal/domain/csv.go` (WriteCSV) |
 | J3 | Nhập giao dịch từ CSV | P1 | xong | `BE/journal/application/import.go`, `FE/features/trading-journal/components/csv-import.tsx` |
-| J4 | Đọc/ghi trực tiếp file `.xlsx` | P3 | chờ tôi | Xem câu hỏi C7 |
+| J4 | Đọc/ghi trực tiếp file `.xlsx` | P3 | xong | Chốt 20/12/2026: không làm, CSV là đủ (C7) |
 
 ## §8b Chơi ảo, §9 Quản trị
 
@@ -119,7 +122,28 @@
 | C7 | Có cần đọc/ghi thẳng `.xlsx` không? Cần thêm một thư viện Go. | Không cần: CSV UTF-8 có BOM mở đúng bằng Excel và Excel lưu lại được CSV. |
 | C8 | Cho chạy bộ đo AI với model thật không? Tốn tiền gọi model, 11 ca × 1-2 lượt. | Đồng ý một lần: trong `backend/`, nạp `.env` rồi `go run ./cmd/ai-eval -live -out eval.json`, ghi kết quả vào Nhật ký của AI_QUALITY.md. |
 
-### Bảng ngưỡng đề xuất cho C4
+### Trả lời của chủ dự án (20/12/2026)
+
+| Mã | Quyết định |
+|---|---|
+| C1 | Làm OAuth. Chủ dự án tự tạo client và điền env. |
+| C2 | Gmail App Password. |
+| C3 | Thêm service Python dùng vnstock. **Chưa làm được, xem C9.** |
+| C4 | Duyệt bảng ngưỡng bên dưới. |
+| C5 | Bảng chỉ báo vẫn chạy realtime. Nhận định AI gắn với ảnh chụp số liệu, ghi giờ phân tích và hiện bộ số AI đã dùng; chỉ gọi lại model khi số liệu đổi đáng kể (RSI qua 30/70, giá cắt SMA, giá lệch hơn 2%). Tỷ lệ khối lượng trong phiên so với trung bình 20 phiên trước **tính đến cùng giờ**. |
+| C6 | Làm tiếp phần lưu nhận định; mỗi lần phân tích lưu kèm ảnh biểu đồ lúc đó vào MinIO. |
+| C7 | Không cần `.xlsx`. |
+| C8 | Cho phép chạy bộ đo với model thật. |
+
+### Câu hỏi mới
+
+| Mã | Câu hỏi | Phương án đề xuất |
+|---|---|---|
+| C9 | PyPI đã **cách ly toàn bộ vnstock từ 24/09/2026** để rà soát bảo mật, `pip install vnstock` không chạy. Giấy phép vnstock chỉ cho dùng cá nhân/học tập/nghiên cứu và đòi thoả thuận riêng nếu sản phẩm chủ yếu cho bên thứ ba truy xuất dữ liệu; thế hệ 6 cần gói trả phí và khoá của từng nguồn. Vẫn dùng, đổi nguồn, hay nhập CSV? **Chủ dự án (21/12/2026): cho nhập CSV, có file mẫu để tải về và điền.** Đã làm: chỉ admin nhập (dữ liệu dùng chung cho mọi người), sai một dòng thì không nhập gì, file mẫu chỉ có dòng tiêu đề. Không dùng vnstock. |
+| C10 | Chạy bộ đo AI thêm một lần để biết bộ kiểm số sau khi sửa còn bắt nhầm bao nhiêu? C8 mới duyệt một lần, đã dùng. **Chủ dự án (21/12/2026): cho phép.** Đã chạy (I12), 0,56 USD. Mục tiêu: hỏi lại dưới 30%, số khớp trên 95%. |
+| C11 | Chạy bộ đo AI live thêm một lần (khoảng 0,6 USD) để xác nhận I13 trên câu trả lời mới? | Đề xuất: đồng ý. Chưa trả lời |
+
+### Bảng ngưỡng đã duyệt (C4)
 
 | Tiêu chí | Đạt | Đạt một phần | Không đạt |
 |---|---|---|---|
@@ -132,6 +156,8 @@
 
 ## Đề xuất (ngoài BUSINESS.md, không làm khi chưa duyệt)
 
+- **Cảnh báo khối lượng so cùng giờ**: cảnh báo hiện so khối lượng cộng dồn trong ngày với trung bình cả ngày, nên không báo sai nhưng báo muộn. Có thể dùng lại cách so cùng giờ của I8.
+- **Chạy lại nhận định khi tỷ lệ khối lượng đổi nhiều**: hiện `Moved` (C5) chỉ xét RSI, SMA và giá lệch 2%; nhận định viết lúc 09:30 với khối lượng gấp 3 lần cùng giờ có thể được dùng lại tới 6 giờ khi tỷ lệ đã về 0,7 (số và chữ vẫn khớp nhau vì trả kèm bộ số lúc viết). Có thể thêm điều kiện tỷ lệ vượt qua 1 hoặc đổi cách đo; cần chủ dự án duyệt vì tăng số lần gọi model.
 - **Xác minh email khi đăng ký**: hiện ai cũng đăng ký được bằng email của người khác và thư cảnh báo sẽ tới địa chỉ đó. Cần SMTP (C2). Đề xuất: chỉ gửi email cảnh báo cho địa chỉ đã xác minh.
 
 ## Nhật ký vòng
@@ -145,3 +171,25 @@
 | 5 | 19/12/2026 | Nến tháng/năm và sự kiện quyền (§3) | Phân trang dừng sớm khi thiếu `totalRecords`; lỗi ghi Redis làm worker tải lại lịch sử liên tục. Đã sửa cả hai |
 | 6 | 19/12/2026 | Kiểm số cả bài (P4), thêm chỉ báo (P5), hỏi đáp AI (§4) | Nhận định viết lúc thiếu VN-Index bị giữ 6 giờ; "mạnh hơn" bị đọc thành dấu dương làm loại số đúng. Đã sửa, có test cho lỗi thứ hai |
 | 7 | 19/12/2026 | Bộ đo AI (Q4), viết lại Q1-Q11 (P8) | Bộ đo tính số so với VN-Index là sai dù đúng (đã sửa, có test) |
+| 8 | 20/12/2026 | Đăng nhập Google (A3) | Không có lỗi mới; thêm test Postgres thật cho `LinkGoogle` |
+| 9 | 21/12/2026 | Ngưỡng tiêu chí (I7), nhận định gắn với số liệu lúc phân tích, khối lượng so cùng giờ (I8) | TimescaleDB **không** có khối lượng theo khung giờ như C5 giả định: worker lấy thêm nến 15 phút từ DNSE vào Redis (khoảng 2% hạn mức) |
+| 10 | 21/12/2026 | Tự lưu nhận định kèm ảnh biểu đồ (I10), hướng dẫn Gmail (A6); thử chụp biểu đồ trong Edge thật | Nút mở nhận định có `aria-label` che mất ngày và phong cách với trình đọc màn hình (đã sửa) |
+| 11 | 21/12/2026 | Chạy bộ đo AI với model thật (I11) | Bộ kiểm số bắt nhầm câu giải thích ngưỡng và danh sách kỳ, làm mất dòng chấm tiêu chí và gọi model hai lần (đã sửa, có test) |
+| 12 | 21/12/2026 | Rà soát: chạy trọn luồng trên stack riêng (Redis, MinIO, Postgres, AI giả) và trong Edge: phân tích, lưu, chụp, xem lại, đo 11 trang ở 375 px | Trang Phân tích tràn ngang khi thu nhỏ cửa sổ (đã sửa) |
+| 13 | 21/12/2026 | Agent Opus rà soát độc lập toàn nhánh | 2 lỗi vừa, 7 lỗi nhẹ, đã sửa hết: bộ kiểm số nới quá tay; nhận định đầu phiên (chưa có tỷ lệ khối lượng) bị dùng lại 6 giờ; mất ảnh khi rời trang lúc AI đang chạy; nhận định riêng còn trên màn hình sau khi đăng xuất; OpenAPI có khóa thừa; mất tiêu điểm bàn phím khi xóa (cả nhật ký và chơi ảo); đăng nhập Google bị giới hạn thì hiện JSON |
+| 14 | 21/12/2026 | Rà soát toàn hệ thống (vòng thứ 3): diff từ vòng 12 và một lượt mỗi feature (riêng tư theo `user_id`, route đã lưu, Google, OpenAPI) | 2 lỗi nhẹ, đã sửa: câu "RSI14 ở ngưỡng trung tính hiện là 50" lọt bộ kiểm số khi RSI thật là 44.8 (có test); nút đặt lại tiền ảo bấm được hai lần khi đang chạy |
+| 15 | 21/12/2026 | Rà soát phần vòng 14 chưa xem: worker, market (DNSE, SSE), news, alert, watchlist, platform, các feature FE còn lại | 3 lỗi nhẹ về giới hạn gọi API, đã sửa (có test): lần thử lại TinyFish không trừ ngân sách mỗi phút; lời gọi DNSE đã giữ chỗ vẫn chạy trong lúc tạm dừng sau 429; `Retry-After` dạng ngày giờ bị bỏ qua. Ghi chú: `proxy.ts` chưa kiểm tra role admin (chưa có trang `/admin`, BE vẫn kiểm tra); cần làm khi thêm trang admin |
+| 16 | 21/12/2026 | Rà soát hai bản sửa vòng 14-15 và phần còn sót: vòng EOD, lịch sử dài, sự kiện doanh nghiệp, lịch, cảnh báo mất tick, handler bảng giá/danh mục, OpenRouter, tóm tắt tin, handler watchlist/cảnh báo, FE bộ lọc | 1 lỗi vừa, 1 nhẹ, đã sửa (có test): sau khi hết tạm dừng 429, các lời gọi DNSE bị giữ lại cùng bắn một lúc (lỗi do bản sửa vòng 15); "ngưỡng rồi là 70" vẫn lọt bộ kiểm số |
+| 17 | 21/12/2026 | Rà soát toàn hệ thống (vòng thứ 3): bản sửa vòng 16, các panel của trang mã, bộ lọc đã lưu, khớp khóa vi/en (963 khóa, khớp hết), đối chiếu tài liệu với code | 4 lỗi nhẹ, đã sửa: giá trong sổ lệnh và khớp gần nhất chỉ có màu, không có mũi tên; khối ngoại mua/bán dùng màu giá; mất tiêu điểm bàn phím khi xóa bộ lọc đã lưu (có test); tài liệu thiếu mã lỗi `google_unavailable` |
+| 18 | 21/12/2026 | Rà soát bản sửa vòng 17, bảng giá, danh sách mã, tìm mã, trang bộ lọc, khối lượng cùng giờ và đồng bộ nến 15 phút so với quy tắc của chủ sản phẩm, cột trạng thái BACKLOG (49 xong, 4 chờ tôi, mọi file dẫn chứng đều có) | 2 lỗi nhẹ, đã sửa (có test): xóa bộ lọc thất bại thì mất tiêu điểm; phiên mã không giao dịch bị bỏ qua thay vì tính 0 khi so khối lượng cùng giờ (phiên lấy từ nến ngày VNINDEX, vì lịch DNSE chỉ có ngày từ hôm nay) |
+| 19 | 21/12/2026 | Rà soát bản sửa vòng 18, cách đưa tỷ lệ khối lượng và `criteriaGrades` vào prompt, biểu đồ giá, phần đọc số của bộ kiểm | 3 lỗi đã sửa (có test): "-0,131" (MACD viết dấu phẩy) bị đọc thành 131 và câu đúng bị bỏ; "1.234,5" đọc thành 12345; số 1990-2100 có đơn vị ("2030 tỷ đồng") bị coi là năm nên không kiểm. Câu mô tả tỷ lệ cùng giờ cho model nói "hôm nay" cả khi phiên cuối là ngày cũ (đổi sang phiên của `lastBarDate`, prompt `insight-v11`). Dùng lại nhận định khi tỷ lệ khối lượng đổi nhiều: ghi vào đề xuất |
+| 20 | 21/12/2026 | Rà soát toàn hệ thống (vòng thứ 3): bản sửa vòng 19, env giữa config, `.env.example` và compose, migration 000012 lên/xuống, sqlc khớp bảng, route khớp OpenAPI, Dockerfile | 2 lỗi đã sửa (có test): câu có năm theo sau là "cổ phiếu", "shares" hay "đồng thời" bị loại oan (lỗi do vòng 19); số có cả nhóm nghìn và phần thập phân ("1.284,56") bị tách làm hai vì mẫu tìm số không nhận. Phần env, migration, sqlc, route, Dockerfile: không có lỗi |
+| 21 | 21/12/2026 | Trả lời C9, C10 của chủ dự án: làm C9 (nhập hồ sơ doanh nghiệp từ CSV, ngành và vốn hóa ở bảng giá, bộ lọc, trang mã), chạy lại bộ đo live (I12), sửa bắt nhầm của bộ kiểm số và đo offline (I13); rà soát diff | 2 lỗi vừa do I13, đã sửa (có test): "kém hơn/yếu hơn ngưỡng 50" bị đọc thành "lớn hơn"; "Giá 20,75 cao hơn SMA20 0,5%" (thật ra thấp hơn) được nhận. C9 không có lỗi. Thêm "tỷ lệ", "đồng thời" không phải đơn vị (trước vòng này) |
+| 22 | 21/12/2026 | Rà soát lại toàn bộ thay đổi bộ kiểm số từ vòng 20 và phần C9 | 1 lỗi do I13, đã sửa (có test): "hơn" đứng một mình được đọc là "lớn hơn" nên "nhẹ hơn ngưỡng 2,5%", "chậm hơn ngưỡng 25" bị loại oan; thêm đủ nhóm tính từ hướng xuống. C9: không có lỗi |
+| 23 | 21/12/2026 | Rà soát toàn hệ thống (vòng thứ 3): bản sửa vòng 22, toàn bộ thay đổi từ vòng 13 (giới hạn DNSE, TinyFish, khối lượng cùng giờ, bộ kiểm số, C9, FE), ghép nối bootstrap, tài liệu, migration, sqlc | Không có lỗi. Chỉ sửa câu chữ OpenAPI: `maxCap` cũng loại mã chưa có vốn hóa |
+| 24 | 21/12/2026 | Rà soát phần vòng 23 chưa đọc: bộ đọc CSV hồ sơ doanh nghiệp, handler, company-import/panel, facet-picker, i18n, các thay đổi bộ kiểm số I13 | 8 lỗi, đã sửa kèm test. Bộ kiểm số (hồi quy từ I13): `fallen`/`falls` chặn nhầm thay đổi giá; `;` giữa các giá trị liệt kê làm mất danh sách phiên; `hơn` đứng trước từ khác ("sâu hơn ngưỡng -10%") bị hiểu là lớn hơn. CSV: xuống dòng trong ô (Alt+Enter) ghép sai người; người giữ hai chức vụ bị tách ở ` - ` cuối; cột trống thừa ở tiêu đề làm hỏng cả file; ô chữ chưa chuẩn hóa NFC. FE: ô ngành hiện "Tất cả ngành" khi bộ lọc đã lưu trỏ tới ngành không còn. Cổng I12 vẫn 100% (398) |
+| 25 | 21/12/2026 | Rà soát bản sửa vòng 24, luồng nhập hồ sơ doanh nghiệp đầu cuối (danh mục, giới hạn dòng, chạy thử, transaction, xóa cache), `csvx` sau khi chuyển | 3 lỗi hồi quy từ bản sửa vòng 24, đã sửa kèm test: `hơn` không hướng làm lọt "ADX14 19,9, mạnh hơn ngưỡng 25" (trả lại hướng lớn hơn, thêm `ít … hơn`, `sâu hơn` vào phía thấp); `;` trước một từ vẫn tách mệnh đề; `fallen`/`falls` mang dấu âm. Phần nhập CSV và `csvx` không có lỗi. Cổng I12 100% (398), I11 0/347 |
+| 26 | 21/12/2026 | Rà soát toàn hệ thống (vòng thứ 4): bản sửa vòng 24-25, ghép nối bootstrap, route admin C9, tài liệu/OpenAPI | 1 lỗi hồi quy từ vòng 24, đã sửa kèm test: "the largest fall from the peak was 3.6%" nhận nhầm thay đổi 60 phiên làm mức sụt (thêm `peak` vào nhóm đỉnh). Thêm: "ít nhất/ít ra/ít nhiều … cao hơn" bị `ít … hơn` đọc là phía thấp, đã đặt các cụm này trước. Thêm bộ test câu song sinh (số đúng giữ, số sai bỏ). Giới hạn đã biết: "X% below its peak" đứng sau chỉ báo khác bị bỏ (phía an toàn). Test FE chạy song song với build Go bị quá giờ (5/186), chạy riêng 186/186 qua. Cổng I12 100% (398), I11 0/347 |
+| 27 | 21/12/2026 | Rà soát gộp các bản sửa vòng 24-26, dựng câu song sinh số sai cho mọi câu giữ mới | 2 lỗi, đã sửa kèm test: danh sách phiên trước `; -6,8% trong 120 phiên` lấn sang số đã có phiên riêng (giờ bỏ qua danh sách khi số có phiên ngay sau trong mệnh đề); `sâu hơn` so theo độ lớn thay vì "thấp hơn". Cổng I12 100% (398), I11 0/347 |
+| 28 | 21/12/2026 | Rà soát gộp vòng 24-27 (đặc biệt `windowOf` với `hi` là cuối mệnh đề, `sâu hơn` có phủ định), câu song sinh cho mọi câu giữ mới, CSV, facet-picker | Không có lỗi |
+| 29 | 21/12/2026 | Rà soát toàn hệ thống (vòng thứ 5): lọc `user_id` dữ liệu riêng tư (journal, alert, insight và ảnh MinIO, screener), DNSE (limiter, Retry-After, TLS, log), TinyFish, migration 000013 và sqlc, route C9 và OpenAPI, i18n, Google OAuth, đặt lại mật khẩu, thu hồi phiên | Không có lỗi. Dưới ngưỡng: hai lần tải ảnh cùng lúc cho một nhận định ghi đè cùng key (chỉ ảnh của chính người dùng). Hai vòng sạch liên tiếp (28, 29) |

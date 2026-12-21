@@ -42,8 +42,11 @@ func (f *fakeAnalyst) Ask(_ context.Context, q domain.Question) (in.Answer, erro
 		Data: domain.DataStatus{State: domain.DataClosed, SessionDate: "2026-12-17"}, Dropped: 2}, f.err
 }
 
-func (f *fakeAnalyst) Save(context.Context, string, string) (domain.SavedReading, error) {
+func (f *fakeAnalyst) AttachChart(context.Context, string, string, []byte) (domain.SavedReading, error) {
 	return domain.SavedReading{}, f.err
+}
+func (f *fakeAnalyst) SavedChart(context.Context, string, string) ([]byte, string, error) {
+	return nil, "", f.err
 }
 func (f *fakeAnalyst) Saved(context.Context, string, string) ([]domain.SavedReading, error) {
 	return nil, f.err
@@ -63,6 +66,7 @@ func router(signedIn bool, a *fakeAnalyst) *gin.Engine {
 	r := httpx.NewEngine(httpx.EngineOptions{Log: log})
 	Routes(r.Group("/api/v1"), Deps{
 		Log: log, Analyst: a, RateLimiter: allowAll{}, RateMax: 10, RateWin: time.Minute,
+		UserID: func(*gin.Context) string { return "u1" },
 		Auth: func(c *gin.Context) {
 			if !signedIn {
 				httpx.AbortError(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "no token")
@@ -161,5 +165,31 @@ func TestAskNeedsSignInAndMapsItsErrors(t *testing.T) {
 	}
 	if w := do(router(true, a), "POST", "/api/v1/insight/FPT/analysis", `{"style":"swing"}`); !strings.Contains(w.Body.String(), `"droppedParts":0`) {
 		t.Fatalf("every reading says how much was dropped: %s", w.Body)
+	}
+}
+
+func TestSavedRouteDoesNotShadowTickers(t *testing.T) {
+	r := router(false, &fakeAnalyst{})
+	if w := do(r, "GET", "/api/v1/insight/SAVED", ""); w.Code != http.StatusOK { // a ticker is upper case: the snapshot
+		t.Errorf("SAVED: %d", w.Code)
+	}
+	if w := do(r, "GET", "/api/v1/insight/saved", ""); w.Code != http.StatusUnauthorized { // the private list
+		t.Errorf("saved: %d", w.Code)
+	}
+}
+
+func TestChartUploadIsLimitedAndTheBodyNeedsNoJSONLimit(t *testing.T) {
+	r := router(true, &fakeAnalyst{})
+	w := do(r, "PUT", "/api/v1/insight/saved/abc/chart", strings.Repeat("x", domain.MaxChartBytes+1))
+	if w.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("over the limit: %d", w.Code)
+	}
+	// Over the 64 KiB JSON limit but under the picture limit: it reaches the use case.
+	w = do(r, "PUT", "/api/v1/insight/saved/abc/chart", strings.Repeat("x", 200<<10))
+	if w.Code != http.StatusOK {
+		t.Errorf("a picture-sized body: %d", w.Code)
+	}
+	if w := do(router(false, &fakeAnalyst{}), "PUT", "/api/v1/insight/saved/abc/chart", "x"); w.Code != http.StatusUnauthorized {
+		t.Errorf("signed out: %d", w.Code)
 	}
 }

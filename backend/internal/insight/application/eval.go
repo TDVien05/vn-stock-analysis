@@ -53,6 +53,8 @@ type EvalResult struct {
 	OutputTokens int      `json:"completionTokens"`
 	CostUSD      float64  `json:"costUsd"`
 	Answer       string   `json:"answer,omitempty"`
+	FirstAnswer  string   `json:"firstAnswer,omitempty"` // as the model wrote it, to tell a bad number from a bad check
+	FirstBad     []string `json:"firstBad,omitempty"`    // its distinct unsupported numbers
 }
 
 // recorder keeps what the model was asked and what it answered.
@@ -93,6 +95,9 @@ func (e evalCandles) Daily(context.Context, string) (domain.History, error) {
 }
 func (e evalCandles) Index(context.Context) (domain.History, error) {
 	return domain.History{Candles: e.c.Index}, nil
+}
+func (e evalCandles) Intraday(context.Context, string) (domain.History, error) {
+	return domain.History{}, nil
 }
 
 // RunEval runs every case through the real service. One case failing does not stop the rest.
@@ -163,6 +168,8 @@ func judgeFirst(r *EvalResult, c EvalCase, locale, text string) {
 		r.GuardTripped = domain.ContainsAdvice(text) >= 0
 	}
 	r.Checked, r.Unsupported = domain.NumberStats(body, headings, tech)
+	r.FirstAnswer = text
+	_, r.FirstBad, _ = domain.CheckBody(body, headings, tech, "")
 }
 
 func errCode(err error) string {

@@ -141,6 +141,11 @@ func untilReset(h http.Header, now time.Time) time.Duration {
 		if s, err := strconv.Atoi(v); err == nil {
 			return time.Duration(s) * time.Second
 		}
+		if at, err := http.ParseTime(v); err == nil {
+			if d := at.Sub(now); d > 0 {
+				return d
+			}
+		}
 	}
 	if v := h.Get("X-RateLimit-Reset"); v != "" {
 		if n, err := strconv.ParseInt(v, 10, 64); err == nil {

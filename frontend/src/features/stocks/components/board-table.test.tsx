@@ -9,12 +9,31 @@ import { BoardTable } from './board-table';
 vi.mock('@/i18n/navigation', () => ({ Link: (p: object) => <a {...p} /> }));
 
 const row: BoardRow = {
-  symbol: 'AAA', name: '', marketId: 'STO', groupId: 'ST', indices: [], day: '', price: 10, reference: 10,
-  ceiling: 10.7, floor: null, changePct: 0, volume: 5, avgValue20: null, live: true,
+  symbol: 'AAA',
+  name: '',
+  marketId: 'STO',
+  groupId: 'ST',
+  indices: [],
+  day: '',
+  price: 10,
+  reference: 10,
+  ceiling: 10.7,
+  floor: null,
+  changePct: 0,
+  volume: 5,
+  avgValue20: null,
+  sector: null,
+  marketCap: null,
+  live: true,
 };
 const ui = (price: number | null, onSort = vi.fn()) => (
   <NextIntlClientProvider locale="en" messages={messages}>
-    <BoardTable rows={[{ ...row, price }]} sort={{ key: 'price', desc: true }} onSort={onSort} label="Board" />
+    <BoardTable
+      rows={[{ ...row, price }]}
+      sort={{ key: 'price', desc: true }}
+      onSort={onSort}
+      label="Board"
+    />
   </NextIntlClientProvider>
 );
 

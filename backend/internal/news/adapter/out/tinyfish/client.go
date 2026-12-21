@@ -131,7 +131,7 @@ func (c *Client) Search(ctx context.Context, q out.SearchQuery) ([]domain.Articl
 	u := strings.TrimRight(c.cfg.SearchURL, "/") + "?" + v.Encode()
 
 	var res searchResponse
-	if err := c.do(ctx, "search", http.MethodGet, u, nil, &res); err != nil {
+	if err := c.do(ctx, "search", 1, c.cfg.SearchPerMinute, http.MethodGet, u, nil, &res); err != nil {
 		return nil, err
 	}
 	list := make([]domain.Article, 0, len(res.Results))
@@ -183,7 +183,7 @@ func (c *Client) Fetch(ctx context.Context, urls []string) ([]out.Page, error) {
 		return nil, err
 	}
 	var res fetchResponse
-	if err := c.do(ctx, "fetch", http.MethodPost, c.cfg.FetchURL, body, &res); err != nil {
+	if err := c.do(ctx, "fetch", len(urls), c.cfg.FetchPerMinute, http.MethodPost, c.cfg.FetchURL, body, &res); err != nil {
 		return nil, err
 	}
 	pages := make([]out.Page, 0, len(res.Results))
@@ -235,9 +235,15 @@ type apiError struct {
 
 // do sends one request with retries on 429 (per-minute limit) and 5xx. Only the operation, status,
 // error code, latency and attempt are logged.
-func (c *Client) do(ctx context.Context, op, method, u string, body []byte, dst any) error {
+func (c *Client) do(ctx context.Context, op string, n, limit int, method, u string, body []byte, dst any) error {
 	var last error
 	for attempt := 0; attempt <= c.cfg.MaxRetries; attempt++ {
+		// The first attempt was paid by the caller; every retry is another call TinyFish counts.
+		if attempt > 0 {
+			if err := c.take(ctx, op, n, limit); err != nil {
+				return err
+			}
+		}
 		var rd io.Reader
 		if body != nil {
 			rd = bytes.NewReader(body)
@@ -319,9 +325,13 @@ func (c *Client) backoff(ctx context.Context, attempt int, retryAfter string) er
 	wait += time.Duration(rand.Int64N(int64(wait / 2)))
 	if s, err := strconv.Atoi(strings.TrimSpace(retryAfter)); err == nil && s > 0 {
 		wait = time.Duration(s) * time.Second
-		if wait > 30*time.Second {
-			wait = 30 * time.Second
+	} else if at, err := http.ParseTime(strings.TrimSpace(retryAfter)); err == nil {
+		if d := time.Until(at); d > 0 {
+			wait = d
 		}
+	}
+	if wait > 30*time.Second {
+		wait = 30 * time.Second
 	}
 	return c.sleep(ctx, wait)
 }

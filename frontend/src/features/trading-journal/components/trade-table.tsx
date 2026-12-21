@@ -2,7 +2,7 @@
 
 import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/shared/components/ui';
 import { formatDate, formatNumber } from '@/shared/utils/format';
@@ -28,6 +28,11 @@ export function TradeTable({
   const locale = useLocale();
   const [open, setOpen] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const refocus = useRef<string | null>(null); // the trade whose delete button gets the focus back
+  const close = (id: string) => {
+    refocus.current = id;
+    setConfirm(null);
+  };
 
   return (
     <div className="relative mt-3 overflow-x-auto">
@@ -71,14 +76,15 @@ export function TradeTable({
                     {confirm === tr.id ? (
                       <>
                         <Button
+                          autoFocus
                           size="sm"
                           variant="secondary"
                           className="text-danger"
-                          onClick={() => (onDelete(tr.id), setConfirm(null))}
+                          onClick={() => (onDelete(tr.id), close(tr.id))}
                         >
                           {t('table.confirmDelete')}
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setConfirm(null)}>
+                        <Button size="sm" variant="ghost" onClick={() => close(tr.id)}>
                           {t('form.cancel')}
                         </Button>
                       </>
@@ -111,6 +117,11 @@ export function TradeTable({
                         </button>
                         <button
                           type="button"
+                          ref={(el) => {
+                            if (!el || refocus.current !== tr.id) return;
+                            refocus.current = null;
+                            el.focus();
+                          }}
                           className={icon}
                           aria-label={t('table.delete')}
                           title={t('table.delete')}

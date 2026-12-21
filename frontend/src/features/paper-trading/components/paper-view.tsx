@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
 import { Pnl } from '@/shared/components/data';
 import { Button, Panel, Skeleton, Term, type GlossaryId } from '@/shared/components/ui';
@@ -78,6 +78,11 @@ export function PaperView() {
   const account = useAccount();
   const { reset } = usePaperActions();
   const [confirm, setConfirm] = useState(false);
+  const refocus = useRef(false); // after the question closes, focus returns to the button that opened it
+  const close = () => {
+    refocus.current = true;
+    setConfirm(false);
+  };
   const a = account.data;
   const error = account.error ?? reset.error;
   const n = (v: number | null) => (v === null ? '—' : formatNumber(locale, v));
@@ -109,19 +114,25 @@ export function PaperView() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm">{t('reset.ask')}</span>
                 <Button
+                  autoFocus
                   size="sm"
                   variant="secondary"
                   className="text-danger"
-                  onClick={() => (reset.mutate(), setConfirm(false))}
+                  onClick={() => (reset.mutate(), close())}
                 >
                   {t('reset.confirm')}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
+                <Button size="sm" variant="ghost" onClick={close}>
                   {t('reset.cancel')}
                 </Button>
               </div>
             ) : (
               <Button
+                ref={(el) => {
+                  if (!el || el.disabled || !refocus.current) return; // wait until the reset is done
+                  refocus.current = false;
+                  el.focus();
+                }}
                 size="sm"
                 variant="secondary"
                 disabled={reset.isPending}

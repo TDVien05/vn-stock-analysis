@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronDown, LogIn, LogOut, Settings, UserRound } from 'lucide-react';
+import { Check, ChevronDown, FileUp, LogIn, LogOut, Settings, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { MenuItem, MenuLabel, MenuSeparator, PopoverMenu } from '@/shared/components/ui';
@@ -110,6 +110,17 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
               }}
             >
               {t('account')}
+            </MenuItem>
+          )}
+          {user?.role === 'admin' && (
+            <MenuItem
+              icon={<FileUp aria-hidden className="size-4" />}
+              onSelect={() => {
+                close();
+                router.push('/admin/company');
+              }}
+            >
+              {t('adminCompany')}
             </MenuItem>
           )}
           {user ? (

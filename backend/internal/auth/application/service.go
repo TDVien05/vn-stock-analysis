@@ -50,6 +50,7 @@ type Service struct {
 	refreshTTL time.Duration
 	now        func() time.Time
 	reset      *ResetDeps
+	google     *GoogleDeps
 	spawn      func(func()) // runs background work; tests make it synchronous
 }
 
@@ -122,6 +123,9 @@ func (s *Service) ChangePassword(ctx context.Context, userID, current, next stri
 	u, err := s.users.FindByID(ctx, userID)
 	if err != nil {
 		return in.AuthTokens{}, err
+	}
+	if !u.HasPassword() {
+		return in.AuthTokens{}, fmt.Errorf("%w: this account has no password yet; set one with \"Forgot password\"", user.ErrValidation)
 	}
 	if !s.hasher.Compare(u.PasswordHash, current) {
 		return in.AuthTokens{}, user.ErrInvalidCredentials
@@ -241,7 +245,12 @@ func (s *Service) ResetPassword(ctx context.Context, token, newPassword string) 
 	if owner != resetOwner(u) {
 		return ErrInvalidResetToken
 	}
-	return s.users.UpdatePassword(ctx, id, hash, s.now().UTC().Truncate(time.Microsecond))
+	at := s.now().UTC().Truncate(time.Microsecond)
+	if err := s.users.UpdatePassword(ctx, id, hash, at); err != nil {
+		return err
+	}
+	// The link went to the mailbox, so the address is proven.
+	return s.users.MarkEmailVerified(ctx, id, at)
 }
 
 // resetOwner ties a reset token to the password it replaces, so any password change also kills every
@@ -257,6 +266,10 @@ func (s *Service) Login(ctx context.Context, email, password string) (in.AuthTok
 	}
 	if err != nil {
 		return in.AuthTokens{}, fmt.Errorf("find user: %w", err)
+	}
+	if !u.HasPassword() { // made through Google: keep the same answer and time as a wrong password
+		s.hasher.Compare(dummyHash, password)
+		return in.AuthTokens{}, user.ErrInvalidCredentials
 	}
 	if !s.hasher.Compare(u.PasswordHash, password) {
 		return in.AuthTokens{}, user.ErrInvalidCredentials

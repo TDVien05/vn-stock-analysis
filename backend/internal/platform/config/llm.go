@@ -24,13 +24,18 @@ type Storage struct {
 	UseSSL    bool   `envconfig:"MINIO_USE_SSL" default:"false"`
 }
 
-// Insight limits the style-based AI reading per client IP; it costs money per call.
+// Insight limits the style-based AI reading per client IP; it costs money per call. The chart pictures of
+// saved readings go to their own private bucket.
 type Insight struct {
+	InsightBucket  string        `envconfig:"INSIGHT_BUCKET" default:"insight-charts"`
 	InsightRateMax int           `envconfig:"INSIGHT_RATE_LIMIT" default:"10"`
 	InsightRateWin time.Duration `envconfig:"INSIGHT_RATE_WINDOW" default:"1m"`
 }
 
 func (i Insight) validate() error {
+	if i.InsightBucket == "" {
+		return fmt.Errorf("INSIGHT_BUCKET must not be empty")
+	}
 	if i.InsightRateMax < 1 {
 		return fmt.Errorf("INSIGHT_RATE_LIMIT must be at least 1")
 	}

@@ -42,6 +42,8 @@ type boardRowDTO struct {
 	Volume     *int64   `json:"volume"`
 	AvgValue20 *float64 `json:"avgValue20"`
 	Live       bool     `json:"live"`
+	Sector     *string  `json:"sector"`
+	MarketCap  *float64 `json:"marketCap"`
 }
 
 // number reads an optional finite query number; ok=false when it is present but invalid.
@@ -66,11 +68,12 @@ func (h *BoardHandler) Board(c *gin.Context) {
 			GroupID:  strings.ToUpper(c.Query("groupId")),
 			Index:    strings.ToUpper(c.Query("index")),
 		},
-		Sort: strings.ToLower(c.Query("sort")),
+		Sector: strings.TrimSpace(c.Query("sector")),
+		Sort:   strings.ToLower(c.Query("sort")),
 	}
 	ok := true
 	for name, dst := range map[string]**float64{"minPrice": &f.MinPrice, "maxPrice": &f.MaxPrice, "minChange": &f.MinChange,
-		"maxChange": &f.MaxChange, "minVolume": &f.MinVolume, "minValue": &f.MinValue} {
+		"maxChange": &f.MaxChange, "minVolume": &f.MinVolume, "minValue": &f.MinValue, "minCap": &f.MinCap, "maxCap": &f.MaxCap} {
 		var good bool
 		*dst, good = number(c, name)
 		ok = ok && good
@@ -105,7 +108,7 @@ func (h *BoardHandler) Board(c *gin.Context) {
 	for i, r := range page.Items {
 		items[i] = boardRowDTO{Symbol: r.Symbol, Name: r.Name, MarketID: r.MarketID, GroupID: r.GroupID, Indices: r.Indices,
 			Day: r.Day, Price: r.Price, Reference: r.Reference, Ceiling: r.Ceiling, Floor: r.Floor, Change: r.Change,
-			ChangePct: r.ChangePct, Volume: r.Volume, AvgValue20: r.AvgValue20, Live: r.Live}
+			ChangePct: r.ChangePct, Volume: r.Volume, AvgValue20: r.AvgValue20, Live: r.Live, Sector: r.Sector, MarketCap: r.MarketCap}
 	}
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, gin.H{"items": items, "total": page.Total, "page": page.Page, "pageSize": page.PageSize,

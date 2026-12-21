@@ -4,8 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
+import { Link } from '@/i18n/navigation';
 import { Panel, Skeleton } from '@/shared/components/ui';
 import { changePassword, updateProfile } from '../api/auth-api';
+import { useAuthOptions } from '../hooks/use-auth-options';
 import { useSession } from '../hooks/use-session';
 import { passwordFormSchema, profileFormSchema, type PasswordFormValues, type ProfileFormValues } from '../schemas';
 import { useAuthStore } from '../store/auth-store';
@@ -85,6 +87,28 @@ function PasswordForm() {
   );
 }
 
+/** Accounts made through Google have no password: a first one is set through "Forgot password". */
+function NoPassword() {
+  const t = useTranslations('auth.account');
+  const tf = useTranslations('auth.forgot');
+  const canReset = useAuthOptions().data?.passwordReset === true;
+  return (
+    <p className="mt-4 text-sm text-text-muted">
+      {t('noPassword')}{' '}
+      {canReset ? (
+        <>
+          {t('noPasswordSet')}{' '}
+          <Link href="/forgot-password" className="text-text underline-offset-4 hover:underline">
+            {tf('link')}
+          </Link>
+        </>
+      ) : (
+        t('noPasswordOnly')
+      )}
+    </p>
+  );
+}
+
 export function AccountView() {
   const t = useTranslations('auth.account');
   const { user } = useSession();
@@ -100,7 +124,7 @@ export function AccountView() {
             <ProfileForm key={user.id} user={user} />
           </Panel>
           <Panel title={t('password')}>
-            <PasswordForm key={user.id} />
+            {user.hasPassword ? <PasswordForm key={user.id} /> : <NoPassword />}
           </Panel>
         </div>
       ) : (

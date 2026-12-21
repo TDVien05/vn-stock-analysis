@@ -11,11 +11,13 @@ import (
 )
 
 type fakeCandles struct {
-	list     []domain.Candle
-	fetched  time.Time
-	err      error
-	index    []domain.Candle
-	indexErr error
+	list        []domain.Candle
+	fetched     time.Time
+	err         error
+	index       []domain.Candle
+	indexErr    error
+	intraday    domain.History
+	intradayErr error
 }
 
 func (f fakeCandles) Daily(context.Context, string) (domain.History, error) {
@@ -24,6 +26,10 @@ func (f fakeCandles) Daily(context.Context, string) (domain.History, error) {
 
 func (f fakeCandles) Index(context.Context) (domain.History, error) {
 	return domain.History{Candles: f.index}, f.indexErr
+}
+
+func (f fakeCandles) Intraday(context.Context, string) (domain.History, error) {
+	return f.intraday, f.intradayErr
 }
 
 // fakeChat answers from a queue; the last answer repeats.

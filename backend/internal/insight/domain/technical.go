@@ -50,8 +50,13 @@ type Technical struct {
 	// OBV20Pct is the on-balance volume change of the last 20 bars as percent of the volume traded in them:
 	// 100 means every share changed hands on a rising day. Uses closes only, so days locked at the ceiling
 	// or floor (high = low) count in full, unlike money flow measures built on the daily range.
-	OBV20Pct      *float64
-	VolumeRatio20 *float64 // last volume / average of the 20 bars before it
+	OBV20Pct *float64
+	// VolumeRatio20 is the last volume / average of the 20 bars before it (VolumeBasis full_day), or, while
+	// the last bar is partial, today's volume so far / the same measure up to the same time of earlier
+	// sessions (same_time, see SameTimeVolume). VolumeAsOf is that time of day (HH:mm, Vietnam time).
+	VolumeRatio20 *float64
+	VolumeBasis   string
+	VolumeAsOf    string
 	AvgVolume20   *float64 // shares
 
 	// Highest high and lowest low of the last N bars (the last bar included), and the close relative
@@ -115,7 +120,7 @@ func ComputeTechnical(candles []Candle) *Technical {
 		closes[i] = b.Close
 	}
 	last := bars[len(bars)-1]
-	t := &Technical{Bars: len(bars), LastDate: last.Time, LastClose: last.Close}
+	t := &Technical{Bars: len(bars), LastDate: last.Time, LastClose: last.Close, VolumeBasis: VolumeFullDay}
 
 	t.SMA20, t.SMA50, t.SMA200 = sma(closes, 20), sma(closes, 50), sma(closes, 200)
 	if t.SMA20 != nil {

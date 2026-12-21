@@ -11,16 +11,18 @@ import (
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (email, password_hash, full_name, role)
-VALUES ($1, $2, $3, $4)
-RETURNING id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at
+INSERT INTO users (email, password_hash, full_name, role, email_verified_at, google_sub)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at, google_sub, email_verified_at
 `
 
 type CreateUserParams struct {
-	Email        string
-	PasswordHash string
-	FullName     string
-	Role         string
+	Email           string
+	PasswordHash    string
+	FullName        string
+	Role            string
+	EmailVerifiedAt *time.Time
+	GoogleSub       *string
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
@@ -29,6 +31,8 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.PasswordHash,
 		arg.FullName,
 		arg.Role,
+		arg.EmailVerifiedAt,
+		arg.GoogleSub,
 	)
 	var i User
 	err := row.Scan(
@@ -40,12 +44,14 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordChangedAt,
+		&i.GoogleSub,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at
+SELECT id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at, google_sub, email_verified_at
 FROM users
 WHERE lower(email) = lower($1)
 `
@@ -62,12 +68,38 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordChangedAt,
+		&i.GoogleSub,
+		&i.EmailVerifiedAt,
+	)
+	return i, err
+}
+
+const getUserByGoogleSub = `-- name: GetUserByGoogleSub :one
+SELECT id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at, google_sub, email_verified_at
+FROM users
+WHERE google_sub = $1
+`
+
+func (q *Queries) GetUserByGoogleSub(ctx context.Context, googleSub *string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByGoogleSub, googleSub)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.FullName,
+		&i.Role,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PasswordChangedAt,
+		&i.GoogleSub,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at
+SELECT id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at, google_sub, email_verified_at
 FROM users
 WHERE id = $1
 `
@@ -84,13 +116,70 @@ func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordChangedAt,
+		&i.GoogleSub,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
 
+const linkGoogle = `-- name: LinkGoogle :one
+UPDATE users SET
+  google_sub = $2,
+  password_hash = CASE WHEN email_verified_at IS NULL THEN '' ELSE password_hash END,
+  password_changed_at = CASE WHEN email_verified_at IS NULL THEN $3 ELSE password_changed_at END,
+  email_verified_at = COALESCE(email_verified_at, $3),
+  updated_at = now()
+WHERE id = $1 AND google_sub IS NULL
+RETURNING id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at, google_sub, email_verified_at
+`
+
+type LinkGoogleParams struct {
+	ID                string
+	GoogleSub         *string
+	PasswordChangedAt *time.Time
+}
+
+// Links a Google account in one step. An email nobody has proven yet may have been registered in
+// advance by someone else, so that account loses its password and every older session (password_changed_at).
+// Guarded by google_sub IS NULL: zero rows means the account is already linked (or gone).
+func (q *Queries) LinkGoogle(ctx context.Context, arg LinkGoogleParams) (User, error) {
+	row := q.db.QueryRow(ctx, linkGoogle, arg.ID, arg.GoogleSub, arg.PasswordChangedAt)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.FullName,
+		&i.Role,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PasswordChangedAt,
+		&i.GoogleSub,
+		&i.EmailVerifiedAt,
+	)
+	return i, err
+}
+
+const markEmailVerified = `-- name: MarkEmailVerified :execrows
+UPDATE users SET email_verified_at = COALESCE(email_verified_at, $2), updated_at = now() WHERE id = $1
+`
+
+type MarkEmailVerifiedParams struct {
+	ID              string
+	EmailVerifiedAt *time.Time
+}
+
+func (q *Queries) MarkEmailVerified(ctx context.Context, arg MarkEmailVerifiedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markEmailVerified, arg.ID, arg.EmailVerifiedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateFullName = `-- name: UpdateFullName :one
 UPDATE users SET full_name = $2, updated_at = now() WHERE id = $1
-RETURNING id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at
+RETURNING id, email, password_hash, full_name, role, created_at, updated_at, password_changed_at, google_sub, email_verified_at
 `
 
 type UpdateFullNameParams struct {
@@ -110,6 +199,8 @@ func (q *Queries) UpdateFullName(ctx context.Context, arg UpdateFullNameParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordChangedAt,
+		&i.GoogleSub,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }

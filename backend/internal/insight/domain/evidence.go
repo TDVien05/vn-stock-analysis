@@ -87,21 +87,22 @@ var mentionDefs = func() []mentionDef {
 		def(`đường tín hiệu|signal line`, false, "macd*"),
 		withThr(def(`adx\d*`, false, "adx*"), "adx14", 20, 25),
 		def(`(?:\+|plus\s*)di\d*|di\+`, false, "plusDi*"),
-		def(`[-−–]di\d*|di[-−–]`, false, "minusDi*"),
-		def(`atr\d*`, false, "atr*"),
+		def(`[-−–]di\d*|di[-−–]|minus\s*di\d*`, false, "minusDi*"),
+		withBodyThr(def(`atr\d*`, false, "atr*"), "atr14PctOfPrice", GradeATRMet, GradeATRPartial),
 		withBodyThr(def(`bollinger`, false, "bollinger*"), "bollingerWidthRankIn120BarsPct", 20, 80),
 		withBodyThr(def(`khối lượng|thanh khoản|volume|obv|liquidity`, false, "netVolume*", "lastVolume*", "avgVolume*", "avgTradingValue*"), "netVolume20BarsPct", 10),
-		def(`giá trị giao dịch|trading value|turnover`, false, "avgTradingValue*"),
+		withBodyThr(def(`giá trị giao dịch|trading value|turnover`, false, "avgTradingValue*"), "avgTradingValue20BarsBillionVnd", GradeValuePartial, GradeValueMet),
 		def(`hỗ trợ|support`, false, "supportLine", "closeVsSupportPct"),
 		def(`kháng cự|resistance`, false, "resistanceLine", "closeVsResistancePct"),
-		def(`vn-?index|thị trường chung`, false, "vsIndex*"),
-		def(`sụt giảm|drawdown|mức giảm (?:lớn|sâu) nhất`, false, "maxDrawdownPct", "drawdownFromPeakPct"),
-		def(`đỉnh|cao nhất|high(?:est)?\d*`, false, "high*", "closeVsHigh*", "closeInRange60Pct", "maxDrawdownPct", "drawdownFromPeakPct"),
-		def(`đáy|thấp nhất|low(?:est)?\d*`, false, "low*", "closeVsLow*", "closeInRange60Pct"),
-		withBodyThr(def(`vùng|biên|range\d*|vị trí`, false, "closeInRange60Pct"), "closeInRange60Pct", 0, 20, 50, 80, 100),
+		def(`vn-?index|thị trường chung|vsindex\w*`, false, "vsIndex*"),
+		def(`sụt giảm|mức sụt|drawdown\w*|maxdrawdownpct|mức giảm (?:lớn|sâu) nhất|(?:mức )?giảm tối đa|sụt tối đa`, false, "maxDrawdownPct", "drawdownFromPeakPct"),
+		def(`fall(?:s|en)?`, false, "maxDrawdownPct", "drawdownFromPeakPct", "change*"), // "a 12% fall from the peak", "the price has fallen 3.6%"
+		def(`đỉnh|cao nhất|high(?:est|s)?\d*|peaks?`, false, "high*", "closeVsHigh*", "closeInRange60Pct", "maxDrawdownPct", "drawdownFromPeakPct"),
+		def(`đáy|thấp nhất|low(?:est|s)?\d*`, false, "low*", "closeVsLow*", "closeInRange60Pct"),
+		withBodyThr(def(`vùng|biên|range\d*|vị trí|closeinrange\w*`, false, "closeInRange60Pct"), "closeInRange60Pct", 0, 20, 50, 80, 100),
 		def(`biên độ|amplitude`, false, "high*", "low*", "closeVsHigh*", "closeVsLow*", "closeInRange60Pct"), // after the line above: it wins the tie
-		def(`giá|đóng cửa|price|close`, true, "lastClose", "change*", "closeVs*", "closeInRange60Pct"),
-		def(`thay đổi|tăng|giảm|change|rose|fell|up|down|gain|lost`, true, "change*"),
+		def(`giá|đóng cửa|price|closed?|closing`, true, "lastClose", "change*", "closeVs*", "closeInRange60Pct"),
+		def(`thay đổi|tăng|giảm|changes?|rose|fell|up|down|gain|lost`, true, "change*"),
 	)
 }()
 
@@ -115,8 +116,9 @@ func hasFact(list []string, name string) bool {
 }
 
 var (
-	numberRe  = regexp.MustCompile(`\d{1,3}(?:[.,]\d{3}){2,}|\d+(?:[.,]\d+)?`) // grouped integers first
-	windowRe  = regexp.MustCompile(`(\d+)[\s-]*(?:phiên|ngày|bars?|sessions?|days?)`)
+	// Grouped numbers with a decimal part in the other separator (1.284,56 or 1,284.56) first, then grouped integers.
+	numberRe  = regexp.MustCompile(`\d{1,3}(?:\.\d{3})+,\d+|\d{1,3}(?:,\d{3})+\.\d+|\d{1,3}(?:[.,]\d{3}){2,}|\d+(?:[.,]\d+)?`)
+	windowRe  = regexp.MustCompile(`(\d+)[\s-]*(?:daily\s+)?(?:phiên|ngày|thanh(?:\s+ngày)?|bars?|sessions?|days?)`)
 	maParamRe = regexp.MustCompile(`(?:sma|ma|đường trung bình)[\s(]*(\d+)`)
 	oscParam  = regexp.MustCompile(`(?:rsi|adx|atr|di)[\s(]*(\d+)`)
 	fixedRe   = regexp.MustCompile(`macd[\s(]*12\D{1,3}26\D{1,3}9|bollinger[\s(]*20\s*[,/]\s*2|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}(?:/\d{4})?|^\d+[.)]\s`)
@@ -126,8 +128,21 @@ var (
 	negatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not)\s+$`)
 	cmpRe     = regexp.MustCompile(`dưới|trên|vượt|ngưỡng|mức|below|above|over|under|threshold`)
 	lowerCmp  = regexp.MustCompile(`dưới|below|under`)
-	negWords  = regexp.MustCompile(`giảm|thấp hơn|dưới|âm|mất|kém|below|under|down|fell|lower|lost|negative`)
-	posWords  = regexp.MustCompile(`tăng|cao hơn|trên|vượt|dương|above|over|up|rose|higher|gain|positive`)
+	// In a body a threshold is explained in more ways than in a conclusion. A bare "hơn" reads as "more than",
+	// so every "<lower adjective> hơn" must be listed before it, in both lists.
+	bodyCmpRe    = regexp.MustCompile(`kém hơn|ít hơn|ít nhất|ít ra|ít nhiều|ít\s+\p{L}+(?:\s+\p{L}+)?\s+hơn|sâu hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|trên|vượt|ngưỡng|below|above|over|under|threshold|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?|hơn`)
+	bodyLowerCmp = regexp.MustCompile(`kém hơn|ít hơn|ít\s+\p{L}+(?:\s+\p{L}+)?\s+hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
+	cmpNegatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not|neither|nor)\s+(?:nằm\s+|being\s+|be\s+)?$`)
+	// A failed check, or a value outside the band, states the threshold and nothing that can be compared here.
+	failedRe  = regexp.MustCompile(`fail(?:s|ed)?|outside|(?:không|chưa)\s+(?:đạt|vào|thuộc|tới|đến|thỏa|thoả|đáp ứng)|ngoài\s+(?:vùng|khoảng|ngưỡng)|not\s+(?:in|within|inside)`)
+	nextNumRe = regexp.MustCompile(`^\s*\d`)
+	// ";" ends a clause only before a word: Vietnamese lists values with it ("-1,9%; -3,6% và -6,8%").
+	sentenceEndRe = regexp.MustCompile(`[.!?](?:\s|$)|;\s*\p{L}`)
+	failedAfterRe = regexp.MustCompile(`^%?\s*(?:failed|fails|was not met|is not met|không đạt|chưa đạt)`) // "the check for below 2.5% failed"
+	windowListRe  = regexp.MustCompile(`\d+(?:-?\s*(?:,\s*(?:and|và)?|/|and|và|or|hoặc|hay)\s*\d+)+[\s-]*(?:daily\s+)?(?:phiên|ngày|thanh(?:\s+ngày)?|bars?|sessions?|days?)`)
+	intRe         = regexp.MustCompile(`\d+`)
+	negWords      = regexp.MustCompile(`giảm|thấp hơn|dưới|âm|mất|kém|below|under|down|fell|fall(?:s|en|ing)?|lower|lost|negative`)
+	posWords      = regexp.MustCompile(`tăng|cao hơn|trên|vượt|dương|above|over|up|rose|higher|gain|positive`)
 	// Strength words give a direction only against the index: "áp lực bán mạnh hơn" says nothing about a sign.
 	negRel = regexp.MustCompile(`yếu hơn|underperform(?:ed|s)?|weaker|` + negWords.String())
 	posRel = regexp.MustCompile(`mạnh hơn|outperform(?:ed|s)?|stronger|` + posWords.String())
@@ -174,6 +189,12 @@ type mention struct {
 
 type window struct{ val, pos int }
 
+// windowList is several window lengths sharing one unit: "20, 60 and 120 bars". Body lines only.
+type windowList struct {
+	start, end int
+	vals       []int
+}
+
 type cited struct {
 	text       string
 	start, end int
@@ -181,7 +202,8 @@ type cited struct {
 	dec        int
 	sign       int     // explicit "-" or "+"
 	unit       string  // what follows the number: million, billion, trillion, dong or empty
-	alt        float64 // the other reading of "911.500" (911500), 0 when there is none
+	alt        float64 // the other reading of "911.500" (911500) or "1,234" (1.234), 0 when there is none
+	altDec     int     // decimals of alt
 }
 
 type evFact struct {
@@ -195,6 +217,7 @@ type reader struct {
 	facts    []evFact
 	mentions []mention
 	windows  []window
+	lists    []windowList
 	clauses  [][2]int
 	nums     []cited
 	body     bool // a line of the body of a reading, judged more leniently than a conclusion
@@ -203,9 +226,15 @@ type reader struct {
 func parseNumber(raw string) (v float64, dec int, ok bool) {
 	s := raw
 	if strings.Count(s, ",")+strings.Count(s, ".") > 1 {
-		s = strings.NewReplacer(",", "", ".", "").Replace(s) // 12,092,990
+		last := strings.LastIndexAny(s, ".,")
+		sep := s[last : last+1]
+		if other := map[string]string{",": ".", ".": ","}[sep]; strings.Count(s, sep) == 1 && strings.Contains(s, other) {
+			s = strings.ReplaceAll(s[:last], other, "") + "." + s[last+1:] // 1.234,5 or 1,234.5: the last one is the decimal
+		} else {
+			s = strings.NewReplacer(",", "", ".", "").Replace(s) // 12,092,990
+		}
 	} else if i := strings.IndexByte(s, ','); i >= 0 {
-		if len(s)-i-1 == 3 {
+		if len(s)-i-1 == 3 && s[:i] != "0" { // 0,131 is never a thousands group
 			s = strings.Replace(s, ",", "", 1) // 1,234 is a thousands separator
 		} else {
 			s = strings.Replace(s, ",", ".", 1) // 12,5 is a decimal comma
@@ -246,6 +275,23 @@ func newReader(line string, bars int, facts []evFact, body bool) *reader {
 			r.windows = append(r.windows, window{v, m[2]})
 		}
 	}
+	if body {
+		for _, m := range windowListRe.FindAllStringIndex(line, -1) {
+			next, _ := utf8.DecodeRuneInString(line[m[1]:])
+			if l := (windowList{start: m[0], end: m[1]}); leftOK(m[0], true) && !unicode.IsLetter(next) {
+				ok := true
+				for _, d := range intRe.FindAllStringIndex(line[m[0]:m[1]], -1) {
+					v, _ := strconv.Atoi(line[m[0]+d[0] : m[0]+d[1]])
+					ok = ok && slices.Contains([]int{14, 20, 50, 60, 120, 200, 250, bars}, v)
+					l.vals = append(l.vals, v)
+				}
+				if ok {
+					masks = append(masks, [2]int{m[0], m[1]})
+					r.lists = append(r.lists, l)
+				}
+			}
+		}
+	}
 	for _, p := range []struct {
 		re   *regexp.Regexp
 		vals []int
@@ -267,7 +313,8 @@ func newReader(line string, bars int, facts []evFact, body bool) *reader {
 			continue
 		}
 		v, dec, ok := parseNumber(line[m[0]:m[1]])
-		if !ok || dec == 0 && v >= 1990 && v <= 2100 { // a year
+		rest := strings.TrimLeft(line[m[1]:], " ")
+		if u := unitOf(rest); !ok || dec == 0 && v >= 1990 && v <= 2100 && !percentAfterRe.MatchString(rest) && (u == "" || u == "dong") { // a year, unless "2030 tỷ"
 			continue
 		}
 		n := cited{text: line[m[0]:m[1]], start: m[0], end: m[1], value: v, dec: dec}
@@ -279,13 +326,15 @@ func newReader(line string, bars int, facts []evFact, body bool) *reader {
 				}
 			}
 		}
-		rest := strings.TrimLeft(line[m[1]:], " ")
 		if body && dec == 0 && plainInt(m[0], m[1]) && v >= 1 && v <= 9 && countsThings(rest) {
 			continue
 		}
 		n.unit = unitOf(rest)
 		if thousandsRe.MatchString(n.text) {
 			n.alt, _ = strconv.ParseFloat(strings.Replace(n.text, ".", "", 1), 64)
+		} else if commaThousandsRe.MatchString(n.text) {
+			n.alt, _ = strconv.ParseFloat(strings.Replace(n.text, ",", ".", 1), 64) // 1,234 may be a decimal comma
+			n.altDec = 3
 		}
 		r.nums = append(r.nums, n)
 	}
@@ -339,6 +388,36 @@ func (r *reader) windowNear(pos, lo, hi int) (val int, ok bool) {
 	return
 }
 
+// windowOf is the window length a number belongs to: by its place next to a list ("over 20, 60 and 120 bars
+// it changed 1, 2 and 3 percent", or the values first and the list after), else the nearest one.
+func (r *reader) windowOf(n cited, lo, hi int) (val int, ok bool) {
+	for _, l := range r.lists {
+		if a, b := min(l.end, n.end), max(l.start, n.start); a < b && sentenceEndRe.MatchString(r.s[a:b]) {
+			continue // a list in another sentence: "... 60 thanh (85,46). Số liệu 120 và 250 thanh ..."
+		}
+		i := 0 // numbers between the list and n
+		for _, o := range r.nums {
+			if o.start >= l.end && o.start < n.start || o.start > n.start && o.start < l.start {
+				i++
+			}
+		}
+		between := func(a, b int) bool {
+			return slices.ContainsFunc(r.windows, func(w window) bool { return w.pos >= a && w.pos < b })
+		}
+		if n.start < l.start {
+			if i = len(l.vals) - 1 - i; between(n.end, l.start) {
+				continue
+			}
+		} else if between(l.end, n.start) || between(n.end, hi) {
+			continue // "...; -6,8% trong 120 phiên": the number names its own window
+		}
+		if i >= 0 && i < len(l.vals) {
+			return l.vals[i], true
+		}
+	}
+	return r.windowNear(n.start, lo, hi)
+}
+
 func signedFact(name string) bool {
 	for _, p := range []string{"closeVs", "change", "netVolume", "macd", "vsIndex"} {
 		if strings.HasPrefix(name, p) {
@@ -353,19 +432,30 @@ var priceFacts = []string{"lastClose", "sma*", "macd", "macdSignal", "macdHistog
 	"high*", "low*", "supportLine", "resistanceLine"}
 
 var (
-	thousandsRe = regexp.MustCompile(`^[1-9]\d{0,2}\.\d{3}$`) // 911.500: a decimal or a Vietnamese thousands separator
+	thousandsRe      = regexp.MustCompile(`^[1-9]\d{0,2}\.\d{3}$`) // 911.500: a decimal or a Vietnamese thousands separator
+	commaThousandsRe = regexp.MustCompile(`^[1-9]\d{0,2},\d{3}$`)  // 1,234: a thousands separator or a decimal comma
+	percentAfterRe   = regexp.MustCompile(`^(?:%|percent)`)
+	// compoundRe: words that start like a unit but are not one ("tỷ lệ" is a ratio, "đồng thời" means "at the same time").
+	compoundRe  = regexp.MustCompile(`^(?:tỷ\s+(?:lệ|trọng|suất|giá)|đồng\s+(?:thời|nghĩa|thuận|pha|loạt|bộ|hành))(?:[^\p{L}]|$)`)
 	countRe     = regexp.MustCompile(`^(?:nhóm|tiêu chí|chỉ báo|tín hiệu|điểm|lý do|yếu tố|đường|groups?|criteria|criterion|indicators?|signals?|reasons?|factors?|points?)`)
 	ofRe        = regexp.MustCompile(`^(?:trên|out of|of)\s+[1-9]`) // "3 trên 5 tiêu chí"
 	hypRe       = regexp.MustCompile(`nếu|liệu|hay không|whether|if`)
-	cueRe       = regexp.MustCompile(`(?:ngưỡng|vùng|mức|threshold|zone|level|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$`)
-	rangeBefore = regexp.MustCompile(`(\d+(?:[.,]\d+)?)\s*(?:[-–−]|và|and|to|đến)\s*$`)
-	rangeAfter  = regexp.MustCompile(`^\s*(?:[-–−]|và|and|to|đến)\s*(\d+(?:[.,]\d+)?)`)
+	cueRe       = regexp.MustCompile(`(?:ngưỡng|vùng|threshold|zone|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$|(?:mức|level)\s+$`)
+	rangeBefore = regexp.MustCompile(`(\d+(?:[.,]\d+)?)(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*$`)
+	rangeAfter  = regexp.MustCompile(`^(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*(\d+(?:[.,]\d+)?)`)
 	valueRe     = regexp.MustCompile(`(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
+	// thrValueRe is a value claim about the threshold itself ("ngưỡng quá mua là 70"); group 1 is the gap.
+	thrValueRe = regexp.MustCompile(`(?:ngưỡng|threshold)((?:\s+[^\s.,;:!?]+){0,2})\s+(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
+	// claimGapRe in that gap turns it back into a claim about the value now ("ngưỡng rồi là 70").
+	claimGapRe = regexp.MustCompile(`(?:^|\s)(?:hiện|đang|khi|và|rồi|nhưng|now|currently|when|and|then|but)(?:\s|$)`)
 )
 
 // unitOf reads the unit written after a number: "tỷ", "nghìn tỷ", "triệu", "đồng" and their English forms.
 // "nghìn đồng" stays empty: the value is already in thousand VND.
 func unitOf(rest string) string {
+	if compoundRe.MatchString(rest) {
+		return ""
+	}
 	for _, u := range []struct{ word, unit string }{
 		{"nghìn tỷ", "trillion"}, {"ngàn tỷ", "trillion"}, {"trillion", "trillion"}, {"tỷ", "billion"}, {"billion", "billion"},
 		{"triệu", "million"}, {"million", "million"}, {"đồng", "dong"}, {"vnd", "dong"}, {"vnđ", "dong"},
@@ -408,12 +498,13 @@ const (
 )
 
 // judge says whether a number is evidence for an indicator the line names, in the right direction.
-// "911.500" may be a decimal or 911500: it is judged as the decimal first, then as the whole number.
+// "911.500" may be a decimal or 911500: it is judged as the decimal first, then as the whole number;
+// "1,234" the other way round.
 func (r *reader) judge(n cited) int {
 	if v := r.judgeAs(n); v != bad || n.alt == 0 {
 		return v
 	}
-	n.value, n.dec, n.alt = n.alt, 0, 0
+	n.value, n.dec, n.alt = n.alt, n.altDec, 0
 	return r.judgeAs(n)
 }
 
@@ -470,14 +561,18 @@ func (r *reader) judgeAs(n cited) int {
 			continue
 		}
 		if m := factWin.FindStringSubmatch(f.name); m != nil {
-			if w, ok := r.windowNear(n.start, lo, hi); ok && strconv.Itoa(w) != m[1] {
+			if w, ok := r.windowOf(n, lo, hi); ok && strconv.Itoa(w) != m[1] {
 				continue
 			}
 		}
 		if signedFact(f.name) && v != 0 {
 			got := n.sign
 			if got == 0 {
-				got = direction(r.s[lo:n.start], strings.HasPrefix(f.name, "vsIndex"))
+				from := lo
+				if spec != nil && !afterFact(f.name) && slices.ContainsFunc(r.nums, func(o cited) bool { return o.start >= lo && o.end <= spec.start }) {
+					from = max(lo, spec.start) // "MACD 0,894 thấp hơn đường tín hiệu 0,959": the word is about the first number
+				}
+				got = direction(r.s[from:n.start], strings.HasPrefix(f.name, "vsIndex"))
 			}
 			if got == 0 && after != nil {
 				got = direction(r.s[n.end:after.start], strings.HasPrefix(f.name, "vsIndex"))
@@ -519,10 +614,15 @@ func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool
 		return 0, false
 	}
 	ctx := r.s[lo:n.start]
-	cmp := words(cmpRe, ctx)
-	claims := r.body && valueRe.MatchString(ctx) // "RSI is 70" claims a value, "the 30-70 zone" does not
-	if len(cmp) == 0 {
-		return neutral, r.body && !claims && r.thresholdCue(n, owner, ctx)
+	cmps, lower := cmpRe, lowerCmp
+	if r.body {
+		cmps, lower = bodyCmpRe, bodyLowerCmp
+		if len(words(failedRe, ctx)) > 0 || failedAfterRe.MatchString(r.s[n.end:max(n.end, min(hi, len(r.s)))]) {
+			return neutral, true // "it fails the check of at least 20"
+		}
+		if m := thrValueRe.FindStringSubmatch(ctx); valueRe.MatchString(ctx) && (m == nil || claimGapRe.MatchString(m[1])) {
+			return bad, true // "RSI is 70" claims the value, and the value is not 70
+		}
 	}
 	real, found := math.NaN(), false
 	for _, f := range r.facts {
@@ -534,16 +634,29 @@ func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool
 	if n.sign < 0 {
 		tv = -tv
 	}
-	dir := 0
-	for _, m := range cmp {
+	compared, dir, negated := false, 0, false
+	for _, m := range words(cmps, ctx) {
+		if r.body && nextNumRe.MatchString(ctx[m[1]:]) {
+			continue // "over 20 sessions": it compares with another number
+		}
+		compared = true
 		if w := ctx[m[0]:m[1]]; w != "ngưỡng" && w != "mức" && w != "threshold" {
-			dir = 1
-			if lowerCmp.MatchString(w) {
+			dir, negated = 1, r.body && cmpNegatedRe.MatchString(ctx[:m[0]])
+			if lower.MatchString(w) {
 				dir = -1
+			} else if w == "sâu hơn" {
+				dir = 2 // deeper: larger in size, "âm 13,1%, sâu hơn ngưỡng -10%" or "ngưỡng 10%"
 			}
 		}
 	}
-	if found && (dir == 0 && !claims || dir < 0 && real < tv || dir > 0 && real > tv) {
+	if !compared {
+		return neutral, r.body && r.thresholdCue(n, owner, ctx)
+	}
+	holds := dir == 0 || dir < 0 && real < tv || dir == 1 && real > tv || dir == 2 && math.Abs(real) > math.Abs(tv) || r.body && real == tv
+	if negated {
+		holds = !holds || real == tv
+	}
+	if found && holds {
 		return neutral, true
 	}
 	if r.body && len(words(hypRe, r.s[lo:min(hi, len(r.s))])) > 0 {

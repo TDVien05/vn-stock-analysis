@@ -12,6 +12,7 @@ type limiter struct {
 	mu       sync.Mutex
 	interval time.Duration
 	next     time.Time
+	holdEnd  time.Time // end of the latest hold, so a caller already asleep cannot fire inside it
 }
 
 func newLimiter(perSecond float64) *limiter {
@@ -22,8 +23,12 @@ func newLimiter(perSecond float64) *limiter {
 func (l *limiter) hold(d time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if at := time.Now().Add(d); at.After(l.next) {
+	at := time.Now().Add(d)
+	if at.After(l.next) {
 		l.next = at
+	}
+	if at.After(l.holdEnd) {
+		l.holdEnd = at
 	}
 }
 
@@ -36,10 +41,26 @@ func (l *limiter) wait(ctx context.Context) error {
 	}
 	l.next = at.Add(l.interval)
 	l.mu.Unlock()
-	select {
-	case <-time.After(time.Until(at)):
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
+	for {
+		t := time.NewTimer(time.Until(at))
+		select {
+		case <-t.C:
+		case <-ctx.Done():
+			t.Stop()
+			return ctx.Err()
+		}
+		// A hold set while we slept covers this slot: take a new slot after it, so the callers it
+		// caught stay spaced out instead of firing together when it ends.
+		l.mu.Lock()
+		if !time.Now().Before(l.holdEnd) {
+			l.mu.Unlock()
+			return nil
+		}
+		at = l.next
+		if at.Before(l.holdEnd) {
+			at = l.holdEnd
+		}
+		l.next = at.Add(l.interval)
+		l.mu.Unlock()
 	}
 }

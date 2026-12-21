@@ -51,10 +51,12 @@ func (r *UserRepository) FindByID(ctx context.Context, id string) (user.User, er
 // Create inserts a new user.
 func (r *UserRepository) Create(ctx context.Context, u user.User) (user.User, error) {
 	row, err := r.q.CreateUser(ctx, sqlc.CreateUserParams{
-		Email:        user.NormalizeEmail(u.Email),
-		PasswordHash: u.PasswordHash,
-		FullName:     u.FullName,
-		Role:         string(u.Role),
+		Email:           user.NormalizeEmail(u.Email),
+		PasswordHash:    u.PasswordHash,
+		FullName:        u.FullName,
+		Role:            string(u.Role),
+		EmailVerifiedAt: optTime(u.EmailVerifiedAt),
+		GoogleSub:       optString(u.GoogleSub),
 	})
 	if err != nil {
 		var pgErr *pgconn.PgError
@@ -99,8 +101,18 @@ func toDomain(r sqlc.User) user.User {
 	if r.PasswordChangedAt != nil {
 		changed = *r.PasswordChangedAt
 	}
+	var verified time.Time
+	if r.EmailVerifiedAt != nil {
+		verified = *r.EmailVerifiedAt
+	}
+	var sub string
+	if r.GoogleSub != nil {
+		sub = *r.GoogleSub
+	}
 	return user.User{
 		PasswordChangedAt: changed,
+		GoogleSub:         sub,
+		EmailVerifiedAt:   verified,
 		ID:                r.ID,
 		Email:             r.Email,
 		PasswordHash:      r.PasswordHash,
@@ -109,4 +121,52 @@ func toDomain(r sqlc.User) user.User {
 		CreatedAt:         r.CreatedAt,
 		UpdatedAt:         r.UpdatedAt,
 	}
+}
+
+// FindByGoogleSub looks a user up by the linked Google account id.
+func (r *UserRepository) FindByGoogleSub(ctx context.Context, sub string) (user.User, error) {
+	row, err := r.q.GetUserByGoogleSub(ctx, &sub)
+	if err != nil {
+		return user.User{}, mapNotFound(err)
+	}
+	return toDomain(row), nil
+}
+
+// LinkGoogle runs one guarded UPDATE (see db/queries/users.sql).
+func (r *UserRepository) LinkGoogle(ctx context.Context, id, sub string, at time.Time) (user.User, error) {
+	row, err := r.q.LinkGoogle(ctx, sqlc.LinkGoogleParams{ID: id, GoogleSub: &sub, PasswordChangedAt: &at})
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" { // this Google account is on another user
+			return user.User{}, user.ErrEmailTaken
+		}
+		return user.User{}, mapNotFound(err)
+	}
+	return toDomain(row), nil
+}
+
+// MarkEmailVerified sets email_verified_at unless it is already set.
+func (r *UserRepository) MarkEmailVerified(ctx context.Context, id string, at time.Time) error {
+	n, err := r.q.MarkEmailVerified(ctx, sqlc.MarkEmailVerifiedParams{ID: id, EmailVerifiedAt: &at})
+	if err != nil {
+		return mapNotFound(err)
+	}
+	if n == 0 {
+		return user.ErrNotFound
+	}
+	return nil
+}
+
+func optTime(t time.Time) *time.Time {
+	if t.IsZero() {
+		return nil
+	}
+	return &t
+}
+
+func optString(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }

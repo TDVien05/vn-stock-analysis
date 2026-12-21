@@ -15,13 +15,16 @@ import (
 	"stock-analysis/backend/db"
 	alerthttp "stock-analysis/backend/internal/alert/adapter/in/http"
 	authhttp "stock-analysis/backend/internal/auth/adapter/in/http"
+	authgoogle "stock-analysis/backend/internal/auth/adapter/out/google"
 	authpg "stock-analysis/backend/internal/auth/adapter/out/postgres"
 	authredis "stock-analysis/backend/internal/auth/adapter/out/redis"
 	"stock-analysis/backend/internal/auth/adapter/out/security"
 	auth "stock-analysis/backend/internal/auth/application"
+	"stock-analysis/backend/internal/auth/port/in"
 	insighthttp "stock-analysis/backend/internal/insight/adapter/in/http"
 	journalhttp "stock-analysis/backend/internal/journal/adapter/in/http"
 	markethttp "stock-analysis/backend/internal/market/adapter/in/http"
+	marketpg "stock-analysis/backend/internal/market/adapter/out/postgres"
 	marketredis "stock-analysis/backend/internal/market/adapter/out/redis"
 	marketapp "stock-analysis/backend/internal/market/application"
 	newshttp "stock-analysis/backend/internal/news/adapter/in/http"
@@ -95,6 +98,18 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		AppURL: cfg.AppBaseURL, Log: log,
 	})
 
+	var googleSignIn in.GoogleSignIn // stays nil while the feature is off
+	if cfg.GoogleEnabled() {
+		authSvc.WithGoogle(auth.GoogleDeps{
+			Client:   authgoogle.New(cfg.GoogleClientID, cfg.GoogleClientSecret, cfg.GoogleRedirectURL),
+			States:   authredis.NewGoogleStateStore(rdb),
+			ClientID: cfg.GoogleClientID, RegistrationEnabled: cfg.RegistrationEnabled,
+		})
+		googleSignIn = authSvc
+	} else {
+		log.Info("google sign-in disabled: GOOGLE_CLIENT_ID is not set")
+	}
+
 	if created, err := authSvc.EnsureAdmin(ctx, cfg.SeedAdminEmail, cfg.SeedAdminPassword, cfg.SeedAdminName); err != nil {
 		return err
 	} else if created {
@@ -122,22 +137,30 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		LoginRateSpan: cfg.LoginRateSpan,
 
 		RegistrationEnabled: cfg.RegistrationEnabled,
+		Google:              googleSignIn,
 	})
 	marketQuery := marketapp.NewQuery(marketredis.NewMarketCache(rdb))
 	marketStatus := marketapp.NewMarketStatus(marketredis.NewCalendarCache(rdb))
 	streamingQuery := marketapp.NewStreaming(marketredis.NewWatch(rdb))
 	stockQuery := marketapp.NewStockQuery(marketredis.NewStockCache(rdb)).
 		WithTracking(catalogSvc, catalog).WithDailySeries(marketredis.NewMarketCache(rdb))
+	companyStore, companyCache := marketpg.NewCompanyRepository(pool), marketredis.NewCompanyCache(rdb)
+	companyQuery := marketapp.NewCompanyService(companyStore, companyCache)
 	markethttp.Routes(v1, markethttp.Deps{
-		Log:       log,
-		Market:    marketQuery,
-		Feed:      marketapp.NewFeed(marketredis.NewMarketEvents(ctx, rdb)),
-		Stocks:    stockQuery,
-		Catalog:   catalogSvc,
-		Streaming: streamingQuery,
-		Board:     marketapp.NewBoardService(catalogSvc, marketredis.NewEODStore(rdb), stockQuery, streamingQuery),
-		Status:    marketStatus,
-		Corporate: marketapp.NewCorporateQuery(marketredis.NewCorporateCache(rdb)),
+		Log:           log,
+		Market:        marketQuery,
+		Feed:          marketapp.NewFeed(marketredis.NewMarketEvents(ctx, rdb)),
+		Stocks:        stockQuery,
+		Catalog:       catalogSvc,
+		Streaming:     streamingQuery,
+		Board:         marketapp.NewBoardService(catalogSvc, marketredis.NewEODStore(rdb), stockQuery, streamingQuery).WithCompanies(companyQuery),
+		Status:        marketStatus,
+		Corporate:     marketapp.NewCorporateQuery(marketredis.NewCorporateCache(rdb)),
+		Company:       companyQuery,
+		CompanyImport: marketapp.NewCompanyImporter(companyStore, companyCache, catalogSvc, log),
+		Auth:          authhttp.RequireAuth(authSvc),
+		Admin:         authhttp.RequireAdmin(),
+		UserID:        authhttp.UserID,
 	})
 
 	watchSvc := watchlist.NewService(
@@ -159,11 +182,16 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	insightSvc, err := newInsight(pool, rdb, cfg, chat, marketQuery, stockQuery, marketStatus, log)
+	if err != nil {
+		return err
+	}
 	insighthttp.Routes(v1, insighthttp.Deps{
 		Log:         log,
-		Analyst:     newInsight(rdb, chat, marketQuery, stockQuery, marketStatus, log),
+		Analyst:     insightSvc,
 		Auth:        authhttp.RequireAuth(authSvc),
 		IsAdmin:     authhttp.IsAdmin,
+		UserID:      authhttp.UserID,
 		RateLimiter: platformredis.NewRateLimiter(rdb),
 		RateMax:     cfg.InsightRateMax,
 		RateWin:     cfg.InsightRateWin,

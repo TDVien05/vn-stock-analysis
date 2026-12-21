@@ -1,19 +1,24 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useSession } from '@/features/auth';
 import { PriceChartPanel, useStreamingSymbols } from '@/features/stocks';
 import { Link, useRouter } from '@/i18n/navigation';
 import { AiDisclaimer } from '@/shared/components/ai';
 import { Button, Input, Label, Panel, Segmented, Skeleton, Term, ToggleButton } from '@/shared/components/ui';
+import { captureChartPng } from '@/shared/utils/capture-svg';
 import { formatDate } from '@/shared/utils/format';
 import { useAnalyze, useSnapshot } from '../hooks/use-insight';
 import { errorKey } from '../lib/format';
-import { STYLES, type Analysis, type Style } from '../types';
+import { readingOutdated } from '../lib/moved';
+import { STYLES, type Analysis, type Style, type Technical } from '../types';
 import { AskPanel, DroppedNotice } from './ask-panel';
+import { CriteriaList } from './criteria-list';
 import { DataNotice } from './data-notice';
+import { ReadingNumbers } from './reading-numbers';
 import { ReadingSections } from './reading-sections';
+import { SavedPanel } from './saved-panel';
 import { SignalList } from './signal-list';
 import { TechnicalTable } from './technical-table';
 
@@ -115,6 +120,9 @@ function SymbolInsight({ symbol }: { symbol: string }) {
   const t = useTranslations('insight');
   const locale = useLocale();
   const snap = useSnapshot(symbol);
+  const [style, setStyle] = useState<Style>('long_term'); // shared by the criteria table and the reading
+  const { isAuthenticated, user } = useSession();
+  const chart = useRef<HTMLDivElement>(null); // the chart on screen, drawn into the picture kept with a reading
 
   if (snap.isLoading) {
     return (
@@ -136,22 +144,41 @@ function SymbolInsight({ symbol }: { symbol: string }) {
   }
   const s = snap.data;
   return (
-    <div className="grid items-stretch gap-4 lg:grid-cols-12">
-      <div className="flex flex-col gap-4 lg:col-span-7">
-        <Panel title={t('data', { symbol })}>
-          <div className="mt-3 space-y-5">
-            <DataNotice status={s.data} lastDate={s.technical.lastDate} />
-            <SignalList t={s.technical} />
-            <TechnicalTable t={s.technical} />
+    <div className="space-y-4">
+      <div className="grid items-stretch gap-4 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
+          <Panel title={t('data', { symbol })}>
+            <div className="mt-3 space-y-5">
+              <DataNotice status={s.data} lastDate={s.technical.lastDate} />
+              <SignalList t={s.technical} />
+              <CriteriaList style={style} criteria={s.criteria[style]} />
+              <TechnicalTable t={s.technical} />
+            </div>
+          </Panel>
+          {/* Same daily bars and the same indicator formulas as the table and the reading. */}
+          <div ref={chart} className="flex min-w-0 flex-1 flex-col">
+            <PriceChartPanel
+              symbol={symbol}
+              initial={{ ma: true, rsi: true, macd: true }}
+              className="flex-1"
+            />
           </div>
-        </Panel>
-        {/* Same daily bars and the same indicator formulas as the table and the reading. */}
-        <PriceChartPanel symbol={symbol} initial={{ ma: true, rsi: true, macd: true }} className="flex-1" />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+          {/* Keyed by the user: a reading and answers are private, so they go with the session. */}
+          <Reading
+            key={`reading-${user?.id ?? 'guest'}`}
+            symbol={symbol}
+            locale={locale}
+            style={style}
+            onStyle={setStyle}
+            live={s.technical}
+            capture={() => captureChartPng(chart.current)}
+          />
+          <AskPanel key={`ask-${user?.id ?? 'guest'}`} symbol={symbol} className="flex-1" />
+        </div>
       </div>
-      <div className="flex flex-col gap-4 lg:col-span-5">
-        <Reading symbol={symbol} locale={locale} />
-        <AskPanel symbol={symbol} className="flex-1" />
-      </div>
+      {isAuthenticated && <SavedPanel symbol={symbol} />}
     </div>
   );
 }
@@ -167,21 +194,44 @@ function TrackHint({ symbol }: { symbol: string }) {
   );
 }
 
-function Reading({ symbol, locale }: { symbol: string; locale: string }) {
+function Reading({
+  symbol,
+  locale,
+  style,
+  onStyle,
+  live,
+  capture,
+}: {
+  symbol: string;
+  locale: string;
+  style: Style;
+  onStyle: (s: Style) => void;
+  /** The live indicators: they keep moving while the reading shown stays as written. */
+  live: Technical;
+  /** Draws the chart on screen now; null when it cannot. Never rejects. */
+  capture: () => Promise<Blob | null>;
+}) {
   const t = useTranslations('insight');
   const { isAuthenticated } = useSession();
-  const [style, setStyle] = useState<Style>('long_term');
   const [margin, setMargin] = useState(false);
   const run = useAnalyze(symbol);
   // The last reading stays on screen while the choice changes or a new one is on its way.
   const [shown, setShown] = useState<Analysis | null>(null);
   // Set when a re-run returned the very reading already on screen: nothing was analyzed again.
   const [unchanged, setUnchanged] = useState(false);
+  // The reading is kept without its chart picture: capturing or uploading failed.
+  const [chartMissing, setChartMissing] = useState(false);
 
   const analyze = () => {
     setUnchanged(false);
+    setChartMissing(false);
     run.mutate(
-      { style, margin },
+      {
+        style,
+        margin,
+        picture: capture(), // the chart as it is now, not as it is when the answer arrives
+        onChartMissing: () => setChartMissing(true),
+      },
       {
         onSuccess: (next) => {
           setUnchanged(shown?.generatedAt === next.generatedAt);
@@ -206,7 +256,7 @@ function Reading({ symbol, locale }: { symbol: string; locale: string }) {
             label={t('reading.style')}
             value={style}
             onChange={(v) => {
-              setStyle(v);
+              onStyle(v);
               choiceChanged();
             }}
             options={STYLES.map((s) => ({ value: s, label: t(`styles.${s}.label`) }))}
@@ -254,10 +304,22 @@ function Reading({ symbol, locale }: { symbol: string; locale: string }) {
               {otherChoice && ` ${t('reading.otherChoice')}`}
             </p>
             <ReadingSections text={shown.text} headings={shown.sections} />
+            {shown.technical && readingOutdated(shown.technical, live) && (
+              <p
+                role="status"
+                className="rounded-lg border border-hairline bg-fill px-3 py-2 text-sm text-text"
+              >
+                {t('reading.outdated')}
+              </p>
+            )}
             {shown.droppedParts > 0 && <DroppedNotice count={shown.droppedParts} />}
             <p className="text-xs text-text-muted">
               {t('reading.meta', { model: shown.model, date: date(shown.generatedAt) })}
             </p>
+            {chartMissing && <p className="text-xs text-text-muted">{t('reading.chartNotSaved')}</p>}
+            {shown.technical && (
+              <ReadingNumbers technical={shown.technical} generatedAt={shown.generatedAt} />
+            )}
           </div>
         )}
         <p className="text-xs text-text-muted">

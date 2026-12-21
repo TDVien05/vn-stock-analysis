@@ -23,6 +23,7 @@ type BoardService struct {
 	eods      out.EODStore
 	stocks    in.StockQuery
 	streaming in.StreamingQuery
+	companies in.CompanyQuery // optional
 	now       func() time.Time
 
 	mu       sync.Mutex // also makes concurrent callers share one rebuild
@@ -37,6 +38,12 @@ type boardEntry struct {
 	inst market.Instrument
 	text string // folded searchable name
 	row  market.BoardRow
+}
+
+// WithCompanies adds sector and market cap to the rows. A failing read leaves them unknown.
+func (b *BoardService) WithCompanies(q in.CompanyQuery) *BoardService {
+	b.companies = q
+	return b
 }
 
 // NewBoardService builds the read-side board. streaming may be nil.
@@ -73,6 +80,10 @@ func (b *BoardService) build(ctx context.Context) ([]boardEntry, int, error) {
 	for i := range views {
 		byView[views[i].Symbol] = &views[i]
 	}
+	var profiles map[string]market.CompanySummary
+	if b.companies != nil {
+		profiles, _ = b.companies.Summaries(ctx) // best effort: without it sector and cap stay unknown
+	}
 	rows := make([]boardEntry, len(items))
 	withData := 0
 	for i, it := range items {
@@ -81,6 +92,9 @@ func (b *BoardService) build(ctx context.Context) ([]boardEntry, int, error) {
 			e = &v
 		}
 		r := market.NewBoardRow(it, byView[it.Symbol], e, live[it.Symbol])
+		if p, ok := profiles[it.Symbol]; ok {
+			r.Sector, r.MarketCap = p.Sector, market.MarketCap(p.Shares, r.Price)
+		}
 		if r.Price != nil {
 			withData++
 		}
@@ -107,6 +121,8 @@ func sortKey(r market.BoardRow, sort string) (float64, bool) {
 		p = r.ChangePct
 	case market.SortValue:
 		p = r.AvgValue20
+	case market.SortCap:
+		p = r.MarketCap
 	case market.SortVolume:
 		if r.Volume != nil {
 			return float64(*r.Volume), true
@@ -130,6 +146,7 @@ func (b *BoardService) Board(ctx context.Context, f market.BoardFilter) (market.
 	f.PageSize = min(f.PageSize, maxSearchResults)
 	f.Page = min(max(f.Page, 1), maxPage)
 	q := Fold(strings.TrimSpace(f.Query))
+	sector := strings.TrimSpace(f.Sector)
 
 	type hit struct {
 		row  market.BoardRow
@@ -145,7 +162,8 @@ func (b *BoardService) Board(ctx context.Context, f market.BoardFilter) (market.
 			vol = &v
 		}
 		if !ok || !within(r.Price, f.MinPrice, f.MaxPrice) || !within(r.ChangePct, f.MinChange, f.MaxChange) ||
-			!within(vol, f.MinVolume, nil) || !within(r.AvgValue20, f.MinValue, nil) {
+			!within(vol, f.MinVolume, nil) || !within(r.AvgValue20, f.MinValue, nil) ||
+			!within(r.MarketCap, f.MinCap, f.MaxCap) || sector != "" && (r.Sector == nil || *r.Sector != sector) {
 			continue
 		}
 		hits = append(hits, hit{r, rank})

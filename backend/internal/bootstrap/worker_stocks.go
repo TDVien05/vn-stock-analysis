@@ -101,6 +101,13 @@ func runStocks(ctx context.Context, cfg config.WorkerConfig, client *dnse.Client
 			)
 		})
 	}
+	// 15-minute bars: the AI reading compares today's volume with the same time of earlier sessions.
+	// One call per symbol; the series is replaced from the lookback each time, so it never grows.
+	intraday := func(syms []string) {
+		each("stock-ohlc15", syms, func(c context.Context, sym string) error {
+			return series.SyncSeries(c, market.SeriesSpec{Type: "STOCK", Symbol: sym, Resolution: intradayResolution, Lookback: intradayLookback})
+		})
+	}
 	syncCatalog := func() {
 		start := time.Now()
 		var n int
@@ -124,6 +131,7 @@ func runStocks(ctx context.Context, cfg config.WorkerConfig, client *dnse.Client
 				static(watchedAdded)
 				live(watchedAdded)
 				ohlc(watchedAdded)
+				intraday(watchedAdded)
 			}
 			return
 		}
@@ -139,6 +147,7 @@ func runStocks(ctx context.Context, cfg config.WorkerConfig, client *dnse.Client
 		static(added)
 		live(added)
 		ohlc(added)
+		intraday(added)
 	}
 	liveInterval := func() time.Duration {
 		if cal.Trading(time.Now()) {
@@ -156,10 +165,12 @@ func runStocks(ctx context.Context, cfg config.WorkerConfig, client *dnse.Client
 	static(all())
 	live(all())
 	ohlc(all())
+	intraday(all())
 	nextCatalog := time.Now().Add(cfg.CatalogPoll)
 	nextStatic := time.Now().Add(cfg.StockStaticPoll)
 	nextLive := time.Now().Add(liveInterval())
 	nextOHLC := time.Now().Add(cfg.OHLCPoll)
+	nextIntraday := time.Now().Add(cfg.StockIntradayPoll)
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	polls := 0
@@ -187,6 +198,12 @@ func runStocks(ctx context.Context, cfg config.WorkerConfig, client *dnse.Client
 			if !now.Before(nextOHLC) {
 				ohlc(all())
 				nextOHLC = time.Now().Add(cfg.OHLCPoll)
+			}
+			if !now.Before(nextIntraday) {
+				if cal.Trading(time.Now()) {
+					intraday(all())
+				}
+				nextIntraday = time.Now().Add(cfg.StockIntradayPoll)
 			}
 		}
 	}

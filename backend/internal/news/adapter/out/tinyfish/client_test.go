@@ -148,6 +148,54 @@ func TestPerMinuteLimitIsRetriedWithRetryAfter(t *testing.T) {
 	}
 }
 
+func TestBackoffAcceptsRetryAfterDate(t *testing.T) {
+	c, waits, _ := newTestClient(t, func(http.ResponseWriter, *http.Request) {})
+	now := time.Now()
+	for _, tc := range []struct {
+		name, v  string
+		min, max time.Duration
+	}{
+		{"date", now.Add(20 * time.Second).UTC().Format(http.TimeFormat), 18 * time.Second, 21 * time.Second},
+		{"date capped", now.Add(10 * time.Minute).UTC().Format(http.TimeFormat), 30 * time.Second, 30 * time.Second},
+		{"past date falls back to backoff", now.Add(-time.Minute).UTC().Format(http.TimeFormat), time.Second, 2 * time.Second},
+	} {
+		*waits = nil
+		if err := c.backoff(context.Background(), 0, tc.v); err != nil || len(*waits) != 1 {
+			t.Fatalf("%s: err %v waits %v", tc.name, err, *waits)
+		}
+		if w := (*waits)[0]; w < tc.min || w > tc.max {
+			t.Errorf("%s: waited %v, want %v..%v", tc.name, w, tc.min, tc.max)
+		}
+	}
+}
+
+func TestRetryTakesBudgetAndStopsWhenUsedUp(t *testing.T) {
+	var calls atomic.Int32
+	c, _, b := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		w.WriteHeader(503)
+	})
+	if _, err := c.Search(context.Background(), out.SearchQuery{Query: "FPT"}); !errors.Is(err, domain.ErrSourceFailed) {
+		t.Fatalf("want ErrSourceFailed, got %v", err)
+	}
+	if b.used != 3 { // first call plus two retries
+		t.Fatalf("budget used %d, want 3", b.used)
+	}
+	// The budget runs out after the first call: the retry must not be sent.
+	calls.Store(0)
+	var b2 *budget
+	c2, _, b3 := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		b2.allow = false
+		w.WriteHeader(503)
+	})
+	b2 = b3
+	_, err := c2.Search(context.Background(), out.SearchQuery{Query: "FPT"})
+	if !errors.Is(err, domain.ErrBusy) || calls.Load() != 1 {
+		t.Fatalf("err %v calls %d, want ErrBusy after one call", err, calls.Load())
+	}
+}
+
 func TestServerErrorsGiveUpAfterMaxRetries(t *testing.T) {
 	var calls atomic.Int32
 	c, waits, _ := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {

@@ -10,6 +10,21 @@ import { useAuthOptions } from '../hooks/use-auth-options';
 import { useLogin } from '../hooks/use-login';
 import { loginFormSchema, type LoginFormValues } from '../schemas';
 import { Field, FormError, FormNotice, PasswordField, SubmitButton } from './fields';
+import { GoogleSignIn } from './google-button';
+
+/** Codes the Google callback puts in ?error=. Anything else is ignored. */
+const GOOGLE_ERRORS = ['google_failed', 'google_denied', 'google_unavailable', 'registration_closed'] as const;
+
+function GoogleError({ code }: { code: string | null }) {
+  const t = useTranslations('auth.errors');
+  const known = GOOGLE_ERRORS.find((k) => k === code);
+  if (!known) return null;
+  return (
+    <div role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+      {t(known)}
+    </div>
+  );
+}
 
 export function LoginForm() {
   const t = useTranslations('auth');
@@ -39,7 +54,9 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {searchParams.has('reset') && !loginMutation.isError && <FormNotice>{t('reset.done')}</FormNotice>}
+      <GoogleError code={searchParams.get('error')} />
       <FormError error={loginMutation.error} />
+      <GoogleSignIn />
       <Field
         label={t('login.email')}
         type="email"

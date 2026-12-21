@@ -12,6 +12,7 @@ import { useAuthOptions } from '../hooks/use-auth-options';
 import { registerFormSchema, type RegisterFormValues } from '../schemas';
 import { useAuthStore } from '../store/auth-store';
 import { Field, FormError, FormNotice, PasswordField, SubmitButton } from './fields';
+import { GoogleSignIn } from './google-button';
 
 export function RegisterForm() {
   const t = useTranslations('auth');
@@ -58,6 +59,7 @@ export function RegisterForm() {
       )}
     >
       <FormError error={signUp.error} />
+      <GoogleSignIn />
       <Field
         label={t('account.fullName')}
         autoComplete="name"

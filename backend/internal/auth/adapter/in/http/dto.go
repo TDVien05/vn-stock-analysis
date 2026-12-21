@@ -37,10 +37,11 @@ type resetRequest struct {
 }
 
 type userResponse struct {
-	ID       string `json:"id"`
-	Email    string `json:"email"`
-	FullName string `json:"fullName"`
-	Role     string `json:"role"`
+	ID          string `json:"id"`
+	Email       string `json:"email"`
+	FullName    string `json:"fullName"`
+	Role        string `json:"role"`
+	HasPassword bool   `json:"hasPassword"`
 }
 
 type authResponse struct {
@@ -51,5 +52,5 @@ type authResponse struct {
 }
 
 func toUserResponse(u user.User) userResponse {
-	return userResponse{ID: u.ID, Email: u.Email, FullName: u.FullName, Role: string(u.Role)}
+	return userResponse{ID: u.ID, Email: u.Email, FullName: u.FullName, Role: string(u.Role), HasPassword: u.HasPassword()}
 }

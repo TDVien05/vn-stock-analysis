@@ -25,8 +25,8 @@ export function ForeignPanel({ foreign }: { foreign: NonNullable<Stock['foreign'
         </span>
       </div>
       <div aria-hidden className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-full bg-fill">
-        <span className="bg-price-up" style={{ width: `${buyPct}%` }} />
-        <span className="bg-price-down" style={{ width: `${100 - buyPct}%` }} />
+        <span className="bg-text" style={{ width: `${buyPct}%` }} />
+        <span className="bg-text-muted" style={{ width: `${100 - buyPct}%` }} />
       </div>
       <dl className="num mt-4 space-y-1.5 text-xs">
         <div className="flex justify-between">

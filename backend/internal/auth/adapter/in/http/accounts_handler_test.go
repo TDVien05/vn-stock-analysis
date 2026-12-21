@@ -45,9 +45,9 @@ func TestRegistrationCanBeClosed(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, w.Code)
 	assert.Contains(t, w.Body.String(), CodeRegistrationOff)
 	w = do(r, http.MethodGet, "/api/v1/auth/options", "", nil)
-	assert.JSONEq(t, `{"registration":false,"passwordReset":true}`, w.Body.String())
+	assert.JSONEq(t, `{"registration":false,"passwordReset":true,"google":false}`, w.Body.String())
 	w = do(newRouter(fakeAuth{resetOff: true}, true), http.MethodGet, "/api/v1/auth/options", "", nil)
-	assert.JSONEq(t, `{"registration":true,"passwordReset":false}`, w.Body.String())
+	assert.JSONEq(t, `{"registration":true,"passwordReset":false,"google":false}`, w.Body.String())
 }
 
 func TestUpdateProfileAndMeAreNoStore(t *testing.T) {

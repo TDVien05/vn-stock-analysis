@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/i18n/messages/en.json';
 import { InsightView } from './insight-view';
 
-const session = vi.hoisted(() => ({ isAuthenticated: true }));
+const session = vi.hoisted(() => ({ isAuthenticated: true, user: undefined as { id: string } | undefined }));
 vi.mock('@/features/auth', () => ({ useSession: () => session }));
+const capture = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/utils/capture-svg', () => ({ captureChartPng: capture }));
 vi.mock('@/features/stocks', () => ({
   useStreamingSymbols: () => ({ data: ['FPT'] }),
   PriceChartPanel: ({ symbol, initial }: { symbol: string; initial: object }) => (
@@ -80,10 +82,37 @@ const tech = {
     { group: 'volatility', bias: '', code: 'normal_volatility' },
   ],
 };
+const checks = [
+  {
+    code: 'close_above_sma200',
+    pass: false,
+    values: [
+      { name: 'close', value: 47.6 },
+      { name: 'sma200', value: 61.31 },
+    ],
+  },
+  {
+    code: 'sma50_above_sma200',
+    pass: false,
+    values: [
+      { name: 'sma50', value: 51.09 },
+      { name: 'sma200', value: 61.31 },
+    ],
+  },
+];
+const criteria = {
+  long_term: [
+    { code: 'trend_long', status: 'not_met', checks },
+    { code: 'change_long', status: 'no_data', checks: [] },
+  ],
+  cyclical: [{ code: 'momentum', status: 'partial', checks: [] }],
+  swing: [{ code: 'trend_short', status: 'met', checks: [] }],
+};
 const snapshot = {
   symbol: 'FPT',
   technical: tech,
   data: { state: 'closed', sessionDate: '2026-12-11' },
+  criteria,
 };
 const analysis = {
   symbol: 'FPT',
@@ -96,25 +125,34 @@ const analysis = {
   generatedAt: '2026-12-12T08:00:00Z',
   technical: tech,
   data: { state: 'closed', sessionDate: '2026-12-11' },
+  criteria: criteria.swing,
   droppedParts: 0,
 };
 
 function renderView() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(
+  // A new element each time: an identical one would let React skip the render.
+  const ui = () => (
     <QueryClientProvider client={qc}>
       <NextIntlClientProvider locale="en" messages={en}>
         <InsightView initialSymbol="FPT" />
       </NextIntlClientProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const view = render(ui());
+  return { ...view, again: () => view.rerender(ui()) };
 }
 
-beforeEach(() => vi.stubGlobal('ResizeObserver', NoopResizeObserver));
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', NoopResizeObserver);
+  capture.mockReset();
+  capture.mockResolvedValue(new Blob(['png'], { type: 'image/png' }));
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
   session.isAuthenticated = true;
+  session.user = undefined;
 });
 
 describe('InsightView', () => {
@@ -153,6 +191,114 @@ describe('InsightView', () => {
     expect(url).toContain('/insight/FPT/analysis');
     expect(JSON.parse(init.body as string)).toEqual({ style: 'swing', margin: true, locale: 'en' });
     expect(screen.getAllByText(en.common.aiDisclaimer)).toHaveLength(2); // the reading and the questions
+  });
+
+  /** Answers the snapshot, the analysis and the chart upload by their path; returns the calls made. */
+  function routed(saved: { savedId: string | null; hasChart: boolean }, upload = 200) {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT')
+        return upload === 200
+          ? json(200, { hasChart: true })
+          : json(upload, { error: { code: 'x', message: 'x' } });
+      if (url.endsWith('/analysis')) return json(200, { ...analysis, ...saved });
+      return json(200, snapshot);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+  const analyzeOnce = async () => {
+    renderView();
+    await screen.findByText('47.60');
+    fireEvent.click(screen.getByRole('button', { name: en.insight.reading.run }));
+    await screen.findByText(/The close is 2.8% above SMA20/);
+  };
+
+  it('uploads the picture of the chart taken at the click for the reading that was kept', async () => {
+    const fetchMock = routed({ savedId: 's1', hasChart: false });
+    await analyzeOnce();
+    await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[1]?.method === 'PUT')).toBe(true));
+    const put = fetchMock.mock.calls.find((c) => c[1]?.method === 'PUT') as [string, RequestInit];
+    expect(put[0]).toContain('/insight/saved/s1/chart');
+    expect(put[1].body).toBeInstanceOf(Blob);
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(en.insight.reading.chartNotSaved)).not.toBeInTheDocument();
+  });
+
+  it('still uploads the picture when the page was left while the AI worked', async () => {
+    let answer: (r: Response) => void = () => {};
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') return json(200, { hasChart: true });
+      if (url.endsWith('/analysis')) return new Promise<Response>((res) => (answer = res));
+      return json(200, snapshot);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const view = renderView();
+    await screen.findByText('47.60');
+    fireEvent.click(screen.getByRole('button', { name: en.insight.reading.run }));
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some((c) => String(c[0]).endsWith('/analysis'))).toBe(true),
+    );
+    view.unmount();
+    answer(json(200, { ...analysis, savedId: 's1', hasChart: false }));
+    await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[1]?.method === 'PUT')).toBe(true));
+  });
+
+  it('takes the private reading and answers off the screen when the session ends', async () => {
+    session.user = { id: 'u1' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('/analysis')
+          ? json(200, { ...analysis, savedId: null })
+          : url.endsWith('/ask')
+            ? json(200, {
+                symbol: 'FPT',
+                question: 'How is the trend?',
+                answer: 'Private answer.',
+                model: 'm',
+                generatedAt: '2026-12-12T08:00:00Z',
+                data: { state: 'closed', sessionDate: '2026-12-11' },
+                droppedParts: 0,
+              })
+            : json(200, snapshot),
+      ),
+    );
+    const view = renderView();
+    await screen.findByText('47.60');
+    fireEvent.click(screen.getByRole('button', { name: en.insight.reading.run }));
+    await screen.findByText(/test\/chat/); // the reading's own line
+    fireEvent.change(screen.getByRole('textbox', { name: en.insight.ask.label }), {
+      target: { value: 'How is the trend?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: en.insight.ask.send }));
+    await screen.findByText('Private answer.');
+
+    session.user = undefined;
+    session.isAuthenticated = false;
+    view.again();
+    expect(screen.queryByText(/test\/chat/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Private answer.')).not.toBeInTheDocument();
+  });
+
+  it('does not upload when the reading has its picture already or was not kept', async () => {
+    const fetchMock = routed({ savedId: 's1', hasChart: true });
+    await analyzeOnce();
+    expect(fetchMock.mock.calls.some((c) => c[1]?.method === 'PUT')).toBe(false);
+  });
+
+  it('shows the reading with a quiet note when the chart could not be captured', async () => {
+    capture.mockResolvedValue(null);
+    const fetchMock = routed({ savedId: 's1', hasChart: false });
+    await analyzeOnce();
+    expect(await screen.findByText(en.insight.reading.chartNotSaved)).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some((c) => c[1]?.method === 'PUT')).toBe(false);
+  });
+
+  it('shows the reading with the same note when the upload fails', async () => {
+    routed({ savedId: 's1', hasChart: false }, 500);
+    await analyzeOnce();
+    expect(await screen.findByText(en.insight.reading.chartNotSaved)).toBeInTheDocument();
+    expect(screen.getByText(/The close is 2.8% above SMA20/)).toBeInTheDocument();
   });
 
   it('says so when a re-run returns the same reading', async () => {
@@ -307,6 +453,52 @@ describe('InsightView waiting for data', () => {
       });
       expect(await screen.findByText('47.60')).toBeInTheDocument();
       expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('InsightView criteria and reading numbers', () => {
+  it('grades the chosen style by fixed rules before any AI call, with the numbers behind each check', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json(200, snapshot));
+    vi.stubGlobal('fetch', fetchMock);
+    renderView();
+    await screen.findByText('47.60');
+    expect(screen.getByText('Criteria of the Long-term style')).toBeInTheDocument();
+    expect(screen.getByText('Not met')).toBeInTheDocument();
+    expect(screen.getByText(/Close 47\.60 above SMA200 61\.31/)).toBeInTheDocument();
+    expect(screen.getByText(/Graded by fixed rules/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: en.insight.styles.swing.label }));
+    expect(screen.getByText('Criteria of the Swing style')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1); // switching style needs no call
+  });
+
+  it('freezes the numbers of the reading while the table moves, and tells when they changed a lot', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const moved = { ...snapshot, technical: { ...tech, lastClose: 52 } }; // +9% on the close
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(json(200, snapshot))
+        .mockResolvedValueOnce(json(200, analysis))
+        .mockResolvedValue(json(200, moved));
+      vi.stubGlobal('fetch', fetchMock);
+      renderView();
+      await screen.findByText('47.60');
+      fireEvent.click(screen.getByRole('button', { name: en.insight.reading.run }));
+      await screen.findByText(/The close is 2.8% above SMA20/);
+      expect(screen.getByText(/^Analyzed at /)).toBeInTheDocument();
+      expect(screen.getByText(en.insight.reading.numbersTitle)).toBeInTheDocument();
+      expect(screen.queryByText(en.insight.reading.outdated)).not.toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000); // the live snapshot refetches on its own
+      });
+      expect(await screen.findByText('52.00')).toBeInTheDocument(); // the table moved
+      expect(screen.getByText(en.insight.reading.outdated)).toBeInTheDocument();
+      expect(screen.getByText('47.60')).toBeInTheDocument(); // the numbers of the reading did not
+      expect(fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/analysis'))).toHaveLength(1); // no automatic AI call
     } finally {
       vi.useRealTimers();
     }

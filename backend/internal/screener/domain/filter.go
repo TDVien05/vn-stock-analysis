@@ -24,6 +24,9 @@ var (
 // MaxNameLen is the longest filter name, in characters.
 const MaxNameLen = 60
 
+// MaxSectorLen is the longest sector name, in characters.
+const MaxSectorLen = 80
+
 // Criteria is what the board is filtered by. Empty / nil means "any"; at least one must be set.
 type Criteria struct {
 	MarketID  string   `json:"marketId,omitempty"` // STO, STX, UPX
@@ -35,6 +38,9 @@ type Criteria struct {
 	MaxChange *float64 `json:"maxChange,omitempty"`
 	MinVolume *float64 `json:"minVolume,omitempty"`
 	MinValue  *float64 `json:"minValue,omitempty"`
+	Sector    string   `json:"sector,omitempty"` // exact name from the imported company profiles
+	MinCap    *float64 `json:"minCap,omitempty"` // market cap, VND
+	MaxCap    *float64 `json:"maxCap,omitempty"`
 }
 
 // Filter is one saved filter of one user.
@@ -67,8 +73,12 @@ func (c Criteria) Normalize() (Criteria, error) {
 		c.Index != "" && !indexRe.MatchString(c.Index) {
 		return Criteria{}, ErrInvalidCriteria
 	}
-	set := c.MarketID != "" || c.GroupID != "" || c.Index != ""
-	for _, p := range []*float64{c.MinPrice, c.MaxPrice, c.MinChange, c.MaxChange, c.MinVolume, c.MinValue} {
+	c.Sector = strings.TrimSpace(c.Sector)
+	if utf8.RuneCountInString(c.Sector) > MaxSectorLen {
+		return Criteria{}, ErrInvalidCriteria
+	}
+	set := c.MarketID != "" || c.GroupID != "" || c.Index != "" || c.Sector != ""
+	for _, p := range []*float64{c.MinPrice, c.MaxPrice, c.MinChange, c.MaxChange, c.MinVolume, c.MinValue, c.MinCap, c.MaxCap} {
 		if p == nil {
 			continue
 		}
@@ -77,7 +87,7 @@ func (c Criteria) Normalize() (Criteria, error) {
 		}
 		set = true
 	}
-	if !set || above(c.MinPrice, c.MaxPrice) || above(c.MinChange, c.MaxChange) {
+	if !set || above(c.MinPrice, c.MaxPrice) || above(c.MinChange, c.MaxChange) || above(c.MinCap, c.MaxCap) {
 		return Criteria{}, ErrInvalidCriteria
 	}
 	return c, nil

@@ -239,3 +239,76 @@ func (c *capturePub) Publish(_ context.Context, e market.Event) error {
 }
 
 func day(d int, h int) time.Time { return time.Date(2026, 12, d, h, 0, 0, 0, ictZone).UTC() }
+
+// memCompanies is both the store and the cache of company profiles; failWrite makes ReplaceMany fail.
+type memCompanies struct {
+	byID      map[string]market.Company
+	cached    map[string]market.Company
+	summary   map[string]market.CompanySummary
+	storeGets int
+	failWrite bool
+	by        string
+}
+
+func newMemCompanies() *memCompanies {
+	return &memCompanies{byID: map[string]market.Company{}, cached: map[string]market.Company{}}
+}
+
+func (m *memCompanies) ReplaceMany(_ context.Context, cs []market.Company, by string, _ time.Time) error {
+	if m.failWrite {
+		return context.DeadlineExceeded
+	}
+	for _, c := range cs { // all or nothing: only reached when no failure
+		m.byID[c.Symbol] = c
+	}
+	m.by = by
+	return nil
+}
+
+func (m *memCompanies) Get(_ context.Context, s string) (market.Company, error) {
+	m.storeGets++
+	if c, ok := m.byID[s]; ok {
+		return c, nil
+	}
+	return market.Company{}, market.ErrNoData
+}
+
+func (m *memCompanies) Summaries(context.Context) (map[string]market.CompanySummary, error) {
+	out := map[string]market.CompanySummary{}
+	for k, c := range m.byID {
+		out[k] = market.CompanySummary{Sector: c.Sector, Shares: c.SharesOutstanding}
+	}
+	return out, nil
+}
+
+func (m *memCompanies) GetSummaries(context.Context) (map[string]market.CompanySummary, error) {
+	if m.summary == nil {
+		return nil, market.ErrNoData
+	}
+	return m.summary, nil
+}
+
+func (m *memCompanies) SaveSummaries(_ context.Context, s map[string]market.CompanySummary, _ time.Duration) error {
+	m.summary = s
+	return nil
+}
+
+func (m *memCompanies) GetCompany(_ context.Context, s string) (market.Company, error) {
+	if c, ok := m.cached[s]; ok {
+		return c, nil
+	}
+	return market.Company{}, market.ErrNoData
+}
+
+func (m *memCompanies) SaveCompany(_ context.Context, c market.Company, _ time.Duration) error {
+	m.cached[c.Symbol] = c
+	return nil
+}
+
+func (m *memCompanies) Invalidate(_ context.Context, syms []string) error {
+	m.summary = nil
+	for _, s := range syms {
+		delete(m.cached, s)
+	}
+	return nil
+}

@@ -1,7 +1,17 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getBoard, getStock, getStockEvents, getStocks, getStockSeries, getStreamingSymbols, searchCatalog } from '../api/stocks-api';
+import {
+  getBoard,
+  getCompany,
+  getSectors,
+  getStock,
+  getStockEvents,
+  getStocks,
+  getStockSeries,
+  getStreamingSymbols,
+  searchCatalog,
+} from '../api/stocks-api';
 import type { BoardCriteria, CatalogParams, Sort } from '../types';
 
 export function useStock(symbol: string) {
@@ -63,5 +73,21 @@ export function useStockEvents(symbol: string) {
     queryKey: ['stock-events', symbol],
     queryFn: ({ signal }) => getStockEvents(symbol, signal),
     staleTime: 30 * 60_000, // the worker reads them a few times a day
+  });
+}
+
+export function useCompany(symbol: string) {
+  return useQuery({
+    queryKey: ['company', symbol],
+    queryFn: ({ signal }) => getCompany(symbol, signal),
+    staleTime: 30 * 60_000, // imported by hand, a few times a year
+  });
+}
+
+export function useSectors() {
+  return useQuery({
+    queryKey: ['market', 'sectors'],
+    queryFn: ({ signal }) => getSectors(signal),
+    staleTime: 30 * 60_000,
   });
 }

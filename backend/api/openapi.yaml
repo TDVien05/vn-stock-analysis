@@ -42,7 +42,7 @@ paths:
     get:
       tags: [auth]
       summary: What the sign-in pages may offer
-      description: Public. `registration` is false when REGISTRATION_ENABLED=false; `passwordReset` is false while no mail server is configured.
+      description: Public. `registration` is false when REGISTRATION_ENABLED=false; `passwordReset` is false while no mail server is configured; `google` is true when Sign in with Google is configured.
       responses:
         '200':
           description: Options
@@ -50,10 +50,42 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [registration, passwordReset]
+                required: [registration, passwordReset, google]
                 properties:
                   registration: { type: boolean }
                   passwordReset: { type: boolean }
+                  google: { type: boolean }
+  /auth/google/start:
+    get:
+      tags: [auth]
+      summary: Start Sign in with Google
+      description: |
+        Browser navigation, not an XHR. OAuth 2.0 authorization code with PKCE (S256), state and nonce. Sets the httpOnly
+        `google_oauth_state` cookie (SameSite=Lax, Path=/api/v1/auth/google, 10 minutes) and answers 302 to
+        accounts.google.com. When the feature is off it answers 302 to `/{locale}/login?error=google_unavailable`.
+        Rate limited per IP: a refused request is also a 302 to `/{locale}/login?error=google_failed` (never JSON, since
+        this is a page navigation).
+      parameters:
+        - { name: locale, in: query, schema: { type: string, enum: [vi, en], default: vi } }
+      responses:
+        '302': { description: 'Redirect to Google, or to the login page on failure or when rate limited' }
+  /auth/google/callback:
+    get:
+      tags: [auth]
+      summary: Finish Sign in with Google
+      description: |
+        Google sends the browser here. The `state` query must equal the state cookie and be unused; the cookie is always cleared.
+        Success sets the refresh cookie like login and answers 302 to `/{locale}/dashboard`. Any failure answers 302 to
+        `/{locale}/login?error=` one of `google_failed`, `google_denied`, `registration_closed`, `google_unavailable` (Google sign-in not configured). Redirects are always relative
+        paths on this site. Accounts: matched by Google id, else by verified email (linked; an account whose email was never
+        verified loses its password and all sessions), else created when registration is open. Rate limited per IP: a
+        refused request is a 302 to `/vi/login?error=google_failed` (never JSON).
+      parameters:
+        - { name: state, in: query, schema: { type: string } }
+        - { name: code, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        '302': { description: Redirect to the dashboard or the login page }
   /auth/register:
     post:
       tags: [auth]
@@ -236,9 +268,9 @@ paths:
       description: Served from the cache the worker fills from DNSE; never calls DNSE. Search ignores case and Vietnamese accents.
       parameters:
         - { name: q, in: query, schema: { type: string, maxLength: 60 }, description: Symbol or part of the company name }
-        - { name: marketId, in: query, schema: { type: string, enum: [STO, STX, UPX] }, description: STO HOSE, STX HNX, UPX UPCOM }
-        - { name: groupId, in: query, schema: { type: string, enum: [ST, EF] }, description: ST stock, EF ETF }
-        - { name: index, in: query, schema: { type: string }, description: Index membership, e.g. VN30 }
+        - { name: marketId, in: query, schema: { type: string, enum: [STO, STX, UPX] }, description: 'STO HOSE, STX HNX, UPX UPCOM' }
+        - { name: groupId, in: query, schema: { type: string, enum: [ST, EF] }, description: 'ST stock, EF ETF' }
+        - { name: index, in: query, schema: { type: string }, description: 'Index membership, e.g. VN30' }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
       responses:
@@ -282,8 +314,8 @@ paths:
         `withData` rows that have a price, `listed` all symbols. 404 `no_data` while the listing is not loaded.
       parameters:
         - { name: q, in: query, schema: { type: string, maxLength: 60 }, description: Symbol or part of the company name }
-        - { name: marketId, in: query, schema: { type: string, enum: [STO, STX, UPX] }, description: STO HOSE, STX HNX, UPX UPCOM }
-        - { name: groupId, in: query, schema: { type: string, enum: [ST, EF] }, description: ST stock, EF ETF }
+        - { name: marketId, in: query, schema: { type: string, enum: [STO, STX, UPX] }, description: 'STO HOSE, STX HNX, UPX UPCOM' }
+        - { name: groupId, in: query, schema: { type: string, enum: [ST, EF] }, description: 'ST stock, EF ETF' }
         - { name: index, in: query, schema: { type: string, example: VN30 }, description: 'Index membership, e.g. VN30, VN100, HNX30' }
         - { name: minPrice, in: query, schema: { type: number }, description: Thousand VND }
         - { name: maxPrice, in: query, schema: { type: number }, description: Thousand VND }
@@ -291,7 +323,10 @@ paths:
         - { name: maxChange, in: query, schema: { type: number }, description: 'Percent, may be negative' }
         - { name: minVolume, in: query, schema: { type: number }, description: Shares traded on the day }
         - { name: minValue, in: query, schema: { type: number }, description: Average traded value of the last 20 sessions, VND }
-        - { name: sort, in: query, schema: { type: string, enum: [symbol, price, change, volume, value] }, description: Default symbol (search rank with q) }
+        - { name: sector, in: query, schema: { type: string, maxLength: 80 }, description: 'Exact sector name from GET /market/sectors (trimmed); rows without a sector are dropped' }
+        - { name: minCap, in: query, schema: { type: number }, description: 'Market cap, VND; rows with unknown cap are dropped' }
+        - { name: maxCap, in: query, schema: { type: number }, description: 'Market cap, VND; rows with unknown cap are dropped' }
+        - { name: sort, in: query, schema: { type: string, enum: [symbol, price, change, volume, value, cap] }, description: Default symbol (search rank with q) }
         - { name: dir, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 }, description: Larger values are capped at 100 }
@@ -384,6 +419,119 @@ paths:
                         description: { type: string, example: Payment }
         '400': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+  /market/stocks/{symbol}/company:
+    get:
+      tags: [market]
+      summary: Company profile of one symbol (sector, shares outstanding, leaders, major shareholders)
+      description: |
+        Public. Data comes from the CSV an admin imports (`POST /admin/market/company/import`); a field the file left empty is `null`
+        (`leaders` and `shareholders`: empty list). Market cap is not stored: it is `sharesOutstanding` x latest price (thousand VND) x 1000, VND,
+        and appears on the board rows as `marketCap`. 404 `not_found` when no profile was imported for the symbol.
+      parameters:
+        - { name: symbol, in: path, required: true, schema: { type: string, example: ZZZ1 } }
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompanyProfile' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /market/sectors:
+    get:
+      tags: [market]
+      summary: Sectors from the imported company profiles, with the number of symbols
+      description: Public. Most symbols first, then by name. Empty `items` before the first import.
+      responses:
+        '200':
+          description: Sectors
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [sector, count]
+                      properties:
+                        sector: { type: string, description: Exact name; pass it as `sector` to the board and the screener }
+                        count: { type: integer }
+  /admin/market/company/template:
+    get:
+      tags: [market]
+      summary: Download the header-only company profile CSV template (admin)
+      description: |
+        UTF-8 with a byte order mark. Header row, vi (delimiter ';'): `Mã;Ngành;Số cổ phiếu lưu hành;Ban lãnh đạo;Cổ đông lớn`.
+        en (delimiter ','): `symbol,sector,shares_outstanding,leaders,shareholders`. The import accepts either header in either delimiter.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: locale, in: query, required: true, schema: { type: string, enum: [vi, en] } }
+      responses:
+        '200':
+          description: 'Attachment ho-so-doanh-nghiep-mau.csv (vi) or company-profiles-template.csv (en)'
+          content: { text/csv: { schema: { type: string } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/market/company/import:
+    post:
+      tags: [market]
+      summary: Import company profiles from a CSV file (admin; all or nothing)
+      description: |
+        Body is the raw CSV (Content-Type text/csv), UTF-8 (a BOM is fine), at most 1 MB and 3000 data rows. One fixed header row (see the
+        template); the delimiter is detected from it. Columns: Mã (listed symbol, required, one row per symbol); Ngành (free text, up to 80
+        characters); Số cổ phiếu lưu hành (whole number > 0, groups of 3 allowed: 1.500.000); Ban lãnh đạo (`Name - Position; Name - Position`,
+        split on `;` or a line break then on the first ` - `, up to 20 people, name up to 120 and position up to 80 characters); Cổ đông lớn
+        (`Name: 12,5%; Name: 5`, split on `;` or a line break then on the last `:`, `%` optional, decimal `,` or `.`, each > 0 and <= 100, total <= 100.01, up
+        to 20). An empty cell means unknown; a row needs at least one cell besides Mã. A text cell that starts with = + - @ tab or CR needs a
+        leading apostrophe (it is removed). Each symbol in the file has its whole profile replaced (an empty cell clears the field); symbols
+        not in the file are untouched. One bad row rejects the file and writes nothing. With dryRun=true nothing is written either way.
+        The cache is cleared on a real import; the board shows the change within a few seconds.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: dryRun, in: query, schema: { type: boolean, default: false } }
+      requestBody:
+        required: true
+        content: { text/csv: { schema: { type: string } } }
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dryRun, rows]
+                properties:
+                  dryRun: { type: boolean }
+                  rows: { type: integer, description: Profiles in the file }
+        '400': { description: 'import_header (not the company header), import_unreadable (not UTF-8 CSV) or validation_error', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { description: 'import_unreadable: larger than 1 MB', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422':
+          description: 'import_invalid (nothing was written) or import_too_many_rows (more than 3000 data rows; plain error body)'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: object, properties: { code: { type: string, enum: [import_invalid, import_too_many_rows] }, message: { type: string } } }
+                  errorCount: { type: integer, description: Present with import_invalid }
+                  rows:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      properties:
+                        line: { type: integer, description: Line in the file where the row starts }
+                        code:
+                          type: string
+                          enum: [invalid_symbol, unknown_symbol, duplicate_symbol, invalid_sector, invalid_shares, invalid_leaders, invalid_shareholders, empty_row, too_many_columns]
+        '503': { description: 'catalog_unavailable: the symbol list is not loaded yet', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /market/stream:
     get:
       tags: [market]
@@ -739,7 +887,7 @@ paths:
               type: object
               required: [upTo]
               properties:
-                upTo: { type: string, format: date-time, description: RFC 3339, nanoseconds allowed }
+                upTo: { type: string, format: date-time, description: 'RFC 3339, nanoseconds allowed' }
       responses:
         '204': { description: Marked }
         '400': { $ref: '#/components/responses/Error' }
@@ -750,7 +898,8 @@ paths:
       summary: Inputs of a style-based reading (no AI call)
       description: |
         Public. Technical indicators computed from cached daily bars (prices in thousand VND; vs*, change* and
-        atr14Pct in percent; null when there are too few bars).
+        atr14Pct in percent; null when there are too few bars). While the last bar is partial, `volumeRatio20` compares
+        today's volume so far with the same time of earlier sessions (`volumeBasis` same_time).
       parameters:
         - { name: symbol, in: path, required: true, schema: { type: string, example: FPT } }
       responses:
@@ -764,6 +913,12 @@ paths:
                   symbol: { type: string }
                   technical: { $ref: '#/components/schemas/InsightTechnical' }
                   data: { $ref: '#/components/schemas/InsightDataStatus' }
+                  criteria:
+                    type: object
+                    description: Fixed-rule grades of the criteria of every style, from the numbers above, so a client can switch style without another call.
+                    additionalProperties:
+                      type: array
+                      items: { $ref: '#/components/schemas/InsightCriterion' }
         '404': { description: 'no_data: no price history', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { $ref: '#/components/responses/Error' }
   /insight/{symbol}/analysis:
@@ -776,7 +931,13 @@ paths:
         also get a last "Kết luận"/"Conclusion" section and `verdict` (buy / not_yet / insufficient), backed by at
         least 2 values from the input data, or "insufficient". No caller gets a price target, entry,
         exit or stop price or a margin ratio; an answer that does is refused (`advice_blocked`, 502). Plain text in the
-        requested locale. Clients must show the AI disclaimer next to it.
+        requested locale. Clients must show the AI disclaimer next to it. A reading is reused (same `generatedAt`,
+        `technical` and `data` as when it was written) while the last bar, the data state, the index
+        comparison and the same-time volume ratio (present or absent) are unchanged, it is under 6 hours old and the numbers have not moved significantly (RSI14 across 30
+        or 70, the close across SMA20/50/200 or more than 2% from the one it was written with); otherwise it is written
+        again. It only runs when the user asks. Every reading is kept for the caller (newest 50; the older go with their
+        pictures): `savedId` names the copy and the client then uploads a picture of the chart on screen with
+        `PUT /insight/saved/{id}/chart`.
       security: [{ bearerAuth: [] }]
       parameters:
         - { name: symbol, in: path, required: true, schema: { type: string } }
@@ -808,6 +969,10 @@ paths:
                   generatedAt: { type: string, format: date-time }
                   technical: { allOf: [{ $ref: '#/components/schemas/InsightTechnical' }], nullable: true }
                   data: { $ref: '#/components/schemas/InsightDataStatus' }
+                  criteria:
+                    type: array
+                    description: Fixed-rule grades of the criteria of its style, computed from `technical` (the numbers the text was written from).
+                    items: { $ref: '#/components/schemas/InsightCriterion' }
                   sections:
                     type: array
                     items: { type: string }
@@ -817,6 +982,12 @@ paths:
                     enum: [buy, not_yet, insufficient]
                     description: Admin callers only; absent for everyone else.
                   droppedParts: { type: integer, description: Lines and sentences removed because their numbers did not match the indicators (after one retry) }
+                  savedId:
+                    type: string
+                    format: uuid
+                    nullable: true
+                    description: The copy kept for the caller (see /insight/saved); null when it could not be saved. A cached reading served again to the same user is the same copy.
+                  hasChart: { type: boolean, description: The kept copy already has its chart picture }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '404': { description: no_data, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
@@ -824,6 +995,101 @@ paths:
         '429': { $ref: '#/components/responses/Error' }
         '502': { description: 'llm_failed, advice_blocked', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '503': { description: llm_not_configured, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /insight/saved:
+    get:
+      tags: [insight]
+      summary: The caller's saved readings, newest first, without their text
+      description: Private. Every saved reading belongs to its user; the newest 50 are kept. Responses are `private, no-store`.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: symbol, in: query, required: false, schema: { type: string }, description: Only this symbol }
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string, format: uuid }
+                    symbol: { type: string }
+                    style: { type: string, enum: [long_term, cyclical, swing] }
+                    margin: { type: boolean }
+                    locale: { type: string }
+                    verdict: { type: string, enum: [buy, not_yet, insufficient], description: Admin readings only }
+                    generatedAt: { type: string, format: date-time }
+                    savedAt: { type: string, format: date-time }
+                    hasChart: { type: boolean }
+                    chartCapturedAt: { type: string, format: date-time, nullable: true }
+        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /insight/saved/{id}:
+    get:
+      tags: [insight]
+      summary: One saved reading in full
+      description: |
+        The same shape as the analysis response (the criteria are recomputed from the stored numbers) plus `id`,
+        `savedAt` and `chartCapturedAt`. Not found, malformed or someone else's id is 404. The AI disclaimer must be shown with it.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: The reading, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [insight]
+      summary: Delete a saved reading and its chart picture
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /insight/saved/{id}/chart:
+    put:
+      tags: [insight]
+      summary: Keep the picture of the chart at the time of the reading
+      description: |
+        The raw PNG as the request body (`Content-Type: image/png`), at most 1 MiB and 4000 px a side; the type is decided
+        from the content and the header must decode. Only the first picture of a reading is kept: a second upload is a no-op
+        that answers 200 with the existing one. `chartCapturedAt` is the server time of the first upload. Rate limited like the reading.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary } }
+      responses:
+        '200':
+          description: The reading has its picture
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hasChart: { type: boolean }
+                  chartCapturedAt: { type: string, format: date-time, nullable: true }
+        '400': { description: image_type, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '413': { description: image_too_large, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: image_size, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [insight]
+      summary: The chart picture (only through this authenticated route)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: PNG, content: { image/png: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { description: "Not found, someone else's, or the reading has no picture", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /insight/{symbol}/ask:
     post:
       tags: [insight]
@@ -1245,7 +1511,7 @@ components:
             images:
               type: array
               items: { type: object, properties: { id: { type: string }, contentType: { type: string }, size: { type: integer } } }
-            pnl: { type: integer, nullable: true, description: Realized, sells only }
+            pnl: { type: integer, nullable: true, description: 'Realized, sells only' }
             pnlPct: { type: number, nullable: true }
     JournalStats:
       type: object
@@ -1265,7 +1531,7 @@ components:
       properties:
         url: { type: string, format: uri, description: http(s) link to the publisher's page }
         title: { type: string }
-        snippet: { type: string, description: Plain text, at most about 400 characters }
+        snippet: { type: string, description: 'Plain text, at most about 400 characters' }
         source: { type: string, example: CafeF }
         publishedAt: { type: string, format: date-time, nullable: true }
         dateText: { type: string, description: Relative date when publishedAt is null }
@@ -1296,7 +1562,9 @@ components:
         macdSignal: { type: number, nullable: true }
         macdHistogram: { type: number, nullable: true }
         atr14Pct: { type: number, nullable: true }
-        volumeRatio20: { type: number, nullable: true }
+        volumeRatio20: { type: number, nullable: true, description: 'Basis in volumeBasis. Null when a same_time comparison has too little intraday history (never the full-day figure then).' }
+        volumeBasis: { type: string, enum: [full_day, same_time], description: 'full_day: the last bar against the mean of 20 whole sessions. same_time: the last bar is partial; today so far against the mean of the previous 20 sessions up to the same time of day.' }
+        volumeAsOf: { type: string, nullable: true, example: '10:15', description: 'Time of day (Vietnam time) a same_time comparison runs to' }
         avgVolume20: { type: number, nullable: true }
         high20: { type: number, nullable: true }
         low20: { type: number, nullable: true }
@@ -1339,6 +1607,30 @@ components:
               group: { type: string, enum: [trend, momentum, volume, range, volatility] }
               bias: { type: string, enum: [positive, neutral, negative, ''], description: Empty when there is no data or the group has no direction. }
               code: { type: string, enum: [no_data, trend_up, trend_down, trend_mixed, trend_weak, momentum_up, momentum_down, momentum_mixed, overbought, oversold, volume_up, volume_down, volume_balanced, near_high, near_low, mid_range, squeeze, expanded, normal_volatility] }
+    InsightCriterion:
+      type: object
+      description: |
+        One criterion graded by fixed rules and thresholds in code (docs/BUSINESS.md section 4), not by the model.
+        trend_long, change_long, volatility, liquidity, trend_short, momentum. All checks pass is met, some is
+        partial, none is not_met; no_data when an input is missing (then `checks` is empty).
+      properties:
+        code: { type: string, enum: [trend_long, change_long, volatility, liquidity, trend_short, momentum] }
+        status: { type: string, enum: [met, partial, not_met, no_data] }
+        checks:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string, example: close_above_sma200 }
+              pass: { type: boolean }
+              values:
+                type: array
+                description: The numbers the check compared (name, value), so a reader sees why.
+                items:
+                  type: object
+                  properties:
+                    name: { type: string, example: close }
+                    value: { type: number }
     WatchlistName:
       type: object
       required: [name]
@@ -1373,7 +1665,7 @@ components:
         lastTriggeredAt: { type: string, format: date-time, nullable: true }
     BoardRow:
       type: object
-      required: [symbol, name, marketId, groupId, indices, day, price, reference, ceiling, floor, change, changePct, volume, avgValue20, live]
+      required: [symbol, name, marketId, groupId, indices, day, price, reference, ceiling, floor, change, changePct, volume, avgValue20, live, sector, marketCap]
       properties:
         symbol: { type: string }
         name: { type: string }
@@ -1390,6 +1682,32 @@ components:
         volume: { type: integer, format: int64, nullable: true, description: Shares traded on `day` }
         avgValue20: { type: number, nullable: true, description: 'Mean traded value of the last 20 sessions, VND; null with fewer than 20 sessions or before the sweep' }
         live: { type: boolean, description: The price comes from the realtime stream }
+        sector: { type: string, nullable: true, description: From the imported company profile }
+        marketCap: { type: number, nullable: true, description: 'VND: sharesOutstanding x price x 1000; null when either is unknown' }
+    CompanyProfile:
+      type: object
+      required: [symbol, sector, sharesOutstanding, leaders, shareholders, importedAt]
+      properties:
+        symbol: { type: string }
+        sector: { type: string, nullable: true }
+        sharesOutstanding: { type: integer, format: int64, nullable: true }
+        leaders:
+          type: array
+          items:
+            type: object
+            required: [name, position]
+            properties:
+              name: { type: string }
+              position: { type: string }
+        shareholders:
+          type: array
+          items:
+            type: object
+            required: [name, percent]
+            properties:
+              name: { type: string }
+              percent: { type: number, description: Percent of the company, 0 < x <= 100 }
+        importedAt: { type: string, format: date-time }
     ScreenerCriteria:
       type: object
       description: Same units as the board query; omitted = any. Enum values are case-insensitive.
@@ -1403,6 +1721,9 @@ components:
         maxChange: { type: number }
         minVolume: { type: number, description: Shares }
         minValue: { type: number, description: Average traded value of the last 20 sessions, VND }
+        sector: { type: string, maxLength: 80, description: Exact sector name }
+        minCap: { type: number, description: Market cap, VND }
+        maxCap: { type: number }
     ScreenerFilter:
       type: object
       required: [id, name, criteria, createdAt]
@@ -1426,12 +1747,13 @@ components:
         read: { type: boolean }
     User:
       type: object
-      required: [id, email, fullName, role]
+      required: [id, email, fullName, role, hasPassword]
       properties:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
         fullName: { type: string }
         role: { type: string, enum: [user, admin] }
+        hasPassword: { type: boolean, description: False for accounts made through Google until a password is set with "forgot password" }
     AuthResponse:
       type: object
       required: [accessToken, tokenType, expiresAt, user]
@@ -1549,7 +1871,7 @@ components:
               time: { type: string, format: date-time }
               price: { type: number }
               quantity: { type: integer, format: int64 }
-              side: { type: string, description: BUY, SELL, or empty when unknown }
+              side: { type: string, description: 'BUY, SELL, or empty when unknown' }
         foreign:
           nullable: true
           type: object

@@ -30,8 +30,9 @@ type Deps struct {
 	Clock    out.MarketClock // nil: the state of the last bar is always unknown
 	Chat     out.Chat
 	Cache    out.Cache
-	Store    out.SavedStore
-	MaxSaved int // readings one user may keep
+	Store    out.SavedStore // nil: readings are not saved
+	Files    out.Files      // chart pictures of saved readings
+	MaxSaved int            // readings one user keeps; 0 means DefaultMaxSaved
 	Log      *slog.Logger
 	Now      func() time.Time
 }
@@ -45,6 +46,9 @@ var _ in.Analyst = (*Service)(nil)
 func NewService(d Deps) *Service {
 	if d.Now == nil {
 		d.Now = time.Now
+	}
+	if d.MaxSaved <= 0 {
+		d.MaxSaved = DefaultMaxSaved
 	}
 	return &Service{d}
 }
@@ -63,12 +67,26 @@ func (s *Service) load(ctx context.Context, symbol string) (string, *domain.Tech
 	if tech == nil {
 		return "", nil, unknown, domain.ErrNoData
 	}
+	var sessions []time.Time // VNINDEX has a daily bar on every real session
 	if idx, err := s.Candles.Index(ctx); err != nil {
 		s.Log.Warn("index history unavailable, reading goes on without the comparison", "symbol", sym, "err", err)
 	} else {
 		tech.CompareIndex(h.Candles, idx.Candles)
+		for _, c := range idx.Candles {
+			sessions = append(sessions, c.Time)
+		}
 	}
-	return sym, tech, s.dataStatus(ctx, sym, tech, h.FetchedAt), nil
+	data := s.dataStatus(ctx, sym, tech, h.FetchedAt)
+	if domain.BarPartial(data.State, tech.LastDate, h.FetchedAt, s.Now()) {
+		// A partial bar makes the full-day ratio far too low: compare with the same time of earlier sessions.
+		ih, err := s.Candles.Intraday(ctx, sym)
+		if err != nil {
+			s.Log.Warn("intraday history unavailable, no volume ratio", "symbol", sym, "err", err)
+			ih = domain.History{}
+		}
+		tech.SameTimeVolume(ih, sessions) // an empty history leaves the ratio nil
+	}
+	return sym, tech, data, nil
 }
 
 // dataStatus judges the last bar against the market calendar; without the calendar it is unknown.
@@ -91,7 +109,11 @@ func (s *Service) Snapshot(ctx context.Context, symbol string) (in.Snapshot, err
 	if err != nil {
 		return in.Snapshot{}, err
 	}
-	return in.Snapshot{Symbol: sym, Technical: tech, Data: data}, nil
+	crit := make(map[domain.Style][]domain.Criterion, len(domain.Styles))
+	for _, st := range domain.Styles {
+		crit[st] = domain.Grade(st, tech)
+	}
+	return in.Snapshot{Symbol: sym, Technical: tech, Data: data, Criteria: crit}, nil
 }
 
 // cached is what the cache keeps: the text with the numbers it was written from.
@@ -100,6 +122,7 @@ type cached struct {
 	Model       string            `json:"model"`
 	GeneratedAt time.Time         `json:"generatedAt"`
 	Technical   *domain.Technical `json:"technical"`
+	Data        domain.DataStatus `json:"data"` // the state of the last bar when the text was written
 	Verdict     domain.Verdict    `json:"verdict,omitempty"`
 	Dropped     int               `json:"dropped"`
 }
@@ -122,16 +145,18 @@ func (s *Service) Analyze(ctx context.Context, req domain.Request) (in.Analysis,
 		Sections: sections(locale, req.Margin, req.Verdict),
 	}
 
-	key := cacheKey(sym, req.Style, req.Margin, req.Verdict, locale, tech, data)
+	key := cacheKey(sym, req.Style, req.Margin, req.Verdict, locale)
 	if b, ok, err := s.Cache.Get(ctx, key); err != nil {
 		s.Log.Warn("read cached reading failed", "symbol", sym, "err", err)
 	} else if ok {
 		var c cached
-		if json.Unmarshal(b, &c) == nil {
-			result.Text, result.Model, result.GeneratedAt, result.Technical = c.Text, c.Model, c.GeneratedAt, c.Technical
+		if json.Unmarshal(b, &c) == nil && reusable(c, tech, data) {
+			// The numbers and the data state are those the text was written from, not today's.
+			result.Text, result.Model, result.GeneratedAt, result.Technical, result.Data = c.Text, c.Model, c.GeneratedAt, c.Technical, c.Data
+			result.Criteria = domain.Grade(req.Style, c.Technical)
 			result.Verdict = c.Verdict
 			result.Dropped = c.Dropped
-			result.ReadingID = s.hold(ctx, req.UserID, result)
+			s.keep(ctx, req.UserID, &result)
 			return result, nil
 		}
 	}
@@ -156,12 +181,13 @@ func (s *Service) Analyze(ctx context.Context, req domain.Request) (in.Analysis,
 	}
 
 	result.Text, result.Model, result.GeneratedAt, result.Technical = reply.Text, reply.Model, s.Now().UTC(), tech
-	if b, err := json.Marshal(cached{Text: result.Text, Model: result.Model, GeneratedAt: result.GeneratedAt, Technical: tech, Verdict: result.Verdict, Dropped: result.Dropped}); err == nil {
+	result.Criteria = domain.Grade(req.Style, tech)
+	if b, err := json.Marshal(cached{Text: result.Text, Model: result.Model, GeneratedAt: result.GeneratedAt, Technical: tech, Data: data, Verdict: result.Verdict, Dropped: result.Dropped}); err == nil {
 		if err := s.Cache.Set(ctx, key, b, cacheTTL); err != nil {
 			s.Log.Warn("cache reading failed", "symbol", sym, "err", err)
 		}
 	}
-	result.ReadingID = s.hold(ctx, req.UserID, result)
+	s.keep(ctx, req.UserID, &result)
 	return result, nil
 }
 
@@ -245,13 +271,11 @@ func (s *Service) complete(ctx context.Context, sym, system, user string, c chec
 	return out.Reply{}, 0, domain.ErrAdvice
 }
 
-// cacheKey changes with the prompt, the inputs of the reader and the trading day of the latest bar and whether that bar is final.
-func cacheKey(sym string, st domain.Style, margin, verdict bool, locale string, tech *domain.Technical, data domain.DataStatus) string {
+// cacheKey is what the reader asked for. The numbers are not in it: reusable decides whether a cached reading
+// still fits them, so a small move does not cost a new model call.
+func cacheKey(sym string, st domain.Style, margin, verdict bool, locale string) string {
 	h := sha256.New()
 	fmt.Fprint(h, PromptVersion, "|", sym, "|", st, "|", margin, "|", verdict, "|", locale)
-	fmt.Fprint(h, "|", tech.LastDate.UTC().Format("2006-01-02"), "|", tech.Bars)
-	fmt.Fprint(h, "|", data.State, "|", data.SessionDate)
-	fmt.Fprint(h, "|", tech.VsIndex20 != nil) // a reading written without the index is not kept once it is back
 	return "insight:" + sym + ":" + hex.EncodeToString(h.Sum(nil))[:24]
 }
 
@@ -267,6 +291,7 @@ func facts(sym string, st domain.Style, margin, verdict bool, tech *domain.Techn
 		},
 		"technicalFromDailyBars": technicalFacts(tech),
 		"dataStatus":             dataStatusFacts(data, tech),
+		"criteriaGrades":         criteriaFacts(st, tech),
 		"signals":                signalFacts(tech),
 	}
 	b, err := json.MarshalIndent(doc, "", " ")
@@ -437,5 +462,73 @@ func dataStatusFacts(d domain.DataStatus, t *domain.Technical) map[string]any {
 		"lastBarDate":       t.LastDate.Format("2006-01-02"),
 		"meaning":           dataMeaning[d.State],
 		"missingIndicators": domain.MissingIndicators(t),
+		"volumeRatioBasis":  volumeBasisMeaning(t),
 	}
+}
+
+// reusable tells whether a cached reading still fits the data now: the same last bar, the same data state,
+// the index comparison and the same-time volume ratio present or absent as then, and no significant move of the numbers (domain.Moved).
+// The cache entry's own TTL covers its age.
+func reusable(c cached, tech *domain.Technical, data domain.DataStatus) bool {
+	return c.Technical != nil && c.Technical.LastDate.Equal(tech.LastDate) && c.Data == data &&
+		(c.Technical.VsIndex20 != nil) == (tech.VsIndex20 != nil) &&
+		(c.Technical.VolumeRatio20 != nil) == (tech.VolumeRatio20 != nil) && !domain.Moved(c.Technical, tech)
+}
+
+// volumeBasisMeaning says in one sentence what lastVolumeVsAvg20 compares.
+func volumeBasisMeaning(t *domain.Technical) string {
+	if t.VolumeBasis == domain.VolumeSameTime {
+		if t.VolumeRatio20 == nil {
+			return "The last bar is partial and there is not enough intraday history to compare it fairly: there is no volume ratio, say so."
+		}
+		return "lastVolumeVsAvg20 compares the volume traded so far in the session of lastBarDate with the volume traded by the same time of day in the previous 20 sessions, on average; say so and do not state the time."
+	}
+	return "lastVolumeVsAvg20 compares the last whole session with the average of the 20 sessions before it."
+}
+
+var (
+	statusWords = map[domain.Status]string{
+		domain.StatusMet: "met", domain.StatusPartial: "partly met", domain.StatusNotMet: "not met", domain.StatusNoData: "no data",
+	}
+	criterionWords = map[string]string{
+		"trend_long":  "long-term trend",
+		"change_long": "long-term price change",
+		"volatility":  "volatility",
+		"liquidity":   "liquidity",
+		"trend_short": "short-term trend",
+		"momentum":    "momentum",
+	}
+	checkWords = map[string]string{
+		"close_above_sma200":    "the close is above SMA200",
+		"sma50_above_sma200":    "SMA50 is above SMA200",
+		"change120_positive":    "the 120-bar price change is positive",
+		"change250_positive":    "the 250-bar price change is positive",
+		"atr_below_met":         fmt.Sprintf("ATR14 as a percent of the price is below %g", domain.GradeATRMet),
+		"atr_within_partial":    fmt.Sprintf("ATR14 as a percent of the price is at most %g", domain.GradeATRPartial),
+		"value_reaches_met":     fmt.Sprintf("the average trading value of 20 bars is at least %g billion VND", domain.GradeValueMet),
+		"value_reaches_partial": fmt.Sprintf("the average trading value of 20 bars is at least %g billion VND", domain.GradeValuePartial),
+		"close_above_sma20":     "the close is above SMA20",
+		"sma20_above_sma50":     "SMA20 is above SMA50",
+		"adx_trending":          "ADX14 is at least 20",
+		"rsi_in_band":           fmt.Sprintf("RSI14 is from %g to 70", domain.GradeRSIMomentumLo),
+		"macd_hist_positive":    "the MACD histogram is positive",
+	}
+)
+
+// criteriaFacts is the app's own grade of each criterion of the style, with the checks behind it. The model
+// explains these and never re-grades; it holds no numbers of its own beyond the thresholds in the words.
+func criteriaFacts(st domain.Style, t *domain.Technical) []map[string]any {
+	var list []map[string]any
+	for _, c := range domain.Grade(st, t) {
+		m := map[string]any{"criterion": criterionWords[c.Code], "grade": statusWords[c.Status]}
+		if len(c.Checks) > 0 {
+			checks := make([]map[string]any, len(c.Checks))
+			for i, k := range c.Checks {
+				checks[i] = map[string]any{"rule": checkWords[k.Code], "passed": k.Pass}
+			}
+			m["checks"] = checks
+		}
+		list = append(list, m)
+	}
+	return list
 }

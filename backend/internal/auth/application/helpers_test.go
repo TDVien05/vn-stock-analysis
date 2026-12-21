@@ -221,3 +221,83 @@ func newTestService(t *testing.T) (*Service, *memSessions) {
 	env := newTestEnv(t)
 	return env.svc, env.sessions
 }
+
+func (m *memUsers) FindByGoogleSub(_ context.Context, sub string) (user.User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, u := range m.byID {
+		if u.GoogleSub == sub {
+			return u, nil
+		}
+	}
+	return user.User{}, user.ErrNotFound
+}
+
+// LinkGoogle mirrors the guarded SQL UPDATE.
+func (m *memUsers) LinkGoogle(_ context.Context, id, sub string, at time.Time) (user.User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, ok := m.byID[id]
+	if !ok || u.GoogleSub != "" {
+		return user.User{}, user.ErrNotFound
+	}
+	u.GoogleSub = sub
+	if u.EmailVerifiedAt.IsZero() {
+		u.PasswordHash, u.PasswordChangedAt, u.EmailVerifiedAt = "", at, at
+	}
+	m.byID[id] = u
+	return u, nil
+}
+
+func (m *memUsers) MarkEmailVerified(_ context.Context, id string, at time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, ok := m.byID[id]
+	if !ok {
+		return user.ErrNotFound
+	}
+	if u.EmailVerifiedAt.IsZero() {
+		u.EmailVerifiedAt = at
+		m.byID[id] = u
+	}
+	return nil
+}
+
+type memGoogleStates struct {
+	mu sync.Mutex
+	m  map[string]out.GoogleFlow
+}
+
+func (s *memGoogleStates) Save(_ context.Context, h string, f out.GoogleFlow, _ time.Duration) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.m[h] = f
+	return nil
+}
+
+func (s *memGoogleStates) Take(_ context.Context, h string) (out.GoogleFlow, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f, ok := s.m[h]
+	if !ok {
+		return out.GoogleFlow{}, out.ErrGoogleStateNotFound
+	}
+	delete(s.m, h)
+	return f, nil
+}
+
+// fakeGoogle returns the claims it is given; the nonce is copied from the flow unless overridden.
+type fakeGoogle struct {
+	claims out.GoogleClaims
+	err    error
+	gotVer string
+}
+
+func (f *fakeGoogle) AuthURL(state, nonce, challenge string) string {
+	return "https://google.test/auth?state=" + state + "&nonce=" + nonce + "&cc=" + challenge
+}
+
+func (f *fakeGoogle) Exchange(_ context.Context, _, verifier string) (out.GoogleClaims, error) {
+	f.gotVer = verifier
+	return f.claims, f.err
+}

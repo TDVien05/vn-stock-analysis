@@ -26,7 +26,7 @@ func (s *Service) EnsureAdmin(ctx context.Context, email, password, fullName str
 	if err != nil {
 		return false, fmt.Errorf("hash admin password: %w", err)
 	}
-	_, err = s.users.Create(ctx, user.User{Email: email, PasswordHash: hash, FullName: fullName, Role: user.RoleAdmin})
+	_, err = s.users.Create(ctx, user.User{Email: email, PasswordHash: hash, FullName: fullName, Role: user.RoleAdmin, EmailVerifiedAt: s.now().UTC()})
 	if errors.Is(err, user.ErrEmailTaken) {
 		return false, nil
 	}

@@ -50,6 +50,10 @@ export const technicalSchema = z.object({
   macdHistogram: n,
   atr14Pct: n,
   volumeRatio20: n,
+  /** full_day: the last bar against 20 whole sessions; same_time: today so far against the same time of earlier sessions. */
+  volumeBasis: z.enum(['full_day', 'same_time']).default('full_day'),
+  /** Time of day (HH:mm, Vietnam time) a same_time comparison runs to. */
+  volumeAsOf: z.string().nullable().default(null),
   avgVolume20: n,
   high20: n,
   low20: n,
@@ -96,10 +100,27 @@ export const dataStatusSchema = z.object({
 });
 export type DataStatus = z.infer<typeof dataStatusSchema>;
 
+/** A criterion graded by fixed rules in the backend; the checks hold the numbers behind the status. */
+export const CRITERION_STATUSES = ['met', 'partial', 'not_met', 'no_data'] as const;
+export const criterionSchema = z.object({
+  code: z.enum(['trend_long', 'change_long', 'volatility', 'liquidity', 'trend_short', 'momentum']),
+  status: z.enum(CRITERION_STATUSES),
+  checks: z.array(
+    z.object({
+      code: z.string(),
+      pass: z.boolean(),
+      values: z.array(z.object({ name: z.string(), value: z.number() })),
+    }),
+  ),
+});
+export type Criterion = z.infer<typeof criterionSchema>;
+
 export const snapshotSchema = z.object({
   symbol: z.string(),
   technical: technicalSchema,
   data: dataStatusSchema,
+  /** The grades of every style, so switching style needs no call. */
+  criteria: z.record(z.enum(STYLES), z.array(criterionSchema)),
 });
 export type Snapshot = z.infer<typeof snapshotSchema>;
 
@@ -113,14 +134,43 @@ export const analysisSchema = z.object({
   generatedAt: z.string(),
   technical: technicalSchema.nullable(),
   data: dataStatusSchema,
+  /** The grades of its style, from the numbers the text was written from. */
+  criteria: z.array(criterionSchema),
   /** The headings the reading was written under, in order. */
   sections: z.array(z.string()).default([]),
   /** Admin readings only: the conclusion, backed by cited facts. */
   verdict: z.enum(['buy', 'not_yet', 'insufficient']).optional(),
   /** Lines and sentences removed because their numbers did not match the data. */
   droppedParts: z.number(),
+  /** The kept copy of this reading (null when it could not be saved) and whether it has its chart picture. */
+  savedId: z.string().nullable().default(null),
+  hasChart: z.boolean().default(false),
 });
 export type Analysis = z.infer<typeof analysisSchema>;
+
+/** One row of the saved list: no text. */
+export const savedItemSchema = z.object({
+  id: z.string(),
+  symbol: z.string(),
+  style: z.enum(STYLES),
+  margin: z.boolean(),
+  locale: z.string(),
+  verdict: z.enum(['buy', 'not_yet', 'insufficient']).optional(),
+  generatedAt: z.string(),
+  savedAt: z.string(),
+  hasChart: z.boolean(),
+  chartCapturedAt: z.string().nullable(),
+});
+export type SavedItem = z.infer<typeof savedItemSchema>;
+export const savedListSchema = z.array(savedItemSchema);
+
+/** A saved reading in full: the analysis shape plus when it was kept and when its picture was taken. */
+export const savedReadingSchema = analysisSchema.extend({
+  id: z.string(),
+  savedAt: z.string(),
+  chartCapturedAt: z.string().nullable(),
+});
+export type SavedReading = z.infer<typeof savedReadingSchema>;
 
 export const answerSchema = z.object({
   symbol: z.string(),

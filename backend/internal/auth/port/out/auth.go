@@ -17,6 +17,14 @@ type UserRepository interface {
 	// UpdatePassword returns user.ErrNotFound for an unknown id.
 	UpdatePassword(ctx context.Context, id, hash string, changedAt time.Time) error
 	UpdateFullName(ctx context.Context, id, fullName string) (user.User, error)
+	FindByGoogleSub(ctx context.Context, sub string) (user.User, error)
+	// LinkGoogle attaches a Google account to a user that has none. If the email was never verified,
+	// the same step clears the password and sets password_changed_at, so older sessions die.
+	// It returns user.ErrNotFound when the user is gone or already linked, and user.ErrEmailTaken when
+	// the Google account belongs to someone else.
+	LinkGoogle(ctx context.Context, id, sub string, at time.Time) (user.User, error)
+	// MarkEmailVerified does nothing when the email is already verified.
+	MarkEmailVerified(ctx context.Context, id string, at time.Time) error
 }
 
 // PasswordHasher hashes and checks passwords.
@@ -77,4 +85,42 @@ type ResetStore interface {
 	Save(ctx context.Context, tokenHash, owner string, ttl time.Duration) error
 	// Take returns the owner given to Save and deletes the token in one step (single use).
 	Take(ctx context.Context, tokenHash string) (string, error)
+}
+
+// GoogleFlow is what the callback needs back from the start of one Google sign-in.
+type GoogleFlow struct {
+	Verifier string // PKCE code verifier
+	Nonce    string
+	Locale   string
+}
+
+// ErrGoogleStateNotFound means the state is unknown, expired or already used.
+var ErrGoogleStateNotFound = errors.New("google state not found")
+
+// GoogleStateStore keeps one GoogleFlow per state. Only a hash of the state is the key.
+type GoogleStateStore interface {
+	Save(ctx context.Context, stateHash string, f GoogleFlow, ttl time.Duration) error
+	// Take returns the flow and deletes it in one step (single use).
+	Take(ctx context.Context, stateHash string) (GoogleFlow, error)
+}
+
+// GoogleClaims are the id_token claims the use case checks. EmailVerified is already a bool:
+// Google may send it as a bool or as the string "true".
+type GoogleClaims struct {
+	Issuer        string
+	Audience      string
+	ExpiresAt     time.Time
+	Nonce         string
+	Subject       string
+	Email         string
+	EmailVerified bool
+	Name          string
+}
+
+// GoogleClient talks to Google's OAuth 2.0 endpoints.
+type GoogleClient interface {
+	// AuthURL is where the browser is sent to sign in.
+	AuthURL(state, nonce, codeChallenge string) string
+	// Exchange trades the authorization code for an id_token and returns its claims. It does not judge them.
+	Exchange(ctx context.Context, code, codeVerifier string) (GoogleClaims, error)
 }

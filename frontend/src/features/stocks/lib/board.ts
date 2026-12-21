@@ -21,6 +21,8 @@ export function toRow(s: Stock): BoardRow {
     changePct: s.price ? (changeOf(s.price.last, basis)?.pct ?? null) : null,
     volume: s.price?.volume ?? null,
     avgValue20: null,
+    sector: null,
+    marketCap: null,
     live: true,
   };
 }
@@ -29,7 +31,9 @@ export function toRow(s: Stock): BoardRow {
 export function sortRows<T extends BoardRow>(rows: T[], { key, desc }: Sort): T[] {
   const bySymbol = (a: T, b: T) => (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0);
   if (key === 'symbol') return [...rows].sort((a, b) => (desc ? bySymbol(b, a) : bySymbol(a, b)));
-  const field = ({ price: 'price', change: 'changePct', volume: 'volume', value: 'avgValue20' } as const)[key];
+  const field = (
+    { price: 'price', change: 'changePct', volume: 'volume', value: 'avgValue20', cap: 'marketCap' } as const
+  )[key];
   return [...rows].sort((a, b) => {
     const x = a[field];
     const y = b[field];
