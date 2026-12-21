@@ -268,3 +268,13 @@ func TestFallenReadsAsDown(t *testing.T) {
 		t.Fatal("a rise written as a fall must be rejected")
 	}
 }
+
+func TestFallFromThePeakIsADrawdown(t *testing.T) {
+	// 3.6 is the 60-bar change, not the drawdown (12.3): "peak" names the drawdown facts only.
+	if _, bad, _ := CheckBody("Over 60 sessions, the largest fall from the peak was 3.6%.", nil, richTechnical(), removed); len(bad) == 0 {
+		t.Fatal("a change cited as the drawdown must be rejected")
+	}
+	if _, bad, _ := CheckBody("Over 60 sessions, the largest fall from the peak was 12.3%.", nil, richTechnical(), removed); len(bad) != 0 {
+		t.Fatalf("the real drawdown was rejected: %v", bad)
+	}
+}

@@ -97,7 +97,7 @@ var mentionDefs = func() []mentionDef {
 		def(`vn-?index|thị trường chung|vsindex\w*`, false, "vsIndex*"),
 		def(`sụt giảm|mức sụt|drawdown\w*|maxdrawdownpct|mức giảm (?:lớn|sâu) nhất|(?:mức )?giảm tối đa|sụt tối đa`, false, "maxDrawdownPct", "drawdownFromPeakPct"),
 		def(`fall(?:s|en)?`, false, "maxDrawdownPct", "drawdownFromPeakPct", "change*"), // "a 12% fall from the peak", "the price has fallen 3.6%"
-		def(`đỉnh|cao nhất|high(?:est|s)?\d*`, false, "high*", "closeVsHigh*", "closeInRange60Pct", "maxDrawdownPct", "drawdownFromPeakPct"),
+		def(`đỉnh|cao nhất|high(?:est|s)?\d*|peaks?`, false, "high*", "closeVsHigh*", "closeInRange60Pct", "maxDrawdownPct", "drawdownFromPeakPct"),
 		def(`đáy|thấp nhất|low(?:est|s)?\d*`, false, "low*", "closeVsLow*", "closeInRange60Pct"),
 		withBodyThr(def(`vùng|biên|range\d*|vị trí|closeinrange\w*`, false, "closeInRange60Pct"), "closeInRange60Pct", 0, 20, 50, 80, 100),
 		def(`biên độ|amplitude`, false, "high*", "low*", "closeVsHigh*", "closeVsLow*", "closeInRange60Pct"), // after the line above: it wins the tie
