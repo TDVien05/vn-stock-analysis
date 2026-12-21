@@ -406,7 +406,7 @@ func TestCriteriaGradesAreInTheFactsAndTheSnapshot(t *testing.T) {
 	if !strings.Contains(r.chat.system, "never change, re-grade or contradict a grade") && !strings.Contains(strings.ToLower(r.chat.system), "never change, re-grade or contradict a grade") {
 		t.Error("the prompt forbids re-grading")
 	}
-	if !strings.Contains(PromptVersion, "v10") {
+	if !strings.Contains(PromptVersion, "v11") {
 		t.Error(PromptVersion)
 	}
 }

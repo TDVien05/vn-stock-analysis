@@ -196,7 +196,8 @@ type cited struct {
 	dec        int
 	sign       int     // explicit "-" or "+"
 	unit       string  // what follows the number: million, billion, trillion, dong or empty
-	alt        float64 // the other reading of "911.500" (911500), 0 when there is none
+	alt        float64 // the other reading of "911.500" (911500) or "1,234" (1.234), 0 when there is none
+	altDec     int     // decimals of alt
 }
 
 type evFact struct {
@@ -219,9 +220,15 @@ type reader struct {
 func parseNumber(raw string) (v float64, dec int, ok bool) {
 	s := raw
 	if strings.Count(s, ",")+strings.Count(s, ".") > 1 {
-		s = strings.NewReplacer(",", "", ".", "").Replace(s) // 12,092,990
+		last := strings.LastIndexAny(s, ".,")
+		if sep := s[last : last+1]; strings.Count(s, sep) == 1 && len(s)-last-1 != 3 {
+			other := map[string]string{",": ".", ".": ","}[sep] // 1.234,5 or 1,234.5: the last one is the decimal
+			s = strings.ReplaceAll(s[:last], other, "") + "." + s[last+1:]
+		} else {
+			s = strings.NewReplacer(",", "", ".", "").Replace(s) // 12,092,990
+		}
 	} else if i := strings.IndexByte(s, ','); i >= 0 {
-		if len(s)-i-1 == 3 {
+		if len(s)-i-1 == 3 && s[:i] != "0" { // 0,131 is never a thousands group
 			s = strings.Replace(s, ",", "", 1) // 1,234 is a thousands separator
 		} else {
 			s = strings.Replace(s, ",", ".", 1) // 12,5 is a decimal comma
@@ -300,7 +307,8 @@ func newReader(line string, bars int, facts []evFact, body bool) *reader {
 			continue
 		}
 		v, dec, ok := parseNumber(line[m[0]:m[1]])
-		if !ok || dec == 0 && v >= 1990 && v <= 2100 { // a year
+		rest := strings.TrimLeft(line[m[1]:], " ")
+		if !ok || dec == 0 && v >= 1990 && v <= 2100 && !valueAfterRe.MatchString(rest) && unitOf(rest) == "" { // a year
 			continue
 		}
 		n := cited{text: line[m[0]:m[1]], start: m[0], end: m[1], value: v, dec: dec}
@@ -312,13 +320,15 @@ func newReader(line string, bars int, facts []evFact, body bool) *reader {
 				}
 			}
 		}
-		rest := strings.TrimLeft(line[m[1]:], " ")
 		if body && dec == 0 && plainInt(m[0], m[1]) && v >= 1 && v <= 9 && countsThings(rest) {
 			continue
 		}
 		n.unit = unitOf(rest)
 		if thousandsRe.MatchString(n.text) {
 			n.alt, _ = strconv.ParseFloat(strings.Replace(n.text, ".", "", 1), 64)
+		} else if commaThousandsRe.MatchString(n.text) {
+			n.alt, _ = strconv.ParseFloat(strings.Replace(n.text, ",", ".", 1), 64) // 1,234 may be a decimal comma
+			n.altDec = 3
 		}
 		r.nums = append(r.nums, n)
 	}
@@ -413,14 +423,16 @@ var priceFacts = []string{"lastClose", "sma*", "macd", "macdSignal", "macdHistog
 	"high*", "low*", "supportLine", "resistanceLine"}
 
 var (
-	thousandsRe = regexp.MustCompile(`^[1-9]\d{0,2}\.\d{3}$`) // 911.500: a decimal or a Vietnamese thousands separator
-	countRe     = regexp.MustCompile(`^(?:nhóm|tiêu chí|chỉ báo|tín hiệu|điểm|lý do|yếu tố|đường|groups?|criteria|criterion|indicators?|signals?|reasons?|factors?|points?)`)
-	ofRe        = regexp.MustCompile(`^(?:trên|out of|of)\s+[1-9]`) // "3 trên 5 tiêu chí"
-	hypRe       = regexp.MustCompile(`nếu|liệu|hay không|whether|if`)
-	cueRe       = regexp.MustCompile(`(?:ngưỡng|vùng|threshold|zone|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$|(?:mức|level)\s+$`)
-	rangeBefore = regexp.MustCompile(`(\d+(?:[.,]\d+)?)(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*$`)
-	rangeAfter  = regexp.MustCompile(`^(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*(\d+(?:[.,]\d+)?)`)
-	valueRe     = regexp.MustCompile(`(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
+	thousandsRe      = regexp.MustCompile(`^[1-9]\d{0,2}\.\d{3}$`)                  // 911.500: a decimal or a Vietnamese thousands separator
+	commaThousandsRe = regexp.MustCompile(`^[1-9]\d{0,2},\d{3}$`)                   // 1,234: a thousands separator or a decimal comma
+	valueAfterRe     = regexp.MustCompile(`^(?:%|percent|cổ phiếu|cp\b|shares?\b)`) // "2030 cổ phiếu" is not a year
+	countRe          = regexp.MustCompile(`^(?:nhóm|tiêu chí|chỉ báo|tín hiệu|điểm|lý do|yếu tố|đường|groups?|criteria|criterion|indicators?|signals?|reasons?|factors?|points?)`)
+	ofRe             = regexp.MustCompile(`^(?:trên|out of|of)\s+[1-9]`) // "3 trên 5 tiêu chí"
+	hypRe            = regexp.MustCompile(`nếu|liệu|hay không|whether|if`)
+	cueRe            = regexp.MustCompile(`(?:ngưỡng|vùng|threshold|zone|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$|(?:mức|level)\s+$`)
+	rangeBefore      = regexp.MustCompile(`(\d+(?:[.,]\d+)?)(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*$`)
+	rangeAfter       = regexp.MustCompile(`^(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*(\d+(?:[.,]\d+)?)`)
+	valueRe          = regexp.MustCompile(`(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
 	// thrValueRe is a value claim about the threshold itself ("ngưỡng quá mua là 70"); group 1 is the gap.
 	thrValueRe = regexp.MustCompile(`(?:ngưỡng|threshold)((?:\s+[^\s.,;:!?]+){0,2})\s+(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
 	// claimGapRe in that gap turns it back into a claim about the value now ("ngưỡng rồi là 70").
@@ -472,12 +484,13 @@ const (
 )
 
 // judge says whether a number is evidence for an indicator the line names, in the right direction.
-// "911.500" may be a decimal or 911500: it is judged as the decimal first, then as the whole number.
+// "911.500" may be a decimal or 911500: it is judged as the decimal first, then as the whole number;
+// "1,234" the other way round.
 func (r *reader) judge(n cited) int {
 	if v := r.judgeAs(n); v != bad || n.alt == 0 {
 		return v
 	}
-	n.value, n.dec, n.alt = n.alt, 0, 0
+	n.value, n.dec, n.alt = n.alt, n.altDec, 0
 	return r.judgeAs(n)
 }
 

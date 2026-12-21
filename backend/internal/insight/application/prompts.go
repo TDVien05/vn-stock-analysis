@@ -9,7 +9,7 @@ import (
 
 // PromptVersion is stored with every reading and is part of the cache key: change it whenever the
 // prompt or the facts change.
-const PromptVersion = "insight-v10"
+const PromptVersion = "insight-v11"
 
 // criteria are fixed by code for each style, so the model does not decide what a style means.
 var criteria = map[domain.Style][]string{

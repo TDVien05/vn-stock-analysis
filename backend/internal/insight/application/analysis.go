@@ -481,7 +481,7 @@ func volumeBasisMeaning(t *domain.Technical) string {
 		if t.VolumeRatio20 == nil {
 			return "The last bar is partial and there is not enough intraday history to compare it fairly: there is no volume ratio, say so."
 		}
-		return "lastVolumeVsAvg20 compares the volume traded so far today with the volume traded by the same time of day in the previous 20 sessions, on average; say so and do not state the time."
+		return "lastVolumeVsAvg20 compares the volume traded so far in the session of lastBarDate with the volume traded by the same time of day in the previous 20 sessions, on average; say so and do not state the time."
 	}
 	return "lastVolumeVsAvg20 compares the last whole session with the average of the 20 sessions before it."
 }

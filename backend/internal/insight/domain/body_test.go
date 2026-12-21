@@ -43,6 +43,7 @@ func TestCheckBodyThresholdsAndCounts(t *testing.T) {
 		"Vị trí giá nằm ở 34% của vùng 60 phiên, ngoài ngưỡng 20 và 80 của vùng.",
 		"Độ rộng Bollinger xếp hạng 18%, dưới ngưỡng 20 nên dải đang hẹp.",
 		"RSI14 có vượt ngưỡng 50 hay không là điều cần theo dõi.",
+		"MACD ở mức -0,131, histogram 0,031.",
 	}
 	for _, l := range fine {
 		if _, bad, _ := CheckBody(l, nil, realTechnical(), removed); len(bad) != 0 {
@@ -197,9 +198,21 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"RSI14 crossed the threshold and is 70.",
 		"RSI14 nhắc tới ngưỡng rồi là 70.",
 		"RSI14 mentions the threshold then is 70.",
+		"Giá trị giao dịch trung bình 20 phiên đạt 2030 tỷ đồng.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) == 0 {
 			t.Errorf("%q must be rejected", l)
+		}
+	}
+}
+
+func TestParseNumberReadsBothSeparatorStyles(t *testing.T) {
+	for raw, want := range map[string]float64{
+		"0,131": 0.131, "1,234": 1234, "12,5": 12.5, "12,092,990": 12092990,
+		"1.234,5": 1234.5, "1,234.5": 1234.5, "911.500": 911.5,
+	} {
+		if v, _, ok := parseNumber(raw); !ok || v != want {
+			t.Errorf("parseNumber(%q) = %v, want %v", raw, v, want)
 		}
 	}
 }
