@@ -182,6 +182,9 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"RSI14 là 44,8, kém hơn ngưỡng 50.",
 		"RSI14 44,8, yếu hơn ngưỡng trung tính 50.",
 		"Giá 20,75 thấp hơn SMA20 0,5%.",
+		"ATR14 ở mức 2,3% giá, biến động nhẹ hơn ngưỡng 2,5%.",
+		"ATR14 2,3% giá, hẹp hơn ngưỡng 4%.",
+		"ADX14 19,9, chậm hơn ngưỡng 25.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) != 0 {
 			t.Errorf("%q wrongly rejected: %v", l, bad)

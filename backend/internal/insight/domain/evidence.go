@@ -127,9 +127,10 @@ var (
 	negatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not)\s+$`)
 	cmpRe     = regexp.MustCompile(`dưới|trên|vượt|ngưỡng|mức|below|above|over|under|threshold`)
 	lowerCmp  = regexp.MustCompile(`dưới|below|under`)
-	// In a body a threshold is explained in more ways than in a conclusion.
-	bodyCmpRe    = regexp.MustCompile(`kém hơn|ít hơn|yếu hơn|không quá|dưới|trên|vượt|ngưỡng|below|above|over|under|threshold|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?|hơn`)
-	bodyLowerCmp = regexp.MustCompile(`kém hơn|ít hơn|yếu hơn|không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
+	// In a body a threshold is explained in more ways than in a conclusion. A bare "hơn" reads as "more than",
+	// so every "<lower adjective> hơn" must be listed before it, in both lists.
+	bodyCmpRe    = regexp.MustCompile(`kém hơn|ít hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|trên|vượt|ngưỡng|below|above|over|under|threshold|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?|hơn`)
+	bodyLowerCmp = regexp.MustCompile(`kém hơn|ít hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
 	cmpNegatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not|neither|nor)\s+(?:nằm\s+|being\s+|be\s+)?$`)
 	// A failed check, or a value outside the band, states the threshold and nothing that can be compared here.
 	failedRe      = regexp.MustCompile(`fail(?:s|ed)?|outside|(?:không|chưa)\s+(?:đạt|vào|thuộc|tới|đến|thỏa|thoả|đáp ứng)|ngoài\s+(?:vùng|khoảng|ngưỡng)|not\s+(?:in|within|inside)`)
