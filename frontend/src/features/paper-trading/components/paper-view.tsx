@@ -129,12 +129,13 @@ export function PaperView() {
             ) : (
               <Button
                 ref={(el) => {
-                  if (!el || !refocus.current) return;
+                  if (!el || el.disabled || !refocus.current) return; // wait until the reset is done
                   refocus.current = false;
                   el.focus();
                 }}
                 size="sm"
                 variant="secondary"
+                disabled={reset.isPending}
                 onClick={() => setConfirm(true)}
               >
                 {t('reset.button')}

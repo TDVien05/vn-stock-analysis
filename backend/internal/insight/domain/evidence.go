@@ -421,6 +421,9 @@ var (
 	rangeBefore = regexp.MustCompile(`(\d+(?:[.,]\d+)?)(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*$`)
 	rangeAfter  = regexp.MustCompile(`^(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*(\d+(?:[.,]\d+)?)`)
 	valueRe     = regexp.MustCompile(`(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
+	// thrValueRe is a value claim about the threshold itself ("ngưỡng quá mua là 70"); group 1 is the gap.
+	thrValueRe = regexp.MustCompile(`(?:ngưỡng|threshold)((?:\s+[^\s.,;:!?]+){0,2})\s+(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
+	nowRe      = regexp.MustCompile(`(?:^|\s)(?:hiện|đang|khi|now|currently|when)(?:\s|$)`)
 )
 
 // unitOf reads the unit written after a number: "tỷ", "nghìn tỷ", "triệu", "đồng" and their English forms.
@@ -585,7 +588,7 @@ func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool
 		if len(words(failedRe, ctx)) > 0 {
 			return neutral, true // "it fails the check of at least 20"
 		}
-		if valueRe.MatchString(ctx) && !strings.Contains(ctx, "ngưỡng") && !strings.Contains(ctx, "threshold") {
+		if m := thrValueRe.FindStringSubmatch(ctx); valueRe.MatchString(ctx) && (m == nil || nowRe.MatchString(m[1])) {
 			return bad, true // "RSI is 70" claims the value, and the value is not 70
 		}
 	}

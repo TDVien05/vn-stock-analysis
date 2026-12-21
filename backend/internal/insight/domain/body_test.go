@@ -165,6 +165,8 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"The 120- and 250-bar changes matter for this style.",
 		"RSI14 là 44.8, nằm ngoài vùng 50 đến 70.",
 		"Average trading value is 45.3 billion VND, neither below 20 nor below 5 billion.",
+		"RSI14 là 44.8; ngưỡng quá mua là 70.",
+		"RSI14 is 44.8 and the neutral threshold is 50.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) != 0 {
 			t.Errorf("%q wrongly rejected: %v", l, bad)
@@ -185,6 +187,12 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"RSI14 chưa quá mua khi ở mức 50.",
 		"ADX14 không yếu với giá trị 25.",
 		"ATR14 là 2.3% giá, không dưới 2.5%.",
+		"RSI14 đang ở ngưỡng trung tính, hiện là 50.",
+		"RSI14 vượt ngưỡng quá mua, đang là 70.",
+		"RSI14 ở ngưỡng trung tính và hiện là 50.",
+		"RSI14 chưa tới ngưỡng quá mua và đang là 70.",
+		"RSI14 ở ngưỡng trung tính hiện là 50.",
+		"RSI14 nằm quanh ngưỡng trung tính khi đạt 50.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) == 0 {
 			t.Errorf("%q must be rejected", l)
