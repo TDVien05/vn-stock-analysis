@@ -131,7 +131,7 @@ var (
 	// In a body a threshold is explained in more ways than in a conclusion. A bare "hơn" reads as "more than",
 	// so every "<lower adjective> hơn" must be listed before it, in both lists.
 	bodyCmpRe    = regexp.MustCompile(`kém hơn|ít hơn|ít nhất|ít ra|ít nhiều|ít\s+\p{L}+(?:\s+\p{L}+)?\s+hơn|sâu hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|trên|vượt|ngưỡng|below|above|over|under|threshold|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?|hơn`)
-	bodyLowerCmp = regexp.MustCompile(`kém hơn|ít hơn|ít\s+\p{L}+(?:\s+\p{L}+)?\s+hơn|sâu hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
+	bodyLowerCmp = regexp.MustCompile(`kém hơn|ít hơn|ít\s+\p{L}+(?:\s+\p{L}+)?\s+hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
 	cmpNegatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not|neither|nor)\s+(?:nằm\s+|being\s+|be\s+)?$`)
 	// A failed check, or a value outside the band, states the threshold and nothing that can be compared here.
 	failedRe  = regexp.MustCompile(`fail(?:s|ed)?|outside|(?:không|chưa)\s+(?:đạt|vào|thuộc|tới|đến|thỏa|thoả|đáp ứng)|ngoài\s+(?:vùng|khoảng|ngưỡng)|not\s+(?:in|within|inside)`)
@@ -408,8 +408,8 @@ func (r *reader) windowOf(n cited, lo, hi int) (val int, ok bool) {
 			if i = len(l.vals) - 1 - i; between(n.end, l.start) {
 				continue
 			}
-		} else if between(l.end, n.start) {
-			continue
+		} else if between(l.end, n.start) || between(n.end, hi) {
+			continue // "...; -6,8% trong 120 phiên": the number names its own window
 		}
 		if i >= 0 && i < len(l.vals) {
 			return l.vals[i], true
@@ -644,13 +644,15 @@ func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool
 			dir, negated = 1, r.body && cmpNegatedRe.MatchString(ctx[:m[0]])
 			if lower.MatchString(w) {
 				dir = -1
+			} else if w == "sâu hơn" {
+				dir = 2 // deeper: larger in size, "âm 13,1%, sâu hơn ngưỡng -10%" or "ngưỡng 10%"
 			}
 		}
 	}
 	if !compared {
 		return neutral, r.body && r.thresholdCue(n, owner, ctx)
 	}
-	holds := dir == 0 || dir < 0 && real < tv || dir > 0 && real > tv || r.body && real == tv
+	holds := dir == 0 || dir < 0 && real < tv || dir == 1 && real > tv || dir == 2 && math.Abs(real) > math.Abs(tv) || r.body && real == tv
 	if negated {
 		holds = !holds || real == tv
 	}

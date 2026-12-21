@@ -293,10 +293,30 @@ func TestRound26Twins(t *testing.T) {
 		"The price has fallen 1.9% over 60 sessions.":                false,
 		"Over 60 sessions the price fell 8.0%, 3.6% below its peak.": false,
 		"Over 60 sessions the largest fall from the peak was 12.3%.": true,
+		// Review round 27.
+		"Giá thay đổi -1,9% và -3,6% trong 20 và 60 phiên; -6,8% trong 120 phiên.": true,
+		"Giá thay đổi -3,6% và -6,8% trong 60 và 120 phiên; -3,6% trong 20 phiên.": false,
 	} {
 		_, bad, _ := CheckBody(l, nil, richTechnical(), removed)
 		if ok != (len(bad) == 0) {
 			t.Errorf("%q: want ok=%v, bad=%v", l, ok, bad)
 		}
+	}
+}
+
+func TestDeeperComparesSize(t *testing.T) {
+	tech := richTechnical()
+	for l, ok := range map[string]bool{
+		"Khối lượng ròng 20 phiên âm 13,1%, sâu hơn ngưỡng 10%.":  true,
+		"Khối lượng ròng 20 phiên âm 13,1%, sâu hơn ngưỡng -10%.": true,
+	} {
+		_, bad, _ := CheckBody(l, nil, tech, removed)
+		if ok != (len(bad) == 0) {
+			t.Errorf("%q: want ok=%v, bad=%v", l, ok, bad)
+		}
+	}
+	tech.OBV20Pct = ptr(-5.0)
+	if _, bad, _ := CheckBody("Khối lượng ròng 20 phiên âm 5,0%, sâu hơn ngưỡng 10%.", nil, tech, removed); len(bad) == 0 {
+		t.Error("-5% is not deeper than -10%")
 	}
 }
