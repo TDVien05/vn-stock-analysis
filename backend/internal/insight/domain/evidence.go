@@ -128,8 +128,8 @@ var (
 	cmpRe     = regexp.MustCompile(`dưới|trên|vượt|ngưỡng|mức|below|above|over|under|threshold`)
 	lowerCmp  = regexp.MustCompile(`dưới|below|under`)
 	// In a body a threshold is explained in more ways than in a conclusion.
-	bodyCmpRe    = regexp.MustCompile(`không quá|dưới|trên|vượt|ngưỡng|below|above|over|under|threshold|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?|hơn`)
-	bodyLowerCmp = regexp.MustCompile(`kém hơn|ít hơn|không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
+	bodyCmpRe    = regexp.MustCompile(`kém hơn|ít hơn|yếu hơn|không quá|dưới|trên|vượt|ngưỡng|below|above|over|under|threshold|thấp hơn|nhỏ hơn|cao hơn|lớn hơn|tối đa|tối thiểu|ít nhất|từ\s*$|at most|at least|less than|lower than|more than|higher than|up to|exceeds?|[<>≤≥]=?|hơn`)
+	bodyLowerCmp = regexp.MustCompile(`kém hơn|ít hơn|yếu hơn|không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
 	cmpNegatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not|neither|nor)\s+(?:nằm\s+|being\s+|be\s+)?$`)
 	// A failed check, or a value outside the band, states the threshold and nothing that can be compared here.
 	failedRe      = regexp.MustCompile(`fail(?:s|ed)?|outside|(?:không|chưa)\s+(?:đạt|vào|thuộc|tới|đến|thỏa|thoả|đáp ứng)|ngoài\s+(?:vùng|khoảng|ngưỡng)|not\s+(?:in|within|inside)`)
@@ -566,7 +566,7 @@ func (r *reader) judgeAs(n cited) int {
 			got := n.sign
 			if got == 0 {
 				from := lo
-				if spec != nil && slices.ContainsFunc(r.nums, func(o cited) bool { return o.start >= lo && o.end <= spec.start }) {
+				if spec != nil && !afterFact(f.name) && slices.ContainsFunc(r.nums, func(o cited) bool { return o.start >= lo && o.end <= spec.start }) {
 					from = max(lo, spec.start) // "MACD 0,894 thấp hơn đường tín hiệu 0,959": the word is about the first number
 				}
 				got = direction(r.s[from:n.start], strings.HasPrefix(f.name, "vsIndex"))

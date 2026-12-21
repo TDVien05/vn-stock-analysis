@@ -179,6 +179,9 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"ADX14 là 19,9, không thỏa điều kiện từ 20 trở lên.",
 		"ADX14 is 19.9; the check for at least 20 failed.",
 		"ADX14 19,9 chỉ kém hơn 20 một chút.",
+		"RSI14 là 44,8, kém hơn ngưỡng 50.",
+		"RSI14 44,8, yếu hơn ngưỡng trung tính 50.",
+		"Giá 20,75 thấp hơn SMA20 0,5%.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) != 0 {
 			t.Errorf("%q wrongly rejected: %v", l, bad)
@@ -214,6 +217,8 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"Thay đổi giá -1,9% sau 20 thanh. Số liệu 60 và 120 thanh: -6,8% và -3,6%.",
 		"RSI14 hơn 70.",
 		"ADX14 kém hơn 15.",
+		"Giá 20,75 cao hơn SMA20 0,5%.",
+		"Giá 20,75 mạnh hơn VN-Index 3,5 điểm % trong 60 phiên.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) == 0 {
 			t.Errorf("%q must be rejected", l)
