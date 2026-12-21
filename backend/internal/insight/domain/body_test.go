@@ -278,3 +278,25 @@ func TestFallFromThePeakIsADrawdown(t *testing.T) {
 		t.Fatalf("the real drawdown was rejected: %v", bad)
 	}
 }
+
+// Review round 26: the twins of each keep line, so a fix that lets a right number through cannot let a wrong one through.
+// Known limit: "X% below its peak" after another indicator is read with that indicator (the mention before
+// the number wins), so a right drawdown there is removed; the safe side.
+func TestRound26Twins(t *testing.T) {
+	for l, ok := range map[string]bool{
+		"RSI14 44,8, ít nhất cao hơn ngưỡng 30.":                     true,
+		"RSI14 44,8, ít nhất cao hơn ngưỡng 50.":                     false,
+		"RSI14 44,8, ít ra cao hơn ngưỡng 30.":                       true,
+		"ATR14 2,3% giá, ít biến động hơn ngưỡng 2,5%.":              true,
+		"RSI14 44,8, ít biến động hơn ngưỡng 30.":                    false,
+		"The price has fallen 3.6% over 60 sessions.":                true,
+		"The price has fallen 1.9% over 60 sessions.":                false,
+		"Over 60 sessions the price fell 8.0%, 3.6% below its peak.": false,
+		"Over 60 sessions the largest fall from the peak was 12.3%.": true,
+	} {
+		_, bad, _ := CheckBody(l, nil, richTechnical(), removed)
+		if ok != (len(bad) == 0) {
+			t.Errorf("%q: want ok=%v, bad=%v", l, ok, bad)
+		}
+	}
+}
