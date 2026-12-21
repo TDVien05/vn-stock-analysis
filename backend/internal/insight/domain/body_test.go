@@ -44,6 +44,9 @@ func TestCheckBodyThresholdsAndCounts(t *testing.T) {
 		"Độ rộng Bollinger xếp hạng 18%, dưới ngưỡng 20 nên dải đang hẹp.",
 		"RSI14 có vượt ngưỡng 50 hay không là điều cần theo dõi.",
 		"MACD ở mức -0,131, histogram 0,031.",
+		"Từ đầu năm 2026 cổ phiếu này có RSI14 là 44.8.",
+		"In 2025 shares of this stock had RSI14 at 44.8.",
+		"Trong năm 2025 đồng thời RSI14 là 44.8.",
 	}
 	for _, l := range fine {
 		if _, bad, _ := CheckBody(l, nil, realTechnical(), removed); len(bad) != 0 {
@@ -209,10 +212,22 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 func TestParseNumberReadsBothSeparatorStyles(t *testing.T) {
 	for raw, want := range map[string]float64{
 		"0,131": 0.131, "1,234": 1234, "12,5": 12.5, "12,092,990": 12092990,
-		"1.234,5": 1234.5, "1,234.5": 1234.5, "911.500": 911.5,
+		"1.234,5": 1234.5, "1,234.5": 1234.5, "911.500": 911.5, "1.284,567": 1284.567,
 	} {
 		if v, _, ok := parseNumber(raw); !ok || v != want {
 			t.Errorf("parseNumber(%q) = %v, want %v", raw, v, want)
+		}
+	}
+}
+
+func TestReaderKeepsAGroupedNumberWithItsDecimals(t *testing.T) {
+	for line, want := range map[string]float64{
+		"vnindex đóng cửa 1.284,56 điểm.": 1284.56, "vnindex closed at 1,284.56 points.": 1284.56,
+		"giá trị 12.092.990 cổ phiếu.": 12092990, "vnindex 1.284.567 điểm.": 1284567,
+	} {
+		r := newReader(line, 0, nil, true)
+		if len(r.nums) != 1 || r.nums[0].value != want {
+			t.Errorf("%q: read %+v, want one number %v", line, r.nums, want)
 		}
 	}
 }

@@ -115,7 +115,8 @@ func hasFact(list []string, name string) bool {
 }
 
 var (
-	numberRe  = regexp.MustCompile(`\d{1,3}(?:[.,]\d{3}){2,}|\d+(?:[.,]\d+)?`) // grouped integers first
+	// Grouped numbers with a decimal part in the other separator (1.284,56 or 1,284.56) first, then grouped integers.
+	numberRe  = regexp.MustCompile(`\d{1,3}(?:\.\d{3})+,\d+|\d{1,3}(?:,\d{3})+\.\d+|\d{1,3}(?:[.,]\d{3}){2,}|\d+(?:[.,]\d+)?`)
 	windowRe  = regexp.MustCompile(`(\d+)[\s-]*(?:phiên|ngày|bars?|sessions?|days?)`)
 	maParamRe = regexp.MustCompile(`(?:sma|ma|đường trung bình)[\s(]*(\d+)`)
 	oscParam  = regexp.MustCompile(`(?:rsi|adx|atr|di)[\s(]*(\d+)`)
@@ -221,9 +222,9 @@ func parseNumber(raw string) (v float64, dec int, ok bool) {
 	s := raw
 	if strings.Count(s, ",")+strings.Count(s, ".") > 1 {
 		last := strings.LastIndexAny(s, ".,")
-		if sep := s[last : last+1]; strings.Count(s, sep) == 1 && len(s)-last-1 != 3 {
-			other := map[string]string{",": ".", ".": ","}[sep] // 1.234,5 or 1,234.5: the last one is the decimal
-			s = strings.ReplaceAll(s[:last], other, "") + "." + s[last+1:]
+		sep := s[last : last+1]
+		if other := map[string]string{",": ".", ".": ","}[sep]; strings.Count(s, sep) == 1 && strings.Contains(s, other) {
+			s = strings.ReplaceAll(s[:last], other, "") + "." + s[last+1:] // 1.234,5 or 1,234.5: the last one is the decimal
 		} else {
 			s = strings.NewReplacer(",", "", ".", "").Replace(s) // 12,092,990
 		}
@@ -308,7 +309,7 @@ func newReader(line string, bars int, facts []evFact, body bool) *reader {
 		}
 		v, dec, ok := parseNumber(line[m[0]:m[1]])
 		rest := strings.TrimLeft(line[m[1]:], " ")
-		if !ok || dec == 0 && v >= 1990 && v <= 2100 && !valueAfterRe.MatchString(rest) && unitOf(rest) == "" { // a year
+		if !ok || dec == 0 && v >= 1990 && v <= 2100 && !amountAfterRe.MatchString(rest) { // a year, unless "2030 tỷ"
 			continue
 		}
 		n := cited{text: line[m[0]:m[1]], start: m[0], end: m[1], value: v, dec: dec}
@@ -423,16 +424,17 @@ var priceFacts = []string{"lastClose", "sma*", "macd", "macdSignal", "macdHistog
 	"high*", "low*", "supportLine", "resistanceLine"}
 
 var (
-	thousandsRe      = regexp.MustCompile(`^[1-9]\d{0,2}\.\d{3}$`)                  // 911.500: a decimal or a Vietnamese thousands separator
-	commaThousandsRe = regexp.MustCompile(`^[1-9]\d{0,2},\d{3}$`)                   // 1,234: a thousands separator or a decimal comma
-	valueAfterRe     = regexp.MustCompile(`^(?:%|percent|cổ phiếu|cp\b|shares?\b)`) // "2030 cổ phiếu" is not a year
-	countRe          = regexp.MustCompile(`^(?:nhóm|tiêu chí|chỉ báo|tín hiệu|điểm|lý do|yếu tố|đường|groups?|criteria|criterion|indicators?|signals?|reasons?|factors?|points?)`)
-	ofRe             = regexp.MustCompile(`^(?:trên|out of|of)\s+[1-9]`) // "3 trên 5 tiêu chí"
-	hypRe            = regexp.MustCompile(`nếu|liệu|hay không|whether|if`)
-	cueRe            = regexp.MustCompile(`(?:ngưỡng|vùng|threshold|zone|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$|(?:mức|level)\s+$`)
-	rangeBefore      = regexp.MustCompile(`(\d+(?:[.,]\d+)?)(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*$`)
-	rangeAfter       = regexp.MustCompile(`^(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*(\d+(?:[.,]\d+)?)`)
-	valueRe          = regexp.MustCompile(`(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
+	thousandsRe      = regexp.MustCompile(`^[1-9]\d{0,2}\.\d{3}$`) // 911.500: a decimal or a Vietnamese thousands separator
+	commaThousandsRe = regexp.MustCompile(`^[1-9]\d{0,2},\d{3}$`)  // 1,234: a thousands separator or a decimal comma
+	// amountAfterRe: words after a number that only an amount takes ("năm 2026 cổ phiếu..." and "2025 đồng thời" are years).
+	amountAfterRe = regexp.MustCompile(`^(?:%|percent|nghìn tỷ|ngàn tỷ|tỷ|triệu|trillion|billion|million)`)
+	countRe       = regexp.MustCompile(`^(?:nhóm|tiêu chí|chỉ báo|tín hiệu|điểm|lý do|yếu tố|đường|groups?|criteria|criterion|indicators?|signals?|reasons?|factors?|points?)`)
+	ofRe          = regexp.MustCompile(`^(?:trên|out of|of)\s+[1-9]`) // "3 trên 5 tiêu chí"
+	hypRe         = regexp.MustCompile(`nếu|liệu|hay không|whether|if`)
+	cueRe         = regexp.MustCompile(`(?:ngưỡng|vùng|threshold|zone|range)\s+(?:[^\s.,;:!?]+\s+){0,2}$|(?:mức|level)\s+$`)
+	rangeBefore   = regexp.MustCompile(`(\d+(?:[.,]\d+)?)(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*$`)
+	rangeAfter    = regexp.MustCompile(`^(?:\s*(?:%|percent|billion|tỷ|đồng|vnd))*\s*(?:[-–−]|và|and|or|hoặc|to|đến)\s*(\d+(?:[.,]\d+)?)`)
+	valueRe       = regexp.MustCompile(`(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
 	// thrValueRe is a value claim about the threshold itself ("ngưỡng quá mua là 70"); group 1 is the gap.
 	thrValueRe = regexp.MustCompile(`(?:ngưỡng|threshold)((?:\s+[^\s.,;:!?]+){0,2})\s+(?:là|ở|bằng|đạt|chạm|is|at|equals|reaches)(?:\s+(?:mức|đúng|level))?\s*$`)
 	// claimGapRe in that gap turns it back into a claim about the value now ("ngưỡng rồi là 70").
