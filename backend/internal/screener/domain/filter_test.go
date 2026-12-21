@@ -42,10 +42,20 @@ func TestCriteriaNormalize(t *testing.T) {
 		{"price min>max", Criteria{MinPrice: f64(5), MaxPrice: f64(4)}, false},
 		{"change min>max", Criteria{MinChange: f64(1), MaxChange: f64(-1)}, false},
 		{"equal bounds", Criteria{MinChange: f64(1), MaxChange: f64(1)}, true},
+		{"sector only", Criteria{Sector: " Sector A "}, true},
+		{"blank sector only", Criteria{Sector: "  "}, false},
+		{"sector 80", Criteria{Sector: strings.Repeat("đ", 80)}, true},
+		{"sector 81", Criteria{Sector: strings.Repeat("đ", 81)}, false},
+		{"cap only", Criteria{MinCap: f64(1e9)}, true},
+		{"cap min>max", Criteria{MinCap: f64(5), MaxCap: f64(4)}, false},
+		{"cap nan", Criteria{MaxCap: &nan}, false},
 	} {
 		if _, err := c.c.Normalize(); (err == nil) != c.ok {
 			t.Errorf("%s: %v", c.name, err)
 		}
+	}
+	if s, _ := (Criteria{Sector: " Sector A "}).Normalize(); s.Sector != "Sector A" {
+		t.Errorf("sector not trimmed: %q", s.Sector)
 	}
 	got, _ := Criteria{MarketID: " sto ", Index: "vn30"}.Normalize()
 	if got.MarketID != "STO" || got.Index != "VN30" {

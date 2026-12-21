@@ -24,6 +24,7 @@ import (
 	insighthttp "stock-analysis/backend/internal/insight/adapter/in/http"
 	journalhttp "stock-analysis/backend/internal/journal/adapter/in/http"
 	markethttp "stock-analysis/backend/internal/market/adapter/in/http"
+	marketpg "stock-analysis/backend/internal/market/adapter/out/postgres"
 	marketredis "stock-analysis/backend/internal/market/adapter/out/redis"
 	marketapp "stock-analysis/backend/internal/market/application"
 	newshttp "stock-analysis/backend/internal/news/adapter/in/http"
@@ -143,16 +144,23 @@ func RunAPI(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	streamingQuery := marketapp.NewStreaming(marketredis.NewWatch(rdb))
 	stockQuery := marketapp.NewStockQuery(marketredis.NewStockCache(rdb)).
 		WithTracking(catalogSvc, catalog).WithDailySeries(marketredis.NewMarketCache(rdb))
+	companyStore, companyCache := marketpg.NewCompanyRepository(pool), marketredis.NewCompanyCache(rdb)
+	companyQuery := marketapp.NewCompanyService(companyStore, companyCache)
 	markethttp.Routes(v1, markethttp.Deps{
-		Log:       log,
-		Market:    marketQuery,
-		Feed:      marketapp.NewFeed(marketredis.NewMarketEvents(ctx, rdb)),
-		Stocks:    stockQuery,
-		Catalog:   catalogSvc,
-		Streaming: streamingQuery,
-		Board:     marketapp.NewBoardService(catalogSvc, marketredis.NewEODStore(rdb), stockQuery, streamingQuery),
-		Status:    marketStatus,
-		Corporate: marketapp.NewCorporateQuery(marketredis.NewCorporateCache(rdb)),
+		Log:           log,
+		Market:        marketQuery,
+		Feed:          marketapp.NewFeed(marketredis.NewMarketEvents(ctx, rdb)),
+		Stocks:        stockQuery,
+		Catalog:       catalogSvc,
+		Streaming:     streamingQuery,
+		Board:         marketapp.NewBoardService(catalogSvc, marketredis.NewEODStore(rdb), stockQuery, streamingQuery).WithCompanies(companyQuery),
+		Status:        marketStatus,
+		Corporate:     marketapp.NewCorporateQuery(marketredis.NewCorporateCache(rdb)),
+		Company:       companyQuery,
+		CompanyImport: marketapp.NewCompanyImporter(companyStore, companyCache, catalogSvc, log),
+		Auth:          authhttp.RequireAuth(authSvc),
+		Admin:         authhttp.RequireAdmin(),
+		UserID:        authhttp.UserID,
 	})
 
 	watchSvc := watchlist.NewService(

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -24,6 +25,8 @@ type BoardRow struct {
 	Volume     *int64
 	AvgValue20 *float64 // VND
 	Live       bool     // the price comes from the realtime stream
+	Sector     *string  // from the imported company profile
+	MarketCap  *float64 // VND: shares outstanding x Price x 1000; nil when either is unknown
 }
 
 // Limits are the reference and bounds a price is measured against. Zero ceiling/floor = not known.
@@ -108,6 +111,7 @@ const (
 	SortChange = "change"
 	SortVolume = "volume"
 	SortValue  = "value"
+	SortCap    = "cap"
 )
 
 // ErrInvalidBoardFilter is returned by BoardFilter.Validate.
@@ -120,26 +124,28 @@ type BoardFilter struct {
 	MinPrice, MaxPrice   *float64
 	MinChange, MaxChange *float64
 	MinVolume, MinValue  *float64
-	Sort                 string // "" = rank order with a query, else symbol
+	Sector               string   // exact match after trimming
+	MinCap, MaxCap       *float64 // market cap, VND
+	Sort                 string   // "" = rank order with a query, else symbol
 	Desc                 bool
 }
 
 // Validate checks enums and ranges: finite numbers, min not above max.
 func (f BoardFilter) Validate() error {
-	if f.Sort != "" && !slices.Contains([]string{SortSymbol, SortPrice, SortChange, SortVolume, SortValue}, f.Sort) {
+	if f.Sort != "" && !slices.Contains([]string{SortSymbol, SortPrice, SortChange, SortVolume, SortValue, SortCap}, f.Sort) {
 		return ErrInvalidBoardFilter
 	}
 	if f.MarketID != "" && !slices.Contains([]string{"STO", "STX", "UPX"}, f.MarketID) ||
 		f.GroupID != "" && !slices.Contains([]string{"ST", "EF"}, f.GroupID) ||
-		f.Index != "" && !ValidSymbol(f.Index) || len([]rune(f.Query)) > 60 {
+		f.Index != "" && !ValidSymbol(f.Index) || len([]rune(f.Query)) > 60 || len([]rune(strings.TrimSpace(f.Sector))) > MaxSectorRunes {
 		return ErrInvalidBoardFilter
 	}
-	for _, p := range []*float64{f.MinPrice, f.MaxPrice, f.MinChange, f.MaxChange, f.MinVolume, f.MinValue} {
+	for _, p := range []*float64{f.MinPrice, f.MaxPrice, f.MinChange, f.MaxChange, f.MinVolume, f.MinValue, f.MinCap, f.MaxCap} {
 		if p != nil && (math.IsNaN(*p) || math.IsInf(*p, 0)) {
 			return ErrInvalidBoardFilter
 		}
 	}
-	if above(f.MinPrice, f.MaxPrice) || above(f.MinChange, f.MaxChange) {
+	if above(f.MinPrice, f.MaxPrice) || above(f.MinChange, f.MaxChange) || above(f.MinCap, f.MaxCap) {
 		return ErrInvalidBoardFilter
 	}
 	return nil

@@ -47,6 +47,16 @@ type Alert struct {
 	CreatedAt       time.Time
 }
 
+type CompanyProfile struct {
+	Symbol            string
+	Sector            *string
+	SharesOutstanding *int64
+	Leaders           []byte
+	Shareholders      []byte
+	ImportedBy        pgtype.UUID
+	ImportedAt        time.Time
+}
+
 type JournalImage struct {
 	ID          string
 	TradeID     string

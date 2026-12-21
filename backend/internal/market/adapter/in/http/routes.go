@@ -23,6 +23,13 @@ type Deps struct {
 	Status in.MarketStatusQuery
 	// Corporate serves upcoming dividend and meeting events per symbol (optional).
 	Corporate in.CorporateQuery
+	// Company serves the imported company profiles (optional).
+	Company in.CompanyQuery
+	// CompanyImport and the admin middlewares turn on the admin routes /admin/market/company/* (all three needed).
+	CompanyImport in.CompanyImport
+	Auth          gin.HandlerFunc // checks the access token
+	Admin         gin.HandlerFunc // after Auth: only admins
+	UserID        func(*gin.Context) string
 }
 
 // Routes registers /market on the API group.
@@ -41,6 +48,16 @@ func Routes(v1 *gin.RouterGroup, d Deps) {
 	}
 	if d.Corporate != nil {
 		m.GET("/stocks/:symbol/events", NewCorporateHandler(d.Corporate, d.Log).Events)
+	}
+	if d.Company != nil {
+		ch := NewCompanyHandler(d.Company, d.CompanyImport, d.UserID, d.Log)
+		m.GET("/stocks/:symbol/company", ch.Get)
+		m.GET("/sectors", ch.Sectors)
+		if d.CompanyImport != nil && d.Auth != nil && d.Admin != nil && d.UserID != nil {
+			a := v1.Group("/admin/market/company", d.Auth, d.Admin)
+			a.GET("/template", ch.Template)
+			a.POST("/import", ch.Import)
+		}
 	}
 	if d.Catalog != nil {
 		m.GET("/catalog", NewCatalogHandler(d.Catalog, d.Log).Search)
