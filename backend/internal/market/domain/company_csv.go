@@ -38,6 +38,9 @@ func CompanyTemplate(locale string) []byte {
 func headerKey(s string) string { return strings.ToLower(strings.TrimSpace(norm.NFC.String(s))) }
 
 func headerOK(rec []string) bool {
+	for len(rec) > len(companyHeaderVI) && strings.TrimSpace(rec[len(rec)-1]) == "" {
+		rec = rec[:len(rec)-1] // Excel keeps empty columns that were once touched
+	}
 	if len(rec) != len(companyHeaderVI) {
 		return false
 	}
@@ -105,7 +108,7 @@ func ParseCompanyCSV(data []byte) ([]CompanyRow, []CompanyRowError, error) {
 func parseCompanyRow(rec []string) (Company, string) {
 	cell := func(i int) string {
 		if i < len(rec) {
-			return strings.TrimSpace(csvx.UnescapeText(strings.TrimSpace(rec[i])))
+			return strings.TrimSpace(norm.NFC.String(csvx.UnescapeText(strings.TrimSpace(rec[i]))))
 		}
 		return ""
 	}
@@ -142,10 +145,10 @@ func parseCompanyRow(rec []string) (Company, string) {
 	return c, ""
 }
 
-// parts splits a list cell on ';' and drops empty parts.
+// parts splits a list cell on ';' or a line break (Alt+Enter in Excel) and drops empty parts.
 func parts(s string) []string {
 	var out []string
-	for _, p := range strings.Split(s, ";") {
+	for _, p := range strings.FieldsFunc(s, func(r rune) bool { return r == ';' || r == '\n' || r == '\r' }) {
 		if p = strings.TrimSpace(p); p != "" {
 			out = append(out, p)
 		}
@@ -153,11 +156,11 @@ func parts(s string) []string {
 	return out
 }
 
-// parseLeaders reads "Name - Position; Name - Position", splitting each on its last " - ".
+// parseLeaders reads "Name - Position; Name - Position", splitting each on its first " - " (a person may hold two positions).
 func parseLeaders(s string) ([]Leader, bool) {
 	out := []Leader{}
 	for _, p := range parts(s) {
-		i := strings.LastIndex(p, " - ")
+		i := strings.Index(p, " - ")
 		if i < 0 {
 			return nil, false
 		}

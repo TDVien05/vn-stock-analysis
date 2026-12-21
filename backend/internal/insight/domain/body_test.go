@@ -185,6 +185,11 @@ func TestCheckBodyKeepsTheWaysGradesAreExplained(t *testing.T) {
 		"ATR14 ở mức 2,3% giá, biến động nhẹ hơn ngưỡng 2,5%.",
 		"ATR14 2,3% giá, hẹp hơn ngưỡng 4%.",
 		"ADX14 19,9, chậm hơn ngưỡng 25.",
+		// Review round 24: "hơn" before another word, ";" between listed values, "fallen" for a price change.
+		"ATR14 2,3% giá, ít biến động hơn ngưỡng 2,5%.",
+		"Thay đổi giá 20, 60 và 120 phiên lần lượt là -1,9%; -3,6% và -6,8%.",
+		"The price has fallen 3.6% over 60 sessions.",
+		"The price falls 1.9% over 20 bars.",
 	} {
 		if _, bad, _ := CheckBody(l, nil, richTechnical(), removed); len(bad) != 0 {
 			t.Errorf("%q wrongly rejected: %v", l, bad)

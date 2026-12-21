@@ -35,7 +35,7 @@ func TestParseCompanyHappyPathVietnamese(t *testing.T) {
 	}
 	a := rows[0].Company
 	if a.Symbol != "ZZZ1" || *a.Sector != "Ngành A" || *a.SharesOutstanding != 1500000 || len(a.Leaders) != 2 ||
-		a.Leaders[1] != (Leader{"Trần B - Phó", "Tổng giám đốc"}) || a.Leaders[0].Position != "Chủ tịch HĐQT" {
+		a.Leaders[1] != (Leader{"Trần B", "Phó - Tổng giám đốc"}) || a.Leaders[0].Position != "Chủ tịch HĐQT" {
 		t.Fatalf("%+v", a)
 	}
 	if a.Shareholders[0] != (Shareholder{"Công ty X", 12.5}) || a.Shareholders[1].Percent != 5 {
@@ -161,5 +161,22 @@ func TestMarketCap(t *testing.T) {
 	zero := 0.0
 	if MarketCap(nil, &p) != nil || MarketCap(&s, nil) != nil || MarketCap(&s, &zero) != nil {
 		t.Fatal("unknown input must give unknown cap")
+	}
+}
+
+func TestParseCompanyAcceptsWhatExcelSaves(t *testing.T) {
+	// A trailing empty column, line breaks inside a cell (Alt+Enter) and a sector typed in decomposed Unicode.
+	in := strings.TrimRight(viHeader, "\n") + ";\n" +
+		"ZZZ1;Nga\u0300nh A;;\"A - Chủ tịch\nB - TGĐ\";\"X: 10%\r\nY: 5%\";\n"
+	rows, bad := parse(t, in)
+	if len(bad) != 0 || len(rows) != 1 {
+		t.Fatalf("%v %d", bad, len(rows))
+	}
+	c := rows[0].Company
+	if *c.Sector != "Ngành A" {
+		t.Fatalf("sector %q", *c.Sector)
+	}
+	if len(c.Leaders) != 2 || c.Leaders[1] != (Leader{"B", "TGĐ"}) || len(c.Shareholders) != 2 || c.Shareholders[0].Percent != 10 {
+		t.Fatalf("%+v", c)
 	}
 }

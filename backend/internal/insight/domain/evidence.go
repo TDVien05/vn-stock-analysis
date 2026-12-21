@@ -95,7 +95,8 @@ var mentionDefs = func() []mentionDef {
 		def(`hỗ trợ|support`, false, "supportLine", "closeVsSupportPct"),
 		def(`kháng cự|resistance`, false, "resistanceLine", "closeVsResistancePct"),
 		def(`vn-?index|thị trường chung|vsindex\w*`, false, "vsIndex*"),
-		def(`sụt giảm|mức sụt|drawdown\w*|maxdrawdownpct|mức giảm (?:lớn|sâu) nhất|(?:mức )?giảm tối đa|sụt tối đa|fall(?:s|en)?`, false, "maxDrawdownPct", "drawdownFromPeakPct"),
+		def(`sụt giảm|mức sụt|drawdown\w*|maxdrawdownpct|mức giảm (?:lớn|sâu) nhất|(?:mức )?giảm tối đa|sụt tối đa`, false, "maxDrawdownPct", "drawdownFromPeakPct"),
+		def(`fall(?:s|en)?`, false, "maxDrawdownPct", "drawdownFromPeakPct", "change*"), // "a 12% fall from the peak", "the price has fallen 3.6%"
 		def(`đỉnh|cao nhất|high(?:est|s)?\d*`, false, "high*", "closeVsHigh*", "closeInRange60Pct", "maxDrawdownPct", "drawdownFromPeakPct"),
 		def(`đáy|thấp nhất|low(?:est|s)?\d*`, false, "low*", "closeVsLow*", "closeInRange60Pct"),
 		withBodyThr(def(`vùng|biên|range\d*|vị trí|closeinrange\w*`, false, "closeInRange60Pct"), "closeInRange60Pct", 0, 20, 50, 80, 100),
@@ -133,9 +134,10 @@ var (
 	bodyLowerCmp = regexp.MustCompile(`kém hơn|ít hơn|yếu hơn|hẹp hơn|nhẹ hơn|chậm hơn|ngắn hơn|không quá|dưới|below|under|thấp hơn|nhỏ hơn|tối đa|at most|less than|lower than|up to|[<≤]`)
 	cmpNegatedRe = regexp.MustCompile(`(?:^|[^\p{L}])(?:không|chưa|not|neither|nor)\s+(?:nằm\s+|being\s+|be\s+)?$`)
 	// A failed check, or a value outside the band, states the threshold and nothing that can be compared here.
-	failedRe      = regexp.MustCompile(`fail(?:s|ed)?|outside|(?:không|chưa)\s+(?:đạt|vào|thuộc|tới|đến|thỏa|thoả|đáp ứng)|ngoài\s+(?:vùng|khoảng|ngưỡng)|not\s+(?:in|within|inside)`)
-	nextNumRe     = regexp.MustCompile(`^\s*\d`)
-	sentenceEndRe = regexp.MustCompile(`[.;!?](?:\s|$)`)
+	failedRe  = regexp.MustCompile(`fail(?:s|ed)?|outside|(?:không|chưa)\s+(?:đạt|vào|thuộc|tới|đến|thỏa|thoả|đáp ứng)|ngoài\s+(?:vùng|khoảng|ngưỡng)|not\s+(?:in|within|inside)`)
+	nextNumRe = regexp.MustCompile(`^\s*\d`)
+	// Not ";": Vietnamese lists values with it ("-1,9%; -3,6% và -6,8%").
+	sentenceEndRe = regexp.MustCompile(`[.!?](?:\s|$)`)
 	failedAfterRe = regexp.MustCompile(`^%?\s*(?:failed|fails|was not met|is not met|không đạt|chưa đạt)`) // "the check for below 2.5% failed"
 	windowListRe  = regexp.MustCompile(`\d+(?:-?\s*(?:,\s*(?:and|và)?|/|and|và|or|hoặc|hay)\s*\d+)+[\s-]*(?:daily\s+)?(?:phiên|ngày|thanh(?:\s+ngày)?|bars?|sessions?|days?)`)
 	intRe         = regexp.MustCompile(`\d+`)
@@ -638,7 +640,8 @@ func (r *reader) threshold(n cited, spec *mention, lo, hi int) (res int, ok bool
 			continue // "over 20 sessions": it compares with another number
 		}
 		compared = true
-		if w := ctx[m[0]:m[1]]; w != "ngưỡng" && w != "mức" && w != "threshold" {
+		if w := ctx[m[0]:m[1]]; w != "ngưỡng" && w != "mức" && w != "threshold" && (w != "hơn" || strings.TrimSpace(ctx[m[1]:]) == "") {
+			// a bare "hơn" gives a direction only right before the number ("RSI14 hơn 70"): "sâu hơn ngưỡng -10%" may be lower
 			dir, negated = 1, r.body && cmpNegatedRe.MatchString(ctx[:m[0]])
 			if lower.MatchString(w) {
 				dir = -1

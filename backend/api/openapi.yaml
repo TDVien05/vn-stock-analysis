@@ -484,8 +484,8 @@ paths:
         Body is the raw CSV (Content-Type text/csv), UTF-8 (a BOM is fine), at most 1 MB and 3000 data rows. One fixed header row (see the
         template); the delimiter is detected from it. Columns: Mã (listed symbol, required, one row per symbol); Ngành (free text, up to 80
         characters); Số cổ phiếu lưu hành (whole number > 0, groups of 3 allowed: 1.500.000); Ban lãnh đạo (`Name - Position; Name - Position`,
-        split on `;` then on the last ` - `, up to 20 people, name up to 120 and position up to 80 characters); Cổ đông lớn
-        (`Name: 12,5%; Name: 5`, split on `;` then on the last `:`, `%` optional, decimal `,` or `.`, each > 0 and <= 100, total <= 100.01, up
+        split on `;` or a line break then on the first ` - `, up to 20 people, name up to 120 and position up to 80 characters); Cổ đông lớn
+        (`Name: 12,5%; Name: 5`, split on `;` or a line break then on the last `:`, `%` optional, decimal `,` or `.`, each > 0 and <= 100, total <= 100.01, up
         to 20). An empty cell means unknown; a row needs at least one cell besides Mã. A text cell that starts with = + - @ tab or CR needs a
         leading apostrophe (it is removed). Each symbol in the file has its whole profile replaced (an empty cell clears the field); symbols
         not in the file are untouched. One bad row rejects the file and writes nothing. With dryRun=true nothing is written either way.

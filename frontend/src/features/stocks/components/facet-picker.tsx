@@ -66,6 +66,10 @@ export function FacetPicker({
             className="h-9"
           >
             <option value="">{t('allSectors')}</option>
+            {/* a saved filter may name a sector a later import removed: keep it visible so it can be cleared */}
+            {value.sector && !sectors.data.some((x) => x.sector === value.sector) && (
+              <option value={value.sector}>{t('sectorOption', { sector: value.sector, count: 0 })}</option>
+            )}
             {sectors.data.map((x) => (
               <option key={x.sector} value={x.sector}>
                 {t('sectorOption', { sector: x.sector, count: x.count })}
