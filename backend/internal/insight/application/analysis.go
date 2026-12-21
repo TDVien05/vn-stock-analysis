@@ -67,10 +67,14 @@ func (s *Service) load(ctx context.Context, symbol string) (string, *domain.Tech
 	if tech == nil {
 		return "", nil, unknown, domain.ErrNoData
 	}
+	var sessions []time.Time // VNINDEX has a daily bar on every real session
 	if idx, err := s.Candles.Index(ctx); err != nil {
 		s.Log.Warn("index history unavailable, reading goes on without the comparison", "symbol", sym, "err", err)
 	} else {
 		tech.CompareIndex(h.Candles, idx.Candles)
+		for _, c := range idx.Candles {
+			sessions = append(sessions, c.Time)
+		}
 	}
 	data := s.dataStatus(ctx, sym, tech, h.FetchedAt)
 	if domain.BarPartial(data.State, tech.LastDate, h.FetchedAt, s.Now()) {
@@ -80,7 +84,7 @@ func (s *Service) load(ctx context.Context, symbol string) (string, *domain.Tech
 			s.Log.Warn("intraday history unavailable, no volume ratio", "symbol", sym, "err", err)
 			ih = domain.History{}
 		}
-		tech.SameTimeVolume(ih) // an empty history leaves the ratio nil
+		tech.SameTimeVolume(ih, sessions) // an empty history leaves the ratio nil
 	}
 	return sym, tech, data, nil
 }

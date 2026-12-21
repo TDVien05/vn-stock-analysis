@@ -40,3 +40,21 @@ it('moves keyboard focus off a deleted filter to its neighbour, then to the name
   await userEvent.click(await del('b'));
   await waitFor(() => expect(document.getElementById('s-name')).toHaveFocus());
 });
+
+it('gives the focus back to the delete button when the delete fails', async () => {
+  let fail: (e: Error) => void = () => {};
+  h.deleteFilter.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+  render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SavedFilters current={{}} onApply={() => {}} />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  );
+  const x = await screen.findByRole('button', { name: 'Delete filter Filter a' });
+  await userEvent.click(x);
+  await waitFor(() => expect(x).toBeDisabled());
+  x.blur(); // what a browser does to a focused button that becomes disabled
+  fail(new Error('boom'));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Delete filter Filter a' })).toHaveFocus());
+});

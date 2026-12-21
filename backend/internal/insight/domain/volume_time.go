@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"maps"
 	"slices"
 	"time"
 )
@@ -37,10 +38,13 @@ func BarPartial(state DataState, bar, fetched, now time.Time) bool {
 
 // SameTimeVolume replaces the volume ratio with a fair one for a partial bar: the volume of today's
 // completed 15-minute bars (bar start + 15 minutes <= the time intraday was cached) over the mean, across
-// the previous 20 sessions, of their volume up to the same time of day. A slot with no trade counts as 0.
-// Today is the date of the last daily bar. The ratio stays nil, never the full-day figure, when there
-// are fewer than 10 earlier sessions, no bar today, a zero mean, or the cache is older than that day.
-func (t *Technical) SameTimeVolume(intraday History) {
+// the previous 20 sessions, of their volume up to the same time of day. A slot with no trade counts as 0,
+// and so does a whole session with no trade: sessions (the index's daily bar times, which exist for every
+// real session) name those days, but only after the earliest intraday date, before which nothing is known.
+// Without sessions only dates with an intraday bar count. Today is the date of the last daily bar. The
+// ratio stays nil, never the full-day figure, when there are fewer than 10 earlier sessions, no bar
+// today, a zero mean, or the cache is older than that day.
+func (t *Technical) SameTimeVolume(intraday History, sessions []time.Time) {
 	t.VolumeBasis, t.VolumeRatio20, t.VolumeAsOf = VolumeSameTime, nil, ""
 	today := day(t.LastDate)
 	var cut time.Duration // time of day up to which bars count
@@ -62,6 +66,14 @@ func (t *Technical) SameTimeVolume(intraday History) {
 		}
 	}
 	todayKey := today.Format(dayLayout)
+	if len(sums) > 0 {
+		first := slices.Min(slices.Collect(maps.Keys(sums))) // the earliest date may be cut short by the lookback
+		for _, s := range sessions {
+			if k := day(s).Format(dayLayout); k > first && k < todayKey {
+				sums[k] += 0
+			}
+		}
+	}
 	soFar, ok := sums[todayKey]
 	if !ok {
 		return

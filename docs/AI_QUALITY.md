@@ -145,7 +145,7 @@ Thứ tự đề xuất sau P1-P8: **chạy Q4 lấy baseline → Q13 → Q2**, 
 
 **Cách làm** (cần trạng thái nến của P1): đơn giản nhất là tính chỉ báo và nhận định chỉ trên các phiên **đã đóng**. **Hỏi trước** vì bảng số sẽ không còn chạy theo giá trong phiên. FE ghi rõ nhận định dùng số liệu đến ngày nào.
 
-**Đã làm** (không chọn cách "chỉ tính phiên đã đóng": bảng số vẫn chạy theo giá): nhận định gắn với bộ số lúc viết, trả kèm `technical`, `generatedAt` và `data` của lúc đó; cache khoá chỉ theo yêu cầu của người đọc và dùng lại khi cùng nến cuối, cùng trạng thái, chưa quá 6 giờ và `Moved` sai; FE ghi "Phân tích lúc", liệt kê số đã dùng và báo khi số liệu trực tiếp đã đổi đáng kể. Khối lượng trong phiên so với cùng thời điểm của 20 phiên trước bằng nến 15 phút của từng mã (worker `MARKET_STOCK_INTRADAY_POLL`), vị từ `BarPartial`. Khối lượng ròng 20 phiên vẫn tính cả nến đang chạy, chưa đổi.
+**Đã làm** (không chọn cách "chỉ tính phiên đã đóng": bảng số vẫn chạy theo giá): nhận định gắn với bộ số lúc viết, trả kèm `technical`, `generatedAt` và `data` của lúc đó; cache khoá chỉ theo yêu cầu của người đọc và dùng lại khi cùng nến cuối, cùng trạng thái, chưa quá 6 giờ và `Moved` sai; FE ghi "Phân tích lúc", liệt kê số đã dùng và báo khi số liệu trực tiếp đã đổi đáng kể. Khối lượng trong phiên so với cùng thời điểm của 20 phiên trước bằng nến 15 phút của từng mã (worker `MARKET_STOCK_INTRADAY_POLL`), vị từ `BarPartial`; phiên mã không có giao dịch nào (lấy từ nến ngày VNINDEX) tính là 0. Khối lượng ròng 20 phiên vẫn tính cả nến đang chạy, chưa đổi.
 
 **Tiêu chí xong**: nhận định và bảng số không bao giờ hiện hai bộ số khác nhau mà không ghi chú.
 

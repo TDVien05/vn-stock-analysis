@@ -33,7 +33,7 @@ func TestSameTimeVolumeAgainstTheSameTimeOfEarlierSessions(t *testing.T) {
 	bars := intradayOf(12, 100)
 	bars = append(bars, session(13, 300, 0, 8)...)
 	tech := partialTech(13)
-	tech.SameTimeVolume(History{Candles: bars, FetchedAt: at(13, 11, 2)})
+	tech.SameTimeVolume(History{Candles: bars, FetchedAt: at(13, 11, 2)}, nil)
 	// Completed by 11:02: 8 bars today = 2400; earlier sessions up to 11:02 = 8 bars x 100 = 800 each.
 	near(t, "ratio", tech.VolumeRatio20, 3)
 	if tech.VolumeBasis != VolumeSameTime || tech.VolumeAsOf != "11:00" {
@@ -41,7 +41,7 @@ func TestSameTimeVolumeAgainstTheSameTimeOfEarlierSessions(t *testing.T) {
 	}
 	// A bar that has not finished is left out: at 10:59 the 10:45 bar is still going.
 	tech = partialTech(13)
-	tech.SameTimeVolume(History{Candles: bars, FetchedAt: at(13, 10, 59)})
+	tech.SameTimeVolume(History{Candles: bars, FetchedAt: at(13, 10, 59)}, nil)
 	near(t, "ratio without the unfinished bar", tech.VolumeRatio20, 7*300.0/(7*100))
 	if tech.VolumeAsOf != "10:45" {
 		t.Fatalf("as of %q", tech.VolumeAsOf)
@@ -57,7 +57,7 @@ func TestSameTimeVolumeCountsMissingSlotsAsZero(t *testing.T) {
 	}
 	bars = append(bars, session(13, 100, 0, 2)...)
 	tech := partialTech(13)
-	tech.SameTimeVolume(History{Candles: bars, FetchedAt: at(13, 11, 0)})
+	tech.SameTimeVolume(History{Candles: bars, FetchedAt: at(13, 11, 0)}, nil)
 	near(t, "ratio", tech.VolumeRatio20, 200.0/400)
 }
 
@@ -72,7 +72,7 @@ func TestSameTimeVolumeNeedsEnoughHistory(t *testing.T) {
 	}
 	for name, h := range cases {
 		tech := partialTech(13)
-		tech.SameTimeVolume(h)
+		tech.SameTimeVolume(h, nil)
 		if tech.VolumeRatio20 != nil || tech.VolumeBasis != VolumeSameTime || tech.VolumeAsOf != "" {
 			t.Errorf("%s: ratio %v basis %s asOf %q (never the full-day figure)", name, tech.VolumeRatio20, tech.VolumeBasis, tech.VolumeAsOf)
 		}
@@ -90,7 +90,7 @@ func TestSameTimeVolumeUsesOnlyTheLatestTwentySessions(t *testing.T) {
 	}
 	bars = append(bars, session(26, 100, 0, 8)...)
 	tech := partialTech(26)
-	tech.SameTimeVolume(History{Candles: bars, FetchedAt: at(26, 11, 0)})
+	tech.SameTimeVolume(History{Candles: bars, FetchedAt: at(26, 11, 0)}, nil)
 	near(t, "ratio", tech.VolumeRatio20, 1)
 }
 
@@ -118,5 +118,42 @@ func TestBarPartial(t *testing.T) {
 		if got := BarPartial(tc.state, tc.bar, tc.fetched, now); got != tc.want {
 			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
 		}
+	}
+}
+
+func TestSameTimeVolumeCountsNoTradeSessionsFromTheIndexAsZero(t *testing.T) {
+	var sessions []time.Time
+	var candles []Candle
+	for d := 1; d <= 12; d++ {
+		sessions = append(sessions, at(d, 0, 0))
+		if d == 5 || d == 9 { // the stock did not trade at all on these sessions
+			continue
+		}
+		candles = append(candles, session(d, 100, 0, 8)...)
+	}
+	candles = append(candles, session(13, 100, 0, 8)...)
+	tech := partialTech(13)
+	tech.SameTimeVolume(History{Candles: candles, FetchedAt: at(13, 11, 0)}, sessions)
+	// 10 trading sessions x 800 over 12 sessions; today 800.
+	near(t, "ratio", tech.VolumeRatio20, 800/(8000.0/12))
+	tech = partialTech(13)
+	tech.SameTimeVolume(History{Candles: candles, FetchedAt: at(13, 11, 0)}, nil)
+	near(t, "ratio without the index", tech.VolumeRatio20, 1)
+}
+
+func TestSameTimeVolumeIgnoresIndexSessionsBeforeTheEarliestIntradayDate(t *testing.T) {
+	var sessions []time.Time
+	for d := 1; d <= 12; d++ {
+		sessions = append(sessions, at(d, 0, 0))
+	}
+	candles := session(8, 100, 0, 8) // intraday starts on day 8: days 1-7 have no data, not zero volume
+	for d := 9; d <= 12; d++ {
+		candles = append(candles, session(d, 100, 0, 8)...)
+	}
+	candles = append(candles, session(13, 100, 0, 8)...)
+	tech := partialTech(13)
+	tech.SameTimeVolume(History{Candles: candles, FetchedAt: at(13, 11, 0)}, sessions)
+	if tech.VolumeRatio20 != nil { // only 5 usable sessions (8..12), fewer than 10
+		t.Fatalf("ratio %v, want nil", *tech.VolumeRatio20)
 	}
 }

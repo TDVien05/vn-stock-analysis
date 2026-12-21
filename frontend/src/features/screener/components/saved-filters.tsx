@@ -41,12 +41,16 @@ export function SavedFilters({ current, onApply }: { current: Criteria; onApply:
     save.mutate({ name: name.trim(), criteria: current }, { onSuccess: () => setName('') });
   };
   const list = filters.data?.filters ?? [];
-  // After a delete the row is gone: focus the neighbour's apply button, else the name input.
+  // After a delete the row is gone: focus the neighbour's apply button, else the name input. A failed
+  // delete gives the focus back to its own button, which the browser dropped while it was disabled.
   const del = (id: string, next: string | null) =>
     remove.mutate(id, {
       onSuccess: () => {
         if (next) refocus.current = next;
         else document.getElementById('s-name')?.focus();
+      },
+      onError: () => {
+        refocus.current = `x:${id}`;
       },
     });
 
@@ -72,6 +76,11 @@ export function SavedFilters({ current, onApply }: { current: Criteria; onApply:
               </button>
               <button
                 type="button"
+                ref={(el) => {
+                  if (!el || el.disabled || refocus.current !== `x:${f.id}`) return;
+                  refocus.current = null;
+                  el.focus();
+                }}
                 aria-label={t('saved.remove', { name: f.name })}
                 disabled={remove.isPending}
                 onClick={() => del(f.id, (list[i + 1] ?? list[i - 1])?.id ?? null)}
