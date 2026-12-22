@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Button, FieldError, Input, Label, Panel, Segmented, Select } from '@/shared/components/ui';
-import { formatNumber } from '@/shared/utils/format';
+import { formatVnd } from '@/shared/utils/format';
 import { errorKey } from '../lib/errors';
 import { defaultCharges, parseWhole } from '../lib/money';
 import { EMOTIONS, type Trade, type TradeInput } from '../types';
@@ -138,8 +138,8 @@ export function TradeForm({
   };
 
   const hints: Partial<Record<Checked, string>> = {
-    price: price !== null ? `${formatNumber(locale, price)} ₫` : t('form.priceHint'),
-    quantity: price && quantity ? `${t('form.value')}: ${formatNumber(locale, price * quantity)} ₫` : undefined,
+    price: price !== null ? formatVnd(locale, price) : t('form.priceHint'),
+    quantity: price && quantity ? `${t('form.value')}: ${formatVnd(locale, price * quantity)}` : undefined,
   };
   const field = (k: Checked) => {
     const error = errors[k];

@@ -343,7 +343,7 @@
       "noData": "No data yet",
       "high": "High",
       "low": "Low",
-      "value": "Value (VND)",
+      "value": "Value (VND bn)",
       "breadth": "Breadth",
       "updated": "Updated {time} · Source DNSE",
       "source": "Source: DNSE LightSpeed API"
@@ -698,7 +698,7 @@
     "errors": {
       "generic": "Something went wrong, try again later.",
       "no_data": "This symbol has no price history yet. If it is valid, the system is fetching it and the page reloads by itself.",
-      "llm_not_configured": "The AI feature is not turned on.",
+      "llm_not_configured": "The AI feature is not available right now.",
       "llm_failed": "The AI model could not answer, try again later.",
       "advice_blocked": "The AI wrote content that is not allowed (entry/exit prices or recommendations), so the answer was blocked. You can try again.",
       "rate_limited": "Too many requests, try again in a few minutes.",
@@ -814,12 +814,12 @@
       "validation_error": "The symbol is not valid.",
       "unknown_symbol": "This symbol is not in the listing.",
       "catalog_unavailable": "The listing is not ready yet, try again in a few minutes.",
-      "news_not_configured": "News is not configured.",
+      "news_not_configured": "News is not available right now.",
       "news_quota": "Today's news search allowance is used up, try again tomorrow.",
       "news_busy": "News search is busy, try again in a minute.",
       "news_failed": "Could not search the news right now, try again later.",
       "no_news": "There is no news to summarize yet.",
-      "llm_not_configured": "The AI model is not configured.",
+      "llm_not_configured": "The AI feature is not available right now.",
       "llm_failed": "The AI model could not answer, try again later.",
       "rate_limited": "Too many requests, try again in a few minutes."
     },
@@ -947,7 +947,7 @@
       "image_type": "Only PNG, JPEG or WebP images.",
       "image_too_large": "The image is too large.",
       "nothing_to_review": "At least one sell order is needed for a review.",
-      "llm_not_configured": "No AI model is configured.",
+      "llm_not_configured": "The AI feature is not available right now.",
       "llm_failed": "The AI could not answer. Try again later.",
       "rate_limited": "Too many requests. Wait a moment.",
       "generic": "Something went wrong. Try again.",
@@ -1018,7 +1018,7 @@
       "buy": "Buy {symbol}",
       "sell": "Sell {symbol}",
       "lot": "Quantity must be a multiple of {lot}.",
-      "filled": "Filled: {side} {quantity} {symbol} at {price} ₫."
+      "filled": "Filled: {side} {quantity} {symbol} at {price}."
     },
     "holdings": {
       "title": "Virtual holdings",

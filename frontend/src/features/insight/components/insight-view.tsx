@@ -158,8 +158,8 @@ function SymbolInsight({ symbol }: { symbol: string }) {
   const s = snap.data;
   return (
     <div className="space-y-4">
-      <div className="grid items-stretch gap-4 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
+      <div className="grid items-stretch gap-4 xl:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
           <Panel title={t('data', { symbol })}>
             <div className="mt-3 space-y-5">
               <DataNotice status={s.data} lastDate={s.technical.lastDate} />
@@ -177,7 +177,7 @@ function SymbolInsight({ symbol }: { symbol: string }) {
             />
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-4 self-start lg:col-span-5">
+        <div className="flex min-w-0 flex-col gap-4 self-start xl:col-span-5">
           {/* Keyed by the user: a reading and answers are private, so they go with the session. */}
           <Reading
             key={`reading-${user?.id ?? 'guest'}`}

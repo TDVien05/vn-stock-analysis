@@ -12,6 +12,10 @@ import { Pnl, STICKY_CELL, STICKY_HEAD, ScrollTable } from '@/shared/components/
 const head = 'px-2 py-2 font-medium';
 const STAT_TERMS: Partial<Record<string, GlossaryId>> = { total: 'realized', winRate: 'winRate' };
 const cell = 'num px-2 py-2 text-right';
+// The strategy table fits a phone without scrolling: tighter cells, flush at both ends.
+const tagX = 'px-1.5 @max-[24rem]:first:pl-0 @max-[24rem]:last:pr-0 @min-[24rem]:px-2';
+const tagHead = `${tagX} py-2 font-medium`;
+const tagCell = `num ${tagX} py-2 text-right`;
 
 export function Holdings({ journal }: { journal: Journal }) {
   const t = useTranslations('journal');
@@ -23,7 +27,7 @@ export function Holdings({ journal }: { journal: Journal }) {
         <p className="mt-3 text-sm text-text-muted">{t('holdings.empty')}</p>
       ) : (
         <ScrollTable label={t('holdings.title')} className="mt-3">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full min-w-[480px] text-sm">
             <thead className="bg-surface-2 text-xs text-text-muted">
               <tr className="border-b border-hairline">
                 <th className={`${head} ${STICKY_HEAD} text-left`}>{t('form.symbol')}</th>
@@ -50,7 +54,7 @@ export function Holdings({ journal }: { journal: Journal }) {
                   <td className={cell}>{formatNumber(locale, h.avgCost)}</td>
                   <td className={cell}>{amount(h.last)}</td>
                   <td className={cell}>{amount(h.value)}</td>
-                  <td className="whitespace-nowrap px-2 py-2 text-right">
+                  <td className="px-2 py-2 text-right">
                     <Pnl value={h.unrealized} percent={h.unrealizedPct} locale={locale} />
                   </td>
                 </tr>
@@ -120,27 +124,27 @@ export function Statistics({ journal }: { journal: Journal }) {
             </div>
           )}
           {journal.byTag.length > 0 && (
-            <ScrollTable label={t('byTag')} className="mt-6">
+            <ScrollTable label={t('byTag')} className="@container mt-6">
               <table className="w-full text-sm">
                 <thead className="text-xs text-text-muted">
                   <tr className="border-b border-hairline">
-                    <th className={`${head} text-left`}>{t('byTag')}</th>
-                    <th className={`${head} text-right`}>{t('count')}</th>
-                    <th className={`${head} text-right`}>
+                    <th className={`${tagHead} text-left`}>{t('byTag')}</th>
+                    <th className={`${tagHead} text-right`}>{t('count')}</th>
+                    <th className={`${tagHead} text-right`}>
                       <Term id="winRate">{t('winRate')}</Term>
                     </th>
-                    <th className={`${head} text-right`}>{t('total')}</th>
+                    <th className={`${tagHead} text-right`}>{t('total')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {journal.byTag.map((g) => (
                     <tr key={g.tag} className="border-b border-hairline last:border-0">
-                      <td className="min-w-22 px-2 py-2 wrap-anywhere">{g.tag}</td>
-                      <td className={cell}>{g.count}</td>
-                      <td className={cell}>
+                      <td className={`min-w-18 @min-[24rem]:min-w-22 ${tagX} py-2 wrap-anywhere`}>{g.tag}</td>
+                      <td className={tagCell}>{g.count}</td>
+                      <td className={tagCell}>
                         {g.winRate === null ? '—' : `${formatNumber(locale, g.winRate, 1)}%`}
                       </td>
-                      <td className="px-2 py-2 text-right">
+                      <td className={tagCell}>
                         <Pnl value={g.total} locale={locale} />
                       </td>
                     </tr>

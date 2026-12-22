@@ -36,8 +36,8 @@ export function ScreenerView() {
         <h1 className="text-xl font-semibold tracking-tight">{t('title')}</h1>
         <p className="mt-1 text-sm text-text-muted">{t('subtitle')}</p>
       </header>
-      <div className="grid items-start gap-4 lg:grid-cols-12">
-        <Panel title={t('criteria')} className="lg:col-span-8">
+      <div className="grid items-start gap-4 xl:grid-cols-12">
+        <Panel title={t('criteria')} className="xl:col-span-8">
           <form onSubmit={submit} noValidate className="mt-3 space-y-4">
             <FacetPicker value={criteria} onChange={(v) => setCriteria(compact(v))} />
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -70,7 +70,7 @@ export function ScreenerView() {
             </div>
           </form>
         </Panel>
-        <div className="lg:col-span-4">
+        <div className="xl:col-span-4">
           <SavedFilters current={criteria} onApply={(f) => apply(f.criteria)} />
         </div>
       </div>

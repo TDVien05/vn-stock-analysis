@@ -343,7 +343,7 @@
       "noData": "Chưa có dữ liệu",
       "high": "Cao",
       "low": "Thấp",
-      "value": "GT khớp (đ)",
+      "value": "GT khớp (tỷ đồng)",
       "breadth": "Độ rộng",
       "updated": "Cập nhật {time} · Nguồn DNSE",
       "source": "Nguồn: DNSE LightSpeed API"
@@ -698,7 +698,7 @@
     "errors": {
       "generic": "Có lỗi xảy ra, thử lại sau.",
       "no_data": "Mã này chưa có dữ liệu giá. Nếu mã hợp lệ, hệ thống đang lấy giá và trang sẽ tự tải lại.",
-      "llm_not_configured": "Tính năng AI chưa được bật.",
+      "llm_not_configured": "Tính năng AI hiện chưa dùng được.",
       "llm_failed": "Mô hình AI chưa trả lời được, thử lại sau.",
       "advice_blocked": "AI viết nội dung không được phép (giá vào/ra lệnh hoặc khuyến nghị) nên câu trả lời đã bị chặn. Bạn có thể thử lại.",
       "rate_limited": "Thao tác quá nhanh, thử lại sau ít phút.",
@@ -814,12 +814,12 @@
       "validation_error": "Mã không hợp lệ.",
       "unknown_symbol": "Mã này không có trong danh mục.",
       "catalog_unavailable": "Danh mục mã chưa sẵn sàng, thử lại sau vài phút.",
-      "news_not_configured": "Tính năng tin tức chưa được cấu hình.",
+      "news_not_configured": "Tính năng tin tức hiện chưa dùng được.",
       "news_quota": "Đã hết lượt tìm tin trong hôm nay, thử lại vào ngày mai.",
       "news_busy": "Hệ thống tìm tin đang bận, thử lại sau một phút.",
       "news_failed": "Không tìm được tin lúc này, thử lại sau.",
       "no_news": "Chưa có tin nào để tóm tắt.",
-      "llm_not_configured": "Mô hình AI chưa được cấu hình.",
+      "llm_not_configured": "Tính năng AI hiện chưa dùng được.",
       "llm_failed": "Mô hình AI không trả lời được, thử lại sau.",
       "rate_limited": "Bạn thao tác quá nhanh, thử lại sau ít phút."
     },
@@ -947,7 +947,7 @@
       "image_type": "Chỉ nhận ảnh PNG, JPEG hoặc WebP.",
       "image_too_large": "Ảnh quá lớn.",
       "nothing_to_review": "Cần có ít nhất một lệnh bán để AI xem lại.",
-      "llm_not_configured": "Chưa cấu hình mô hình AI.",
+      "llm_not_configured": "Tính năng AI hiện chưa dùng được.",
       "llm_failed": "AI không trả lời được. Thử lại sau.",
       "rate_limited": "Bạn thao tác quá nhanh. Đợi một lát.",
       "generic": "Có lỗi xảy ra. Thử lại.",
@@ -1018,7 +1018,7 @@
       "buy": "Mua {symbol}",
       "sell": "Bán {symbol}",
       "lot": "Khối lượng phải là bội số của {lot}.",
-      "filled": "Đã khớp: {side} {quantity} {symbol} giá {price} ₫."
+      "filled": "Đã khớp: {side} {quantity} {symbol} giá {price}."
     },
     "holdings": {
       "title": "Danh mục ảo",

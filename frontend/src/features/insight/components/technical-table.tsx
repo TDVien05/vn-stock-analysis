@@ -188,8 +188,8 @@ export function TechnicalTable({ t: x }: { t: Technical }) {
   ];
 
   return (
-    <div>
-      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+    <div className="@container">
+      <div className="grid gap-4 @min-[32rem]:grid-cols-2 @min-[44rem]:grid-cols-3">
         {groups.map((g) => (
           <div key={g.title} className="rounded-lg border border-hairline p-4">
             <h4 className="text-sm font-medium">{g.title}</h4>

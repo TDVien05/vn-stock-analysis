@@ -5,7 +5,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
 import { LoadError, Pnl, STICKY_CELL, STICKY_HEAD, ScrollTable, useLoadError } from '@/shared/components/data';
 import { Button, Panel, Skeleton, Term, type GlossaryId } from '@/shared/components/ui';
-import { formatDate, formatDateTime, formatNumber } from '@/shared/utils/format';
+import { formatDate, formatDateTime, formatNumber, formatVnd } from '@/shared/utils/format';
 import { useAccount, usePaperActions } from '../hooks/use-paper';
 import { errorKey } from '../lib/errors';
 import type { Account } from '../types';
@@ -63,7 +63,7 @@ function Symbol({ value }: { value: string }) {
 function Summary({ account }: { account: Account }) {
   const t = useTranslations('paper.summary');
   const locale = useLocale();
-  const money = (v: number | null) => (v === null ? '—' : `${formatNumber(locale, v)} ₫`);
+  const money = (v: number | null) => (v === null ? '—' : formatVnd(locale, v));
   const items: [string, ReactNode][] = [
     ['total', money(account.total)],
     ['cash', money(account.cash)],
@@ -72,13 +72,13 @@ function Summary({ account }: { account: Account }) {
   ];
   return (
     <Panel title={t('title', { amount: money(account.initialCash) })}>
-      <dl className="num mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <dl className="num mt-3 grid grid-cols-2 gap-4 xl:grid-cols-4">
         {items.map(([k, v]) => (
           <div key={k}>
             <dt className="text-xs text-text-muted">
               {k === 'realized' ? <Term id="realized">{t(k)}</Term> : t(k)}
             </dt>
-            <dd className="mt-1 text-xl font-semibold tracking-tight">{v}</dd>
+            <dd className="mt-1 text-lg font-semibold sm:text-xl tracking-tight">{v}</dd>
           </div>
         ))}
       </dl>
@@ -174,13 +174,13 @@ export function PaperView() {
         <>
           <Summary account={a} />
 
-          <div className="grid items-stretch gap-4 lg:grid-cols-12">
-            <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+          <div className="grid items-stretch gap-4 xl:grid-cols-12">
+            <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
               <OrderForm account={a} />
               <p className="surface flex-1 p-5 text-xs text-text-muted">{t('rules')}</p>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
+            <div className="flex min-w-0 flex-col gap-4 xl:col-span-8">
               <Panel title={t('holdings.title')}>
                 {a.holdings.length === 0 ? (
                   <p className="mt-3 text-sm text-text-muted">{t('holdings.empty')}</p>
@@ -213,7 +213,7 @@ export function PaperView() {
                         <td className={cell}>{n(h.avgCost)}</td>
                         <td className={cell}>{n(h.last)}</td>
                         <td className={cell}>{n(h.value)}</td>
-                        <td className="whitespace-nowrap px-2 py-2 text-right">
+                        <td className="px-2 py-2 text-right">
                           <Pnl value={h.unrealized} percent={h.unrealizedPct} locale={locale} />
                         </td>
                       </tr>

@@ -27,11 +27,14 @@ export function CriteriaList({ style, criteria }: { style: Style; criteria: Crit
   const locale = useLocale();
   const title = t('criteria.title', { style: t(`styles.${style}.label`) });
   return (
-    <section aria-label={title}>
+    <section className="@container" aria-label={title}>
       <h3 className="text-sm font-medium">{title}</h3>
       <dl className="mt-2 divide-y divide-hairline rounded-lg border border-hairline px-4">
         {criteria.map((c) => (
-          <div key={c.code} className="grid gap-x-4 gap-y-1 py-2.5 text-sm sm:grid-cols-[9rem_8rem_1fr]">
+          <div
+            key={c.code}
+            className="grid gap-x-4 gap-y-1 py-2.5 text-sm @min-[24rem]:grid-cols-[9rem_1fr] @min-[36rem]:grid-cols-[9rem_8rem_1fr]"
+          >
             <dt className="text-text-muted">{t(`criteria.names.${c.code}`)}</dt>
             <dd className="font-semibold">
               <span aria-hidden className="mr-1.5 text-xs">
@@ -39,7 +42,7 @@ export function CriteriaList({ style, criteria }: { style: Style; criteria: Crit
               </span>
               {t(`criteria.status.${c.status}`)}
             </dd>
-            <dd className="num text-text-muted">
+            <dd className="num text-text-muted @min-[24rem]:col-span-2 @min-[36rem]:col-span-1">
               {c.checks.length === 0 ? (
                 t('criteria.noData')
               ) : (

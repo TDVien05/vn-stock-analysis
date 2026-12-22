@@ -98,7 +98,7 @@ function NoPassword() {
       {canReset ? (
         <>
           {t('noPasswordSet')}{' '}
-          <Link href="/forgot-password" className="text-text underline-offset-4 hover:underline">
+          <Link href="/forgot-password" className="text-text underline underline-offset-4">
             {tf('link')}
           </Link>
         </>

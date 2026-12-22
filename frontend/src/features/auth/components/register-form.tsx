@@ -35,7 +35,7 @@ export function RegisterForm() {
       {t('register.haveAccount')}{' '}
       <Link
         href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'}
-        className="text-text underline-offset-4 hover:underline"
+        className="text-text underline underline-offset-4"
       >
         {t('login.submit')}
       </Link>

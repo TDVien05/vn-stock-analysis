@@ -14,7 +14,11 @@ import { RegisterForm } from './register-form';
 const replace = vi.fn();
 vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ replace }),
-  Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
+  Link: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  ),
 }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('next=/journal') }));
 
@@ -62,6 +66,11 @@ describe('RegisterForm', () => {
     await press('Tạo tài khoản');
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/journal'));
     expect(useAuthStore.getState().accessToken).toBe('new');
+  });
+
+  it('underlines the sign-in link in the sentence all the time, not only on hover', async () => {
+    show(<RegisterForm />);
+    expect(await screen.findByRole('link', { name: 'Đăng nhập' })).toHaveClass('underline');
   });
 
   it('shows no form when sign-up is closed', async () => {

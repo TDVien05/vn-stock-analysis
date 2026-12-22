@@ -30,7 +30,7 @@ export default async function LoginPage({ params }: Props) {
       </div>
       <p className="mt-4 text-center text-sm text-text-muted">
         {t('guestHint')}{' '}
-        <Link href="/dashboard" className="text-text underline-offset-4 hover:underline">
+        <Link href="/dashboard" className="text-text underline underline-offset-4">
           {t('backToBoard')}
         </Link>
       </p>

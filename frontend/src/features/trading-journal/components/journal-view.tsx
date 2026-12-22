@@ -54,7 +54,7 @@ export function JournalView() {
     window.scrollTo?.({ top: 0 });
   };
   // Closing the form gives the focus back to the edit button it came from, or to "add" when there is none to
-  // focus (adding, or a phone, where the edit button sits in the closed details).
+  // focus (adding, or a narrow table, where the edit button sits in the closed details).
   const focusAdd = useRef(false);
   const close = () => {
     const edit = editing && document.getElementById(editButtonId(editing.id));
@@ -158,8 +158,8 @@ export function JournalView() {
           </div>
 
           {/* Two independent columns: a short card must not stretch to the height of the one beside it. */}
-          <div className="grid items-start gap-4 lg:grid-cols-12">
-            <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
+          <div className="grid items-start gap-4 xl:grid-cols-12">
+            <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
               <Holdings journal={j} />
               <Panel title={t('table.title', { count: j.trades.length })}>
                 {j.trades.length === 0 ? (
@@ -171,7 +171,7 @@ export function JournalView() {
                 )}
               </Panel>
             </div>
-            <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+            <div className="flex min-w-0 flex-col gap-4 xl:col-span-5">
               <Statistics journal={j} />
               <ReviewPanel key={user?.id} />
             </div>

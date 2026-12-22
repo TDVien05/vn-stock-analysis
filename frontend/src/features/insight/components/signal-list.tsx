@@ -22,11 +22,11 @@ export function SignalList({ t: x }: { t: Technical }) {
     rank: formatPct(locale, x.bbWidthRank120),
   };
   return (
-    <section aria-label={t('title')}>
+    <section className="@container" aria-label={t('title')}>
       <h3 className="text-sm font-medium">{t('title')}</h3>
       <dl className="mt-2 divide-y divide-hairline rounded-lg border border-hairline px-4">
         {x.signals.map((s) => (
-          <div key={s.group} className="grid gap-x-4 gap-y-1 py-2.5 text-sm sm:grid-cols-[7rem_7rem_1fr]">
+          <div key={s.group} className="grid gap-x-4 gap-y-1 py-2.5 text-sm @min-[24rem]:grid-cols-[7rem_1fr] @min-[34rem]:grid-cols-[7rem_7rem_1fr]">
             <dt className="text-text-muted">{t(`groups.${s.group}`)}</dt>
             <dd className="font-semibold">
               {s.bias ? (
@@ -42,7 +42,7 @@ export function SignalList({ t: x }: { t: Technical }) {
                 </span>
               )}
             </dd>
-            <dd className="num text-text-muted">{t(`codes.${s.code}`, values)}</dd>
+            <dd className="num text-text-muted @min-[24rem]:col-span-2 @min-[34rem]:col-span-1">{t(`codes.${s.code}`, values)}</dd>
           </div>
         ))}
       </dl>

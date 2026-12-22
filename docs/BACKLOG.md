@@ -155,6 +155,21 @@ Kiểm tra lại: axe-core 0 lỗi ở 8 trang đã sửa (trước đó: lỗi 
 
 Kiểm tra lại trên trình duyệt thật (1366 và 375px): tắt máy chủ thì mọi trang báo "Không tải được dữ liệu" kèm nút Thử lại và tự hồi phục khi máy chủ chạy lại; địa chỉ lạ trả 404 tiếng Việt; bảng giao dịch vừa khung (571/571px). Test 237/237 (thêm 32).
 
+### Phiên 3: các cỡ màn hình, giao diện tối, tiếng Anh, kiểm tra lại phiên 1 và 2
+
+| ID | Lỗi | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| U29 | Trang mã ở 1024px: trong Sổ lệnh, giá và khối lượng dính vào nhau, đọc thành một số khác ("47,755.400") | P1 | xong | `stocks/components/order-book.tsx` |
+| U30 | Trang chủ ghi "GT khớp (đ): 14,6 nghìn": số của DNSE tính bằng tỷ đồng (đối chiếu: 673,8 triệu cp, 14.559 thì giá trung bình là 21,6 nghìn đồng/cp), nên đang sai một tỷ lần | P1 | xong | `landing/components/market-panel.tsx` |
+| U31 | Nhật ký ở 768 và 1024px: cột lãi/lỗ và khối lượng nằm khuất sau cột nút, số ở bảng chiến lược bị cắt giữa chừng ("-241") | P1 | xong | `trading-journal/components/` |
+| U32 | Phân tích ở 768 và 1024px: cột giải thích chỉ rộng 1 đến 3 chữ mỗi dòng, bảng dài gấp ba | P1 | xong | `insight/components/signal-list.tsx`, `criteria-list.tsx` |
+| U33 | Danh sách theo dõi ở 768 và 1024px: các cột không có khoảng cách, khối lượng dính vào chữ "Realtime" | P2 | xong | `watchlist/components/` |
+| U34 | Bảng bộ lọc: ở 1024px tên công ty chỉ còn "CTCP…", ở 768px bảng tràn ra khỏi lề thẻ | P2 | xong | `stocks/components/board-table.tsx` |
+| U35 | Đăng nhập, đăng ký ở giao diện tối: liên kết nằm trong câu không phân biệt được với chữ quanh (tương phản 2,2:1) | P2 | xong | `auth/components/` |
+| U36 | Chữ còn lẫn từ kỹ thuật ("chưa được cấu hình"); ký hiệu ₫ rơi xuống dòng riêng trên điện thoại | P3 | xong | `vi.json`, `en.json` |
+
+Kiểm tra lại: 13 trang ở 5 cấu hình (375, 768, 1024, 1280, 1366px; sáng và tối; tiếng Việt và tiếng Anh) cùng trang chủ, đăng nhập, đăng ký: axe-core 0 lỗi, không trang nào tràn ngang, các hành vi của phiên 2 vẫn đúng. Test 243/243.
+
 ## Câu hỏi cho chủ dự án
 
 | Mã | Câu hỏi | Phương án đề xuất |

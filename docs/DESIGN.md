@@ -285,6 +285,7 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 - Font tự host, không có link CDN font.
 - Mọi điều khiển có tên truy cập được (`aria-label` cho nút chỉ có icon). Bảng điện điều hướng được bằng bàn phím.
 - Bố cục di động: bảng cuộn ngang (`ScrollTable`, cuộn được bằng bàn phím) giữ cột mã dính bên trái; chi tiết mã xếp dọc (biểu đồ trên, tab dưới).
+- **Bố cục trong cột nội dung đi theo bề rộng khung chứa** (`@container`, `@min-[..]:`), không theo bề rộng màn hình: thanh bên chiếm 240px nên ở 768px cột nội dung chỉ còn khoảng 480px, ở 1024px khoảng 736px. Trang chia hai cột bắt đầu từ `xl`. Hẹp thì bớt cột phụ hoặc xếp chồng, không để hai số dính nhau hay số bị cắt.
 - **Ô chọn**: luôn dùng `Select` (`shared/components/ui/select.tsx`), không dùng `<select>` trần. Mũi tên xoay 180° khi danh sách mở, bằng CSS `:open`; trình duyệt chưa hỗ trợ thì chỉ mất hiệu ứng xoay. Mọi nút mở menu hoặc mở rộng khác cũng đổi chiều mũi tên theo trạng thái.
 - **Công tắc** (`Segmented`, `RangeTabs`, ngôn ngữ VI/EN): đoạn đang chọn là ô nổi `raised` trên nền `fill`, không tô màu đậm.
 - **Lỗi tải dữ liệu**: lần tải đầu thất bại thì hiện `LoadError` (kèm nút Thử lại, `shared/components/data/load-error.tsx`), không hiện trạng thái trống hay số 0; chỉ nói "chưa có" khi máy chủ đã trả lời. Đang có dữ liệu cũ thì giữ nguyên trên màn hình. Lấy lỗi qua `useLoadError` để không nháy khung chờ mỗi lần tự tải lại. Chữ báo lỗi viết cho người dùng, không nhắc tên biến cấu hình hay tiến trình của hệ thống.
@@ -292,7 +293,7 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 - **Lỗi trong form**: báo riêng dưới từng ô sai (`Input invalid`, `FieldError`, nối bằng `aria-describedby`), con trỏ vào ô sai đầu tiên, sửa ô nào thì lỗi ô đó mất. Lỗi từ máy chủ hiện một dòng chung `role="alert"`.
 - **Trang 404 và trang lỗi**: tiêu đề ngắn, một câu, liên kết về Tổng quan (404 thêm bảng giá, trang lỗi thêm Thử lại); không hình minh hoạ. 404 nằm trong khung có thanh bên.
 - **Bỏ qua điều hướng**: phần tử đầu tiên nhận con trỏ bàn phím ở các trang có thanh bên là liên kết "Tới nội dung chính", trỏ tới `<main id="main">`.
-- **Bảng có nút thao tác**: từ `sm` trở lên cột nút dính bên phải; trên điện thoại nút nằm trong phần chi tiết mở ra, phần này rộng bằng khung nhìn và không cuộn ngang theo bảng.
+- **Bảng có nút thao tác**: khung bảng đủ rộng để hiện hết các cột thì cột nút dính bên phải; hẹp hơn thì nút nằm trong phần chi tiết mở ra, phần này rộng bằng khung nhìn và không cuộn ngang theo bảng.
 
 ### B13. Checklist hoàn thành
 

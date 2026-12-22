@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatCompact, formatSignedCompact } from './format';
+import { formatCompact, formatSignedCompact, formatVnd } from './format';
 
 const NBSP = '\u00a0';
+
+it('formatVnd keeps the currency sign on the line of the number', () => {
+  expect(formatVnd('vi', 1234567)).toBe(`1.234.567${NBSP}₫`);
+  expect(formatVnd('en', -500)).toBe(`-500${NBSP}₫`);
+});
 
 describe('formatCompact', () => {
   it('uses thousands for values below one million (vi)', () => {

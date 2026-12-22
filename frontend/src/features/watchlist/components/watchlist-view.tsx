@@ -8,7 +8,7 @@ import { Button, Input, Panel, Segmented, Skeleton } from '@/shared/components/u
 import { errorKey } from '../lib/errors';
 import { useWatchlistActions, useWatchlists } from '../hooks/use-watchlists';
 import { AddSymbol } from './add-symbol';
-import { WatchlistRow } from './watchlist-row';
+import { WatchlistRow, cellX } from './watchlist-row';
 
 /** The user's watchlists. A symbol in any list gets realtime data (while the shared budget allows). */
 export function WatchlistView() {
@@ -99,9 +99,9 @@ export function WatchlistView() {
           <p className="mt-4 text-sm text-text-muted">{t('noLists')}</p>
         </Panel>
       ) : (
-        <div className="grid items-stretch gap-4 lg:grid-cols-12">
+        <div className="grid items-stretch gap-4 xl:grid-cols-12">
           <Panel
-            className="flex h-full flex-col lg:col-span-8"
+            className="flex h-full flex-col xl:col-span-8"
             title={current.name}
             action={
               <div className="flex items-center gap-2">
@@ -155,45 +155,47 @@ export function WatchlistView() {
                 {t('listEmpty')}
               </p>
             ) : (
-              <table className="mt-3 w-full text-sm">
-                <thead className="bg-surface-2 text-xs text-text-muted">
-                  <tr>
-                    <th scope="col" className="py-2 text-left font-medium">
-                      {t('colSymbol')}
-                    </th>
-                    <th scope="col" className="py-2 text-right font-medium">
-                      {t('colPrice')}
-                    </th>
-                    <th scope="col" className="py-2 text-right font-medium">
-                      {t('colChange')}
-                    </th>
-                    <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">
-                      {t('colVolume')}
-                    </th>
-                    <th scope="col" className="py-2 text-right font-medium">
-                      {t('colFeed')}
-                    </th>
-                    <th scope="col" className="w-10">
-                      <span className="sr-only">{t('colActions')}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {symbols.map((sym) => (
-                    <WatchlistRow
-                      key={sym}
-                      symbol={sym}
-                      realtime={realtimeSet ? realtimeSet.has(sym) : undefined}
-                      removing={a.removeSymbol.isPending}
-                      onRemove={() => a.removeSymbol.mutate({ id: current.id, symbol: sym })}
-                    />
-                  ))}
-                </tbody>
-              </table>
+              <div className="@container mt-3">
+                <table className="w-full text-sm">
+                  <thead className="bg-surface-2 text-xs text-text-muted">
+                    <tr>
+                      <th scope="col" className={`${cellX} py-2 text-left font-medium`}>
+                        {t('colSymbol')}
+                      </th>
+                      <th scope="col" className={`${cellX} py-2 text-right font-medium`}>
+                        {t('colPrice')}
+                      </th>
+                      <th scope="col" className={`${cellX} py-2 text-right font-medium`}>
+                        {t('colChange')}
+                      </th>
+                      <th scope="col" className={`${cellX} hidden py-2 text-right font-medium @min-[26rem]:table-cell`}>
+                        {t('colVolume')}
+                      </th>
+                      <th scope="col" className={`${cellX} py-2 text-right font-medium`}>
+                        {t('colFeed')}
+                      </th>
+                      <th scope="col" className="w-10">
+                        <span className="sr-only">{t('colActions')}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {symbols.map((sym) => (
+                      <WatchlistRow
+                        key={sym}
+                        symbol={sym}
+                        realtime={realtimeSet ? realtimeSet.has(sym) : undefined}
+                        removing={a.removeSymbol.isPending}
+                        onRemove={() => a.removeSymbol.mutate({ id: current.id, symbol: sym })}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </Panel>
 
-          <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+          <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
             <Panel title={t('addTitle')}>
               <div className="mt-4">
                 <AddSymbol

@@ -14,9 +14,10 @@ import { TradeDetail } from './trade-detail';
 const icon =
   'grid size-7 place-items-center rounded-md text-text-muted hover:bg-fill hover:text-text focus-visible:outline-2 focus-visible:outline-focus';
 const head = 'px-2 py-2 font-medium';
-// The mirror of STICKY_CELL for the last column. A phone has no room for it: there the details hold the buttons.
+// The mirror of STICKY_CELL for the last column. Only when the frame shows every column
+// (35rem); a narrower one would hide the profit under it, so there the details hold the buttons.
 const actionsCell =
-  'sticky right-0 z-1 hidden bg-clip-padding px-2 py-2 before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-hairline sm:table-cell';
+  'sticky right-0 z-1 hidden bg-clip-padding px-2 py-2 before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-hairline @min-[35rem]:table-cell';
 
 /** Id of the edit button in a trade's row, for giving the focus back when the form closes. */
 export const editButtonId = (tradeId: string) => `j-edit-${tradeId}`;
@@ -32,7 +33,7 @@ function RowActions({
 }) {
   const t = useTranslations('journal.table');
   return (
-    <div className="flex items-center gap-1 sm:justify-end">
+    <div className="flex items-center gap-1 @min-[35rem]:justify-end">
       <button
         id={editId}
         type="button"
@@ -84,7 +85,7 @@ export function TradeTable({
           {trades.map((tr, i) => {
             const del = async () => {
               await onDelete(tr.id);
-              // The row is gone: focus the neighbour's edit button (hidden on a phone, where this does nothing).
+              // The row is gone: focus the neighbour's edit button (hidden in a narrow frame, where this does nothing).
               const next = trades[i + 1] ?? trades[i - 1];
               if (next) document.getElementById(editButtonId(next.id))?.focus();
             };
@@ -139,7 +140,7 @@ export function TradeTable({
                     <td colSpan={7} className="px-2">
                       {/* As wide as the visible frame and stuck to it: the text does not scroll with the columns. */}
                       <div className="sticky left-2 w-[calc(100cqw-1rem)]">
-                        <div className="pt-3 sm:hidden">
+                        <div className="pt-3 @min-[35rem]:hidden">
                           <RowActions onEdit={() => onEdit(tr)} onDelete={del} />
                         </div>
                         <TradeDetail trade={tr} />

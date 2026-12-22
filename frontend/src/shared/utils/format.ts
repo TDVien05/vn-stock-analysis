@@ -9,6 +9,11 @@ export function formatNumber(locale: string, value: number, digits = 0): string 
   }).format(value);
 }
 
+/** Whole VND amount; the sign never wraps to a line of its own. */
+export function formatVnd(locale: string, value: number): string {
+  return `${formatNumber(locale, value)}\u00a0₫`;
+}
+
 export function formatSigned(locale: string, value: number, digits = 2): string {
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: digits,

@@ -4,7 +4,7 @@ import { ImagePlus, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { ConfirmDelete } from '@/shared/components/ui';
-import { formatNumber } from '@/shared/utils/format';
+import { formatVnd } from '@/shared/utils/format';
 import { useImageBlob, useJournalActions } from '../hooks/use-journal';
 import { errorKey } from '../lib/errors';
 import type { Trade } from '../types';
@@ -58,13 +58,12 @@ export function TradeDetail({ trade }: { trade: Trade }) {
   const actions = useJournalActions();
   const addInput = useRef<HTMLInputElement>(null);
   const error = actions.addImage.error ?? actions.removeImage.error;
-  const money = (v: number) => `${formatNumber(locale, v)} ₫`;
   const facts: [string, string][] = [
-    [t('form.fee'), money(trade.fee)],
-    [t('form.tax'), money(trade.tax)],
+    [t('form.fee'), formatVnd(locale, trade.fee)],
+    [t('form.tax'), formatVnd(locale, trade.tax)],
   ];
-  if (trade.stopLoss !== null) facts.push([t('form.stopLoss'), money(trade.stopLoss)]);
-  if (trade.takeProfit !== null) facts.push([t('form.takeProfit'), money(trade.takeProfit)]);
+  if (trade.stopLoss !== null) facts.push([t('form.stopLoss'), formatVnd(locale, trade.stopLoss)]);
+  if (trade.takeProfit !== null) facts.push([t('form.takeProfit'), formatVnd(locale, trade.takeProfit)]);
   if (trade.emotion) facts.push([t('form.emotion'), t(`emotion.${trade.emotion}`)]);
   const notes = [
     [t('form.reason'), trade.reason],
