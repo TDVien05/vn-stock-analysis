@@ -6,6 +6,8 @@ export { FieldError } from './field-error';
 export { ConfirmDelete } from './confirm-delete';
 export { Term, type GlossaryId } from './term';
 export { PopoverMenu, MenuItem, MenuSeparator, MenuLabel } from './popover-menu';
+export { Notice } from './notice';
+export { TONE_TEXT, type Tone } from './tone';
 export { Skeleton } from './skeleton';
 export { Panel, EmptyValue } from './panel';
 export { Segmented, ToggleButton, type SegmentedOption } from './segmented';

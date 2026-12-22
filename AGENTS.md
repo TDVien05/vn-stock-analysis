@@ -116,6 +116,7 @@ Chi tiết: FE_ARCHITECTURE.md (kiến trúc) và DESIGN.md (giao diện).
 
 - **Nền sáng mặc định**, có bản tối qua `next-themes`; riêng landing luôn sáng (class `landing`, DESIGN.md A4). Ô chọn dùng `Select` chung, không dùng `<select>` trần. Dùng token (`bg-surface`, `text-text-muted`, `border-hairline`...), không hard-code màu bề mặt.
 - **Màu giá** (`price-up/down/ref/ceil/floor`) chỉ dùng cho dữ liệu giá và lãi/lỗ, luôn kèm dấu hoặc mũi tên. Lỗi hệ thống dùng `danger`, không dùng màu giảm giá.
+- **Màu ý đồ** cho mọi thứ không phải giá (DESIGN.md A3): `tone-good` (tốt, xong), `warning` (một phần, cẩn thận), `tone-bad` (chưa tốt), `tone-ai` (do AI viết). Lấy từ `TONE_TEXT`, khung thông báo dùng `Notice`; luôn kèm ký hiệu hoặc chữ. Nhận định AI không bao giờ dùng màu giá.
 - Mọi số dùng `tabular-nums`, định dạng theo locale bằng `Intl`.
 - Nội dung người dùng và AI render dạng text; cần Markdown thì phải qua sanitizer.
 - Chuyển động mức nhẹ, mọi animation tôn trọng `prefersReducedMotion()`. Lenis chỉ ở landing. Price flash làm bằng CSS, không dùng GSAP cho từng tick.

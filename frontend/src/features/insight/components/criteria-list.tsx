@@ -1,10 +1,17 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { TONE_TEXT } from '@/shared/components/ui';
+import { cn } from '@/shared/utils/cn';
 import { formatNumber, formatPct, formatPrice, formatSignedPct } from '../lib/format';
 import type { Criterion, Style } from '../types';
 
-const MARK = { met: '●', partial: '◐', not_met: '○', no_data: '–' } as const;
+const STATUS = {
+  met: { mark: '●', tone: 'good' },
+  partial: { mark: '◐', tone: 'warn' },
+  not_met: { mark: '○', tone: 'bad' },
+  no_data: { mark: '–', tone: 'muted' },
+} as const;
 
 /** The numbers a check compared, formatted by what they are; the names are the backend's CheckValue names. */
 function checkValues(locale: string, values: { name: string; value: number }[]): Record<string, string> {
@@ -20,7 +27,7 @@ function checkValues(locale: string, values: { name: string; value: number }[]):
 
 /**
  * How the style's main criteria grade on today's numbers, by the backend's fixed rules (no AI). The status
- * is text plus a neutral mark: the price colours are for prices only.
+ * is text plus a mark in an intent colour, never a price colour.
  */
 export function CriteriaList({ style, criteria }: { style: Style; criteria: Criterion[] }) {
   const t = useTranslations('insight');
@@ -36,9 +43,9 @@ export function CriteriaList({ style, criteria }: { style: Style; criteria: Crit
             className="grid gap-x-4 gap-y-1 py-2.5 text-sm @min-[24rem]:grid-cols-[9rem_1fr] @min-[36rem]:grid-cols-[9rem_8rem_1fr]"
           >
             <dt className="text-text-muted">{t(`criteria.names.${c.code}`)}</dt>
-            <dd className="font-semibold">
+            <dd className={cn('font-semibold', TONE_TEXT[STATUS[c.status].tone])}>
               <span aria-hidden className="mr-1.5 text-xs">
-                {MARK[c.status]}
+                {STATUS[c.status].mark}
               </span>
               {t(`criteria.status.${c.status}`)}
             </dd>
@@ -49,7 +56,10 @@ export function CriteriaList({ style, criteria }: { style: Style; criteria: Crit
                 <ul className="space-y-0.5">
                   {c.checks.map((k) => (
                     <li key={k.code}>
-                      <span aria-hidden className="mr-1.5 text-xs">
+                      <span
+                        aria-hidden
+                        className={cn('mr-1.5 text-xs font-semibold', TONE_TEXT[k.pass ? 'good' : 'bad'])}
+                      >
                         {k.pass ? '✓' : '✕'}
                       </span>
                       <span className="sr-only">{t(k.pass ? 'criteria.pass' : 'criteria.fail')}: </span>

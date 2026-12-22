@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { useSession } from '@/features/auth';
 import { AiDisclaimer, AiText } from '@/shared/components/ai';
-import { Button, Label, Panel } from '@/shared/components/ui';
+import { Button, Label, Notice, Panel } from '@/shared/components/ui';
 import { formatDate } from '@/shared/utils/format';
 import { useAsk } from '../hooks/use-insight';
 import { errorKey } from '../lib/format';
@@ -101,5 +101,5 @@ export function AskPanel({ symbol }: { symbol: string }) {
 /** Says that some lines of an AI text were removed because their numbers did not match the data. */
 export function DroppedNotice({ count }: { count: number }) {
   const t = useTranslations('insight.reading');
-  return <p className="text-sm text-text">{t('dropped', { count })}</p>;
+  return <Notice kind="warning">{t('dropped', { count })}</Notice>;
 }

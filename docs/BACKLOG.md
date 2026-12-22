@@ -170,6 +170,22 @@ Kiểm tra lại trên trình duyệt thật (1366 và 375px): tắt máy chủ 
 
 Kiểm tra lại: 13 trang ở 5 cấu hình (375, 768, 1024, 1280, 1366px; sáng và tối; tiếng Việt và tiếng Anh) cùng trang chủ, đăng nhập, đăng ký: axe-core 0 lỗi, không trang nào tràn ngang, các hành vi của phiên 2 vẫn đúng. Test 243/243.
 
+## Màu sắc biểu thị ý đồ
+
+> Yêu cầu của chủ dự án 22/12/2026: dùng màu linh hoạt hơn để thấy được ý đồ, làm trong 2 phiên. Quy tắc: DESIGN.md A3 "Màu ý đồ".
+
+### Phiên 1: bảng màu và trang Phân tích
+
+| ID | Việc | Trạng thái | Bằng chứng |
+|---|---|---|---|
+| M1 | Bảng màu ý đồ tách khỏi màu giá, một chỗ định nghĩa, khung thông báo chung | xong | `globals.css`, `FE/shared/components/ui/tone.ts`, `notice.tsx` |
+| M2 | Nhận định theo nhóm: Tích cực, Trung lập, Tiêu cực có màu riêng | xong | `insight/components/signal-list.tsx` |
+| M3 | Tiêu chí của phong cách: Đạt, Đạt một phần, Chưa đạt và từng dấu ✓ ✕ có màu riêng | xong | `insight/components/criteria-list.tsx` |
+| M4 | Bảng chỉ báo: thay đổi giá và so với VN-Index dùng màu giá theo dấu; RSI tô vùng dưới 30 và trên 70 | xong | `insight/components/technical-table.tsx`, `reading-numbers.tsx` |
+| M5 | Dữ liệu cũ, số liệu đã đổi, ý AI bị bỏ: khung cảnh báo màu hổ phách thay khung xám | xong | `data-notice.tsx`, `insight-view.tsx`, `ask-panel.tsx` |
+| M6 | Bài AI: mục Rủi ro, Ký quỹ và Điều cần theo dõi có dấu riêng; mọi khối AI có dấu ✦ tím | xong | `reading-sections.tsx`, `ai-disclaimer.tsx` |
+| M7 | Lỗi thấy khi kiểm tra: tiêu đề trong bài AI nhảy từ h2 xuống h4 | xong | `reading-sections.tsx` |
+
 ## Câu hỏi cho chủ dự án
 
 | Mã | Câu hỏi | Phương án đề xuất |

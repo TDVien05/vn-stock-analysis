@@ -1,14 +1,20 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { TONE_TEXT } from '@/shared/components/ui';
+import { cn } from '@/shared/utils/cn';
 import { formatNumber, formatPct, formatSignedPct } from '../lib/format';
 import type { Technical } from '../types';
 
-const MARK = { positive: '▲', neutral: '■', negative: '▼' } as const;
+const BIAS = {
+  positive: { mark: '▲', tone: 'good' },
+  neutral: { mark: '■', tone: 'muted' },
+  negative: { mark: '▼', tone: 'bad' },
+} as const;
 
 /**
- * The backend's reading of each group by fixed rules, with the numbers behind it. Colour stays neutral:
- * the price colours are for prices only, and a bias is not a price change.
+ * The backend's reading of each group by fixed rules, with the numbers behind it. Colours are
+ * the intent ones, not the price ones: a bias is not a price change and must not look like a trade signal.
  */
 export function SignalList({ t: x }: { t: Technical }) {
   const t = useTranslations('insight.signals');
@@ -26,13 +32,16 @@ export function SignalList({ t: x }: { t: Technical }) {
       <h3 className="text-sm font-medium">{t('title')}</h3>
       <dl className="mt-2 divide-y divide-hairline rounded-lg border border-hairline px-4">
         {x.signals.map((s) => (
-          <div key={s.group} className="grid gap-x-4 gap-y-1 py-2.5 text-sm @min-[24rem]:grid-cols-[7rem_1fr] @min-[34rem]:grid-cols-[7rem_7rem_1fr]">
+          <div
+            key={s.group}
+            className="grid gap-x-4 gap-y-1 py-2.5 text-sm @min-[24rem]:grid-cols-[7rem_1fr] @min-[34rem]:grid-cols-[7rem_7rem_1fr]"
+          >
             <dt className="text-text-muted">{t(`groups.${s.group}`)}</dt>
-            <dd className="font-semibold">
+            <dd className={cn('font-semibold', s.bias && TONE_TEXT[BIAS[s.bias].tone])}>
               {s.bias ? (
                 <>
                   <span aria-hidden className="mr-1.5 text-xs">
-                    {MARK[s.bias]}
+                    {BIAS[s.bias].mark}
                   </span>
                   {t(`bias.${s.bias}`)}
                 </>
@@ -42,7 +51,9 @@ export function SignalList({ t: x }: { t: Technical }) {
                 </span>
               )}
             </dd>
-            <dd className="num text-text-muted @min-[24rem]:col-span-2 @min-[34rem]:col-span-1">{t(`codes.${s.code}`, values)}</dd>
+            <dd className="num text-text-muted @min-[24rem]:col-span-2 @min-[34rem]:col-span-1">
+              {t(`codes.${s.code}`, values)}
+            </dd>
           </div>
         ))}
       </dl>

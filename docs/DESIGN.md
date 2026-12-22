@@ -51,10 +51,28 @@ Quy tắc khi dùng React Bits: đọc source trước khi thêm, không dùng n
 | `accent` | Chấm trang trí nhỏ, không dùng cho chữ | `#ff6338` | `#ff4b1f` |
 | `focus` | Viền focus bàn phím | `#ededed` | `#111111` |
 | `danger` | Lỗi, xoá (không phải giá giảm) | `#ff7a70` | `#ca1010` |
-| `warning` | Cờ bất thường | `#ff9f0a` | `#9a4d00` |
+| `warning` | Đạt một phần, cần đọc cẩn thận: dữ liệu cũ, RSI ở vùng cực trị, mã bị tạm ngừng | `#f5b83d` | `#875a00` |
 | `chart-line` | Biểu đồ thống kê (không phải giá) | `#7b8fd0` | `#3a519a` |
 
 `accent` cam đỏ **gần với màu giá giảm**: chỉ dùng làm chấm trang trí nhỏ, không dùng cho số liệu. Mục menu và tab đang chọn dùng nền trung tính (`fill`, `raised`), không dùng màu. Biểu đồ vùng của giá và chỉ số tô xanh, đỏ hoặc cam theo điểm cuối so với điểm đầu của khoảng đang xem.
+
+#### Màu ý đồ (mọi thứ không phải giá, từ 22/12/2026)
+
+Màu để nhìn là hiểu ý, thay cho đen trắng toàn bộ. Tách khỏi màu giá: xanh dương và cam gạch thay cho xanh lá và đỏ, để một nhận định không trông như tín hiệu mua/bán, và người mù màu đỏ - lục vẫn phân biệt được.
+
+| Token | Ý | Dùng cho | Tối | Sáng |
+|---|---|---|---|---|
+| `tone-good` | Tốt, đang chạy, xong | Tích cực, Đạt, ✓, realtime, thao tác thành công | `#6ea8ff` | `#1b5fc1` |
+| `warning` | Một phần, cẩn thận | Đạt một phần, dữ liệu cũ, mục Rủi ro và Ký quỹ của bài AI | `#f5b83d` | `#875a00` |
+| `tone-bad` | Chưa tốt (không phải lỗi) | Tiêu cực, Chưa đạt, ✕ | `#ff8a5c` | `#b83a06` |
+| `danger` | Lỗi, xoá | Lời báo lỗi, nút xoá | `#ff7a70` | `#ca1010` |
+| `tone-ai` | Do AI viết | Dấu ✦ ở `AiDisclaimer`, mục Điều cần theo dõi | `#b79cff` | `#6b3fc0` |
+| `text-muted` | Trung tính, chưa có dữ liệu | Trung lập, Không xét hướng, đã tắt | `#a1a1a1` | `#666666` |
+
+- Lấy class từ `TONE_TEXT` (`shared/components/ui/tone.ts`); khung thông báo dùng `Notice` (`success` / `warning` / `danger`), không tự ghép màu.
+- Màu không đứng một mình: luôn có ký hiệu, icon hoặc chữ cùng nghĩa bên cạnh.
+- Chỉ tô phần mang ý (chữ trạng thái, dấu, icon). Phần giải thích giữ `text-muted`; không tô cả hàng hay cả thẻ.
+- Chữ đạt ≥ 4.5:1 trên `bg`, `surface`, `surface-2` và trên nền nhạt 10% của chính nó.
 
 #### Màu giá (cố định theo BUSINESS.md §2)
 
@@ -264,7 +282,7 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 - Hỏi đáp AI (`AskPanel`, tab Phân tích): ô câu hỏi, ba câu gợi ý điền sẵn vào ô, câu trả lời mới nhất ở trên. Khi có ý bị bỏ vì sai số thì hiện một dòng `DroppedNotice` dưới bài.
 - Mọi khối nội dung AI (tóm tắt, nhận định, chat, nhận xét nhật ký) đi kèm component `AiDisclaimer` cố định, hiện đúng câu trong BUSINESS.md §4: *"Thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư."* (và bản tiếng Anh tương ứng trong file i18n). Không cho ẩn đi.
 - Nội dung AI hiển thị dạng **text thuần**. Nếu cần Markdown thì phải qua sanitizer, không dùng `dangerouslySetInnerHTML` với dữ liệu chưa làm sạch.
-- Nhận định tham khảo (tích cực / trung lập / tiêu cực) hiện bằng chữ kèm icon trung tính, **không** dùng màu giá xanh/đỏ, để không trông giống tín hiệu mua/bán.
+- Nhận định tham khảo (tích cực / trung lập / tiêu cực) hiện bằng chữ kèm ký hiệu, tô màu ý đồ (`tone-good` / `text-muted` / `tone-bad`, mục A3), **không** dùng màu giá xanh/đỏ, để không trông giống tín hiệu mua/bán. Mục Kết luận của admin giữ màu chữ thường.
 - Không dùng SplitText hay hiệu ứng gõ chữ giả cho nội dung AI; stream thật qua SSE thì hiện dần theo dữ liệu nhận được.
 - Hiện thời điểm sinh nhận định và nguồn số liệu dưới mỗi khối.
 

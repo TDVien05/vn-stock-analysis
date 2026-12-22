@@ -7,7 +7,17 @@ import { PriceChartPanel, useStreamingSymbols } from '@/features/stocks';
 import { Link, useRouter } from '@/i18n/navigation';
 import { AiDisclaimer } from '@/shared/components/ai';
 import { LoadError, useLoadError } from '@/shared/components/data';
-import { Button, Input, Label, Panel, Segmented, Skeleton, Term, ToggleButton } from '@/shared/components/ui';
+import {
+  Button,
+  Input,
+  Label,
+  Notice,
+  Panel,
+  Segmented,
+  Skeleton,
+  Term,
+  ToggleButton,
+} from '@/shared/components/ui';
 import { captureChartPng } from '@/shared/utils/capture-svg';
 import { formatDate } from '@/shared/utils/format';
 import { useAnalyze, useSnapshot } from '../hooks/use-insight';
@@ -88,7 +98,9 @@ export function InsightView({ initialSymbol }: { initialSymbol?: string }) {
       ) : (
         <Panel title={t('picker.title')}>
           {tracked.data && (
-            <p className="mt-2 text-xs text-text-muted">{quick.length > 0 ? t('picker.hint') : t('picker.empty')}</p>
+            <p className="mt-2 text-xs text-text-muted">
+              {quick.length > 0 ? t('picker.hint') : t('picker.empty')}
+            </p>
           )}
           {loadError ? (
             <LoadError
@@ -318,12 +330,7 @@ function Reading({
             </p>
             <ReadingSections text={shown.text} headings={shown.sections} />
             {shown.technical && readingOutdated(shown.technical, live) && (
-              <p
-                role="status"
-                className="rounded-lg border border-hairline bg-fill px-3 py-2 text-sm text-text"
-              >
-                {t('reading.outdated')}
-              </p>
+              <Notice kind="warning">{t('reading.outdated')}</Notice>
             )}
             {shown.droppedParts > 0 && <DroppedNotice count={shown.droppedParts} />}
             <p className="text-xs text-text-muted">
