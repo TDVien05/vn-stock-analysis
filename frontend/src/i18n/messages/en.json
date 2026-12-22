@@ -140,7 +140,9 @@
     "adminCompany": "Import company profiles",
     "groupMarket": "Market",
     "groupFollow": "Analysis & tracking",
-    "groupTrading": "My trading"
+    "groupTrading": "My trading",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar"
   },
   "dashboard": {
     "metaTitle": "Dashboard",

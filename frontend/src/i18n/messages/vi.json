@@ -140,7 +140,9 @@
     "adminCompany": "Nhập hồ sơ doanh nghiệp",
     "groupMarket": "Thị trường",
     "groupFollow": "Phân tích & theo dõi",
-    "groupTrading": "Giao dịch của tôi"
+    "groupTrading": "Giao dịch của tôi",
+    "collapse": "Thu gọn thanh bên",
+    "expand": "Mở rộng thanh bên"
   },
   "dashboard": {
     "metaTitle": "Tổng quan",
