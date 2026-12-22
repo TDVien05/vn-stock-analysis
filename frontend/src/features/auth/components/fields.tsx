@@ -3,7 +3,7 @@
 import { Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type ReactNode } from 'react';
-import { Button, FieldError, Input, Label, type InputProps } from '@/shared/components/ui';
+import { Button, FieldError, Input, Label, Notice, type InputProps } from '@/shared/components/ui';
 import { ApiError } from '@/shared/lib/http-client';
 
 const KNOWN_ERRORS = [
@@ -27,17 +27,7 @@ export function FormError({ error }: { error: unknown }) {
   const t = useTranslations('auth.errors');
   if (!error) return null;
   return (
-    <div role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
-      {t(errorKey(error))}
-    </div>
-  );
-}
-
-export function FormNotice({ children }: { children: string }) {
-  return (
-    <p role="status" className="rounded-lg border border-hairline bg-surface-2 px-3 py-2 text-sm text-text">
-      {children}
-    </p>
+    <Notice kind="danger">{t(errorKey(error))}</Notice>
   );
 }
 

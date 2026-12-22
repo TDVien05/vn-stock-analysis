@@ -1,5 +1,6 @@
 'use client';
 
+import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { usePathname } from '@/i18n/navigation';
@@ -53,8 +54,9 @@ export function AuthBootstrap() {
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border border-hairline bg-raised py-2 pl-4 pr-2 text-sm text-text shadow-soft"
+      className="fixed bottom-4 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border border-warning/60 bg-raised py-2 pl-4 pr-2 text-sm text-text shadow-soft"
     >
+      <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning" />
       <span>{t('message')}</span>
       <Button variant="secondary" size="sm" className="shrink-0" onClick={() => void refreshSession()}>
         {t('retry')}

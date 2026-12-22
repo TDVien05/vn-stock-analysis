@@ -61,10 +61,17 @@ export function WatchlistRow({
       <td className={`num ${cellX} hidden py-2.5 text-right text-text-muted @min-[26rem]:table-cell`}>
         {s?.price ? formatNumber(locale, s.price.volume) : '—'}
       </td>
-      <td className={`${cellX} py-2.5 text-right text-xs`}>
+      <td className={`${cellX} whitespace-nowrap py-2.5 text-right text-xs`}>
         {/* Text, not colour alone: realtime vs REST-only (the realtime budget is shared). */}
         <span className="text-text-muted">
-          {realtime === undefined ? '' : realtime ? t('realtime') : t('delayed')}
+          {realtime !== undefined && (
+            <>
+              <span aria-hidden className={`mr-1.5 ${realtime ? 'text-tone-good' : ''}`}>
+                {realtime ? '●' : '○'}
+              </span>
+              {realtime ? t('realtime') : t('delayed')}
+            </>
+          )}
         </span>
       </td>
       <td className="w-10 py-2.5 text-right">

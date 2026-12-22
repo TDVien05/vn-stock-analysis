@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 import { cn } from '@/shared/utils/cn';
 
 const KINDS = {
@@ -16,19 +16,17 @@ export function Notice({
   kind,
   children,
   className,
-}: {
-  kind: keyof typeof KINDS;
-  children: ReactNode;
-  className?: string;
-}) {
+  ...props
+}: { kind: keyof typeof KINDS } & ComponentPropsWithRef<'div'>) {
   const { Icon, box, icon } = KINDS[kind];
   return (
     <div
       role={kind === 'danger' ? 'alert' : 'status'}
       className={cn('flex gap-2 rounded-lg border px-3 py-2 text-sm', box, className)}
+      {...props}
     >
       <Icon aria-hidden className={cn('mt-0.5 size-4 shrink-0', icon)} />
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }

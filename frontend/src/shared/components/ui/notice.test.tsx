@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Notice } from './notice';
 
@@ -12,5 +13,17 @@ describe('Notice', () => {
     render(<Notice kind={kind}>Prices are older than today.</Notice>);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Prices are older than today.');
+  });
+
+  it('passes extra props and the ref to the box', () => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      <Notice kind="success" ref={ref} tabIndex={-1}>
+        Saved.
+      </Notice>,
+    );
+    const box = screen.getByRole('status');
+    expect(box).toHaveAttribute('tabindex', '-1');
+    expect(ref.current).toBe(box);
   });
 });

@@ -47,6 +47,9 @@ function Rules({ alerts }: { alerts: Alert[] }) {
                 {t(`rule.${a.kind}`, { value: formatNumber(locale, a.threshold, a.kind === 'volume_spike' ? 1 : 2) })}
               </p>
               <p className="num mt-0.5 text-xs text-text-muted">
+                <span aria-hidden className={a.active ? 'mr-1.5 text-tone-good' : 'mr-1.5'}>
+                  {a.active ? '●' : '○'}
+                </span>
                 {a.active ? t('list.on') : t('list.off')}
                 {a.lastTriggeredAt && ` · ${t('list.last', { when: formatDateTime(locale, a.lastTriggeredAt) })}`}
                 {a.email && ` · ${t('list.email')}`}
@@ -110,7 +113,7 @@ function Inbox() {
             <li key={n.id} className="flex items-start gap-3 py-3">
               <span
                 aria-hidden
-                className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-primary'}`}
+                className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-tone-good'}`}
               />
               <div className="min-w-0">
                 <p className="text-sm">

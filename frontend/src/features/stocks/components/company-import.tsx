@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, type ChangeEvent } from 'react';
 import { useSession } from '@/features/auth';
-import { Button, Panel, Skeleton } from '@/shared/components/ui';
+import { Button, Notice, Panel, Skeleton } from '@/shared/components/ui';
 import { ApiError } from '@/shared/lib/http-client';
 import { getCompanyTemplate, importCompanies, importErrorRows } from '../api/stocks-api';
 
@@ -39,7 +39,7 @@ export function CompanyImport() {
   const fileInput = useRef<HTMLInputElement>(null);
   const confirmBtn = useRef<HTMLButtonElement>(null);
   const alertBox = useRef<HTMLDivElement>(null);
-  const doneBox = useRef<HTMLParagraphElement>(null);
+  const doneBox = useRef<HTMLDivElement>(null);
   const check = useMutation({ mutationFn: (file: File) => importCompanies(file, true) });
   const write = useMutation({
     mutationFn: (file: File) => importCompanies(file, false),
@@ -145,7 +145,7 @@ export function CompanyImport() {
         </div>
 
         {error && (
-          <div ref={alertBox} role="alert" tabIndex={-1} className="mt-4 text-sm text-danger outline-none">
+          <Notice kind="danger" ref={alertBox} tabIndex={-1} className="mt-4 outline-none">
             <p>{bad ? t('rejected', { count: bad.count }) : t(`errors.${errorCode(error)}`)}</p>
             {bad && (
               <ul className="num mt-2 max-h-60 space-y-1 overflow-y-auto">
@@ -158,13 +158,13 @@ export function CompanyImport() {
                 {bad.count > bad.rows.length && <li>{t('more', { count: bad.count - bad.rows.length })}</li>}
               </ul>
             )}
-          </div>
+          </Notice>
         )}
 
         {write.data ? (
-          <p ref={doneBox} role="status" tabIndex={-1} className="mt-4 text-sm text-text outline-none">
+          <Notice kind="success" ref={doneBox} tabIndex={-1} className="mt-4 outline-none">
             {t('done', { rows: write.data.rows })}
-          </p>
+          </Notice>
         ) : (
           check.data &&
           !error && (

@@ -3,7 +3,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRef, type ChangeEvent } from 'react';
-import { Button, Panel } from '@/shared/components/ui';
+import { Button, Notice, Panel } from '@/shared/components/ui';
 import { importCsv, importErrorRows } from '../api/journal-api';
 import { errorKey } from '../lib/errors';
 
@@ -69,7 +69,7 @@ export function CsvImport({ onImported, onClose }: { onImported: () => void; onC
       </div>
 
       {error && (
-        <div role="alert" className="mt-4 text-sm text-danger">
+        <Notice kind="danger" className="mt-4">
           <p>{bad ? t('csv.rejected', { count: bad.count }) : t(`errors.${errorKey(error)}`)}</p>
           {bad && (
             <ul className="num mt-2 max-h-60 space-y-1 overflow-y-auto">
@@ -82,13 +82,13 @@ export function CsvImport({ onImported, onClose }: { onImported: () => void; onC
               {bad.count > bad.rows.length && <li>{t('csv.more', { count: bad.count - bad.rows.length })}</li>}
             </ul>
           )}
-        </div>
+        </Notice>
       )}
 
       {write.data ? (
-        <p role="status" className="mt-4 text-sm text-text">
+        <Notice kind="success" className="mt-4">
           {t('csv.done', { added: write.data.added })}
-        </p>
+        </Notice>
       ) : (
         check.data &&
         !error && (

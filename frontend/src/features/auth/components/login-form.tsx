@@ -9,7 +9,8 @@ import { safeRedirectPath } from '@/shared/utils/safe-redirect';
 import { useAuthOptions } from '../hooks/use-auth-options';
 import { useLogin } from '../hooks/use-login';
 import { loginFormSchema, type LoginFormValues } from '../schemas';
-import { Field, FormError, FormNotice, PasswordField, SubmitButton } from './fields';
+import { Notice } from '@/shared/components/ui';
+import { Field, FormError, PasswordField, SubmitButton } from './fields';
 import { GoogleSignIn } from './google-button';
 
 /** Codes the Google callback puts in ?error=. Anything else is ignored. */
@@ -20,9 +21,7 @@ function GoogleError({ code }: { code: string | null }) {
   const known = GOOGLE_ERRORS.find((k) => k === code);
   if (!known) return null;
   return (
-    <div role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
-      {t(known)}
-    </div>
+    <Notice kind="danger">{t(known)}</Notice>
   );
 }
 
@@ -53,7 +52,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
-      {searchParams.has('reset') && !loginMutation.isError && <FormNotice>{t('reset.done')}</FormNotice>}
+      {searchParams.has('reset') && !loginMutation.isError && <Notice kind="success">{t('reset.done')}</Notice>}
       <GoogleError code={searchParams.get('error')} />
       <FormError error={loginMutation.error} />
       <GoogleSignIn />

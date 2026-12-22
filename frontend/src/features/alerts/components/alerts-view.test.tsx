@@ -87,6 +87,21 @@ describe('AlertsView', () => {
     expect(await screen.findByText(/Giá hiện tại đã đạt ngưỡng/)).toBeInTheDocument();
   });
 
+  it('marks an active rule with a filled dot in the good tone and a paused one with an empty dot', async () => {
+    api.getAlerts.mockResolvedValue({
+      alerts: [alert, { ...alert, id: 'a2', symbol: 'VNM', active: true }],
+      emailEnabled: false,
+      max: 50,
+    });
+    show();
+    const on = await screen.findByText('●');
+    expect(on).toHaveClass('text-tone-good');
+    expect(on.parentElement).toHaveTextContent('Đang bật');
+    const off = screen.getByText('○');
+    expect(off).not.toHaveClass('text-tone-good');
+    expect(off.parentElement).toHaveTextContent('Đã tắt');
+  });
+
   it('turns a fired alert back on', async () => {
     api.setAlertActive.mockResolvedValue({ ...alert, active: true });
     show();

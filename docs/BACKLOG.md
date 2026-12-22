@@ -186,6 +186,20 @@ Kiểm tra lại: 13 trang ở 5 cấu hình (375, 768, 1024, 1280, 1366px; sán
 | M6 | Bài AI: mục Rủi ro, Ký quỹ và Điều cần theo dõi có dấu riêng; mọi khối AI có dấu ✦ tím | xong | `reading-sections.tsx`, `ai-disclaimer.tsx` |
 | M7 | Lỗi thấy khi kiểm tra: tiêu đề trong bài AI nhảy từ h2 xuống h4 | xong | `reading-sections.tsx` |
 
+### Phiên 2: các trang còn lại
+
+| ID | Việc | Trạng thái | Bằng chứng |
+|---|---|---|---|
+| M8 | Chấm kết nối realtime: xanh dương khi đang chạy, hổ phách khi đang nối, xám khi mất | xong | `FE/shared/components/data/stream-status.tsx` |
+| M9 | Dấu phiên đang mở ở Tổng quan, trang chủ, Chơi ảo có màu | xong | `dashboard-view.tsx`, `market-panel.tsx`, `paper-view.tsx` |
+| M10 | Danh sách theo dõi: mã realtime và mã cập nhật chậm có dấu ● ○ và màu | xong | `watchlist/components/watchlist-row.tsx` |
+| M11 | Cảnh báo đang bật hay tạm dừng, thông báo chưa đọc, số trên chuông | xong | `alerts/components/` |
+| M12 | Lưu xong, nhập xong, khớp lệnh ảo xong: khung thành công; tính năng đang tắt: khung cảnh báo; lỗi nhập tệp: khung lỗi (trước đây cùng một kiểu xám) | xong | `auth/components/`, `csv-import.tsx`, `company-import.tsx`, `order-form.tsx` |
+| M13 | Mua và Bán phân biệt bằng màu ở nhật ký, lịch sử chơi ảo, khối ngoại, khớp lệnh gần nhất | xong | `trade-table.tsx`, `paper-view.tsx`, `foreign-panel.tsx`, `recent-trades.tsx` |
+| M14 | Thanh báo mất kết nối có viền và dấu cảnh báo | xong | `auth/components/auth-bootstrap.tsx` |
+
+Kiểm tra lại trên trình duyệt thật: 12 trang ở 4 cấu hình (375, 768, 1366px; sáng và tối; tiếng Việt và tiếng Anh) cùng trang chủ, đăng nhập, đăng ký, quên mật khẩu, và trang Phân tích khi có bài AI: axe-core 0 lỗi, không tràn ngang. Test 265/265.
+
 ## Câu hỏi cho chủ dự án
 
 | Mã | Câu hỏi | Phương án đề xuất |

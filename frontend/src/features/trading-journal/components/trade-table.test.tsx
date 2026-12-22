@@ -25,6 +25,23 @@ it('keeps keyboard focus when a delete is asked for and cancelled', () => {
   expect(onDelete).not.toHaveBeenCalled();
 });
 
+it('shows buy and sell in the side tones, not the price colours', () => {
+  const base = { date: '2026-12-01', price: 1000, quantity: 100, fee: 0, tax: 0, reason: '', takeProfit: null, stopLoss: null, emotion: '', tags: [], review: '', images: [] };
+  const trades = [
+    tradeSchema.parse({ ...base, id: 't1', symbol: 'FPT', side: 'buy' }),
+    tradeSchema.parse({ ...base, id: 't2', symbol: 'HPG', side: 'sell' }),
+  ];
+  render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <TradeTable trades={trades} onEdit={() => {}} onDelete={() => {}} />
+    </NextIntlClientProvider>,
+  );
+  expect(screen.getByText('Buy')).toHaveClass('text-tone-good');
+  expect(screen.getByText('Sell')).toHaveClass('text-tone-bad');
+  expect(screen.getByText('Buy').className).not.toMatch(/price-/);
+  expect(screen.getByText('Sell').className).not.toMatch(/price-/);
+});
+
 it('moves the focus to the next row edit button after a confirmed delete', async () => {
   const base = { side: 'buy', date: '2026-12-01', price: 1000, quantity: 100, fee: 0, tax: 0, reason: '', takeProfit: null, stopLoss: null, emotion: '', tags: [], review: '', images: [] };
   const trades = [

@@ -68,6 +68,12 @@ describe('LoginForm', () => {
     expect(window.localStorage.length).toBe(0);
   });
 
+  it('confirms a password reset with a status notice', () => {
+    search = 'reset=1';
+    renderForm();
+    expect(screen.getByRole('status')).toHaveTextContent('Đã đặt mật khẩu mới. Hãy đăng nhập lại.');
+  });
+
   it('shows the backend error message', async () => {
     loginMock.mockRejectedValue(new ApiError(401, 'invalid_credentials', ''));
     renderForm();

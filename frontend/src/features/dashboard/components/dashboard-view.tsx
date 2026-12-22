@@ -126,7 +126,7 @@ export function DashboardView() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {status && (
             <p className="text-xs text-text-muted">
-              <span className={cn('mr-1.5', status.open ? 'text-text' : '')} aria-hidden>
+              <span className={cn('mr-1.5', status.open && 'text-tone-good')} aria-hidden>
                 {status.open ? '●' : '○'}
               </span>
               <span className={status.open ? 'font-medium text-text' : ''}>

@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { useStock, useStreamingSymbols } from '@/features/stocks';
-import { Button, Input, Label, Panel, Segmented, Term } from '@/shared/components/ui';
+import { Button, Input, Label, Notice, Panel, Segmented, Term } from '@/shared/components/ui';
 import { formatDateTime, formatNumber, formatVnd } from '@/shared/utils/format';
 import { usePaperActions } from '../hooks/use-paper';
 import { errorKey } from '../lib/errors';
@@ -87,14 +87,14 @@ function Ticket({ account, symbol, side }: { account: Account; symbol: string; s
         </p>
       )}
       {actions.order.data && (
-        <p role="status" className="num text-sm">
+        <Notice kind="success" className="num">
           {t('order.filled', {
             side: t(`side.${actions.order.data.side}`),
             quantity: formatNumber(locale, actions.order.data.quantity),
             symbol: actions.order.data.symbol,
             price: formatVnd(locale, actions.order.data.price),
           })}
-        </p>
+        </Notice>
       )}
     </form>
   );

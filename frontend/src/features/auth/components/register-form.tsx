@@ -11,7 +11,8 @@ import { registerAccount } from '../api/auth-api';
 import { useAuthOptions } from '../hooks/use-auth-options';
 import { registerFormSchema, type RegisterFormValues } from '../schemas';
 import { useAuthStore } from '../store/auth-store';
-import { Field, FormError, FormNotice, PasswordField, SubmitButton } from './fields';
+import { Notice } from '@/shared/components/ui';
+import { Field, FormError, PasswordField, SubmitButton } from './fields';
 import { GoogleSignIn } from './google-button';
 
 export function RegisterForm() {
@@ -44,7 +45,7 @@ export function RegisterForm() {
   if (closed) {
     return (
       <div className="space-y-5">
-        <FormNotice>{t('errors.registration_disabled')}</FormNotice>
+        <Notice kind="warning">{t('errors.registration_disabled')}</Notice>
         {login}
       </div>
     );

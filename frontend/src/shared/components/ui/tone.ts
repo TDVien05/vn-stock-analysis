@@ -11,3 +11,6 @@ export const TONE_TEXT: Record<Tone, string> = {
   ai: 'text-tone-ai',
   muted: 'text-text-muted',
 };
+
+/** The two sides of a trade: blue for buy, rust for sell. They tell the sides apart, they do not judge. */
+export const SIDE_TEXT = { buy: 'text-tone-good', sell: 'text-tone-bad' } as const;

@@ -4,7 +4,7 @@ import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Fragment, useState } from 'react';
 import { Link } from '@/i18n/navigation';
-import { ConfirmDelete } from '@/shared/components/ui';
+import { ConfirmDelete, SIDE_TEXT } from '@/shared/components/ui';
 import { formatDate, formatNumber } from '@/shared/utils/format';
 import { cn } from '@/shared/utils/cn';
 import type { Trade } from '../types';
@@ -125,7 +125,7 @@ export function TradeTable({
                   <td className="num whitespace-nowrap px-2 py-2">
                     {formatDate(locale, `${tr.date}T05:00:00Z`, { dateStyle: 'short' })}
                   </td>
-                  <td className="px-2 py-2">{t(`side.${tr.side}`)}</td>
+                  <td className={cn('px-2 py-2 font-medium', SIDE_TEXT[tr.side])}>{t(`side.${tr.side}`)}</td>
                   <td className="num px-2 py-2 text-right">{formatNumber(locale, tr.price)}</td>
                   <td className="num px-2 py-2 text-right">{formatNumber(locale, tr.quantity)}</td>
                   <td className="px-2 py-2 text-right">

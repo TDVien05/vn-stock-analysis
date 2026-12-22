@@ -50,7 +50,7 @@ export function MarketPanel() {
           <p className="font-mono text-[11px] text-text-muted">
             {status ? (
               <>
-                <span aria-hidden className={cn('mr-1.5', status.open && 'text-accent')}>
+                <span aria-hidden className={cn('mr-1.5', status.open && 'text-tone-good')}>
                   {status.open ? '●' : '○'}
                 </span>
                 {td(`market.${status.phase}`)}

@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState, type ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
 import { LoadError, Pnl, STICKY_CELL, STICKY_HEAD, ScrollTable, useLoadError } from '@/shared/components/data';
-import { Button, Panel, Skeleton, Term, type GlossaryId } from '@/shared/components/ui';
+import { Button, Panel, Skeleton, Term, type GlossaryId, SIDE_TEXT } from '@/shared/components/ui';
 import { formatDate, formatDateTime, formatNumber, formatVnd } from '@/shared/utils/format';
 import { useAccount, usePaperActions } from '../hooks/use-paper';
 import { errorKey } from '../lib/errors';
@@ -112,7 +112,7 @@ export function PaperView() {
         {a && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p role="status" className="text-xs text-text-muted">
-              <span className={a.market.open ? 'mr-1.5 text-text' : 'mr-1.5'} aria-hidden>
+              <span className={a.market.open ? 'mr-1.5 text-tone-good' : 'mr-1.5'} aria-hidden>
                 {a.market.open ? '●' : '○'}
               </span>
               <span className={a.market.open ? 'font-medium text-text' : ''}>
@@ -241,7 +241,7 @@ export function PaperView() {
                         <td className="num whitespace-nowrap px-2 py-2">
                           {formatDateTime(locale, f.filledAt)}
                         </td>
-                        <td className="px-2 py-2">{t(`side.${f.side}`)}</td>
+                        <td className={`px-2 py-2 font-medium ${SIDE_TEXT[f.side]}`}>{t(`side.${f.side}`)}</td>
                         <td className={cell}>{n(f.quantity)}</td>
                         <td className={cell}>{n(f.price)}</td>
                         <td className={cell}>{n(f.fee + f.tax)}</td>

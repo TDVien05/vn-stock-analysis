@@ -70,6 +70,8 @@ Màu để nhìn là hiểu ý, thay cho đen trắng toàn bộ. Tách khỏi m
 | `text-muted` | Trung tính, chưa có dữ liệu | Trung lập, Không xét hướng, đã tắt | `#a1a1a1` | `#666666` |
 
 - Lấy class từ `TONE_TEXT` (`shared/components/ui/tone.ts`); khung thông báo dùng `Notice` (`success` / `warning` / `danger`), không tự ghép màu.
+- Hai chiều của một lệnh (chữ Mua / Bán ở nhật ký, chơi ảo, khối ngoại, khớp lệnh gần nhất) dùng `SIDE_TEXT`: xanh dương cho mua, cam gạch cho bán. Đây là để phân biệt chiều, không phải khen chê. Giá trong sổ lệnh và khớp lệnh vẫn dùng màu giá.
+- Trạng thái đang chạy (realtime, phiên đang mở, cảnh báo đang bật, thông báo chưa đọc) dùng `tone-good`; đang nối lại dùng `warning`; đã tắt để xám.
 - Màu không đứng một mình: luôn có ký hiệu, icon hoặc chữ cùng nghĩa bên cạnh.
 - Chỉ tô phần mang ý (chữ trạng thái, dấu, icon). Phần giải thích giữ `text-muted`; không tô cả hàng hay cả thẻ.
 - Chữ đạt ≥ 4.5:1 trên `bg`, `surface`, `surface-2` và trên nền nhạt 10% của chính nó.
