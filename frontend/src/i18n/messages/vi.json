@@ -137,7 +137,10 @@
     "searchError": "Chưa tìm được, thử lại sau.",
     "searching": "Đang tìm…",
     "admin": "Quản trị",
-    "adminCompany": "Nhập hồ sơ doanh nghiệp"
+    "adminCompany": "Nhập hồ sơ doanh nghiệp",
+    "groupMarket": "Thị trường",
+    "groupFollow": "Phân tích & theo dõi",
+    "groupTrading": "Giao dịch của tôi"
   },
   "dashboard": {
     "metaTitle": "Tổng quan",

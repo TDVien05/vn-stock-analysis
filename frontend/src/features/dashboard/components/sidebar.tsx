@@ -21,16 +21,32 @@ import { QuickSearch } from './quick-search';
 
 type Item = { key: string; href: string; icon: LucideIcon };
 
-const PLATFORM: Item[] = [
-  { key: 'dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { key: 'stocks', href: '/stocks', icon: CandlestickChart },
-  { key: 'analysis', href: '/analysis', icon: LineChart },
-  { key: 'news', href: '/news', icon: Newspaper },
-  { key: 'watchlist', href: '/watchlist', icon: Eye },
-  { key: 'alerts', href: '/alerts', icon: BellRing },
-  { key: 'screener', href: '/screener', icon: Filter },
-  { key: 'journal', href: '/journal', icon: BookOpen },
-  { key: 'paper', href: '/paper', icon: Gamepad2 },
+// Grouped by what the user is doing: reading the market, following symbols, their own trades.
+const GROUPS: { label: string; items: Item[] }[] = [
+  {
+    label: 'groupMarket',
+    items: [
+      { key: 'dashboard', href: '/dashboard', icon: LayoutDashboard },
+      { key: 'stocks', href: '/stocks', icon: CandlestickChart },
+      { key: 'screener', href: '/screener', icon: Filter },
+      { key: 'news', href: '/news', icon: Newspaper },
+    ],
+  },
+  {
+    label: 'groupFollow',
+    items: [
+      { key: 'analysis', href: '/analysis', icon: LineChart },
+      { key: 'watchlist', href: '/watchlist', icon: Eye },
+      { key: 'alerts', href: '/alerts', icon: BellRing },
+    ],
+  },
+  {
+    label: 'groupTrading',
+    items: [
+      { key: 'journal', href: '/journal', icon: BookOpen },
+      { key: 'paper', href: '/paper', icon: Gamepad2 },
+    ],
+  },
 ];
 
 // Shown to admins only; the API enforces the role.
@@ -76,7 +92,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label={t('label')} className="flex flex-col gap-6 p-3">
       <QuickSearch onOpen={onNavigate} />
-      <NavGroup label={t('platform')} items={PLATFORM} />
+      {GROUPS.map((g) => (
+        <NavGroup key={g.label} label={t(g.label)} items={g.items} />
+      ))}
       {user?.role === 'admin' && <NavGroup label={t('admin')} items={ADMIN} />}
     </nav>
   );

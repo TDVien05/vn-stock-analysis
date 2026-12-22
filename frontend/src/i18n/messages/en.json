@@ -137,7 +137,10 @@
     "searchError": "Search failed, try again later.",
     "searching": "Searching…",
     "admin": "Admin",
-    "adminCompany": "Import company profiles"
+    "adminCompany": "Import company profiles",
+    "groupMarket": "Market",
+    "groupFollow": "Analysis & tracking",
+    "groupTrading": "My trading"
   },
   "dashboard": {
     "metaTitle": "Dashboard",

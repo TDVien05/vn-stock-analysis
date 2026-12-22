@@ -21,6 +21,14 @@ const view = () =>
   );
 
 describe('Sidebar', () => {
+  it('groups the pages by purpose', () => {
+    view();
+    for (const g of ['Thị trường', 'Phân tích & theo dõi', 'Giao dịch của tôi']) {
+      expect(screen.getByText(g)).toBeInTheDocument();
+    }
+    expect(screen.getAllByRole('link')).toHaveLength(9);
+  });
+
   it('shows the company import link to admins only', () => {
     const { unmount } = view();
     expect(screen.queryByRole('link', { name: 'Nhập hồ sơ doanh nghiệp' })).not.toBeInTheDocument();
