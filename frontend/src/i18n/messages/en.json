@@ -137,7 +137,7 @@
     "searchError": "Search failed, try again later.",
     "searching": "Searching…",
     "admin": "Admin",
-    "adminCompany": "Import company profiles",
+    "adminCompany": "Company profiles",
     "groupMarket": "Market",
     "groupFollow": "Analysis & tracking",
     "groupTrading": "My trading",
@@ -155,6 +155,9 @@
     "volumeMatched": "Matched vol.",
     "watchlistTitle": "Watchlist",
     "watchlistEmpty": "Sign in and add symbols to follow them here.",
+    "watchlistEmptyMine": "You are not following any symbol yet. Choose View all to add some.",
+    "liveSymbolsTitle": "Symbols with live prices",
+    "viewAll": "View all",
     "movers": "Top movers",
     "loading": "Loading…",
     "loadError": "Could not load data. Try again later.",
@@ -1303,7 +1306,7 @@
       "minCap": "Market cap from (VND bn)",
       "maxCap": "Market cap to (VND bn)"
     },
-    "note": "A symbol with no data for a criterion is left out. Sector and market cap are not available yet because there is no data source for them.",
+    "note": "A symbol with no data for a criterion is left out. A symbol without an imported company profile has no sector or market cap.",
     "saved": {
       "title": "Saved filters",
       "empty": "No saved filters yet.",

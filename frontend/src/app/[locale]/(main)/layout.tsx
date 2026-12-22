@@ -11,7 +11,6 @@ import { ThemeToggle } from '@/shared/components/theme-toggle';
 /** App shell: fixed sidebar (brand, nav, account) on desktop that folds to icons; a slim top bar on mobile. */
 export default async function MainLayout({ children }: { children: ReactNode }) {
   const t = await getTranslations('common');
-  const tNav = await getTranslations('nav');
 
   const brand = (
     <Link href="/dashboard" className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold tracking-[-0.01em]">

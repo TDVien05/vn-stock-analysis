@@ -13,7 +13,7 @@ const renderIn = (locale: string, percent: number) =>
 describe('DeltaBadge', () => {
   it('always shows the sign and uses the price-up colour for gains', () => {
     renderIn('en', 6);
-    const el = screen.getByText('+6.0%');
+    const el = screen.getByText('+6.00%');
     expect(el.closest('span')).toHaveClass('text-price-up');
   });
 
@@ -22,5 +22,15 @@ describe('DeltaBadge', () => {
     const el = screen.getByText(/4,25/);
     expect(el.textContent).toMatch(/[-−]4,25/);
     expect(el.closest('span')).toHaveClass('text-price-down');
+  });
+
+  it('shows 0 as a neutral percentage with no sign', () => {
+    renderIn('en', 0);
+    expect(screen.getByText('0.00%')).toBeInTheDocument();
+  });
+
+  it('shows a positive change with a plus sign', () => {
+    renderIn('en', 1.5);
+    expect(screen.getByText('+1.50%')).toBeInTheDocument();
   });
 });

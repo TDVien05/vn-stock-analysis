@@ -15,16 +15,19 @@ export interface BarGroup {
   values: (number | null)[];
 }
 
-const PAD = { top: 18, right: 56, left: 4, axis: 22 };
+const PAD = { top: 18, right: 72, left: 4, axis: 22 };
 /** Room under the lowest negative bar for its value, so it never runs into the group names. */
 const NEGATIVE_LABEL = 14;
+/** Rough width of one character of a value label (10px text). */
+const LABEL_CHAR = 5.6;
 // Statistics, not prices, so no price colours: the accent and the muted grey-blue.
 const TONES = ['var(--color-chart-line)', 'var(--color-text-muted)'];
 const OPACITY = [0.9, 0.5];
 
 /**
  * Grouped bar chart as plain SVG (DESIGN.md B8), for statement figures by period. Negative values (a
- * loss) go below the zero line. Each bar carries its value, so the chart is readable without hovering.
+ * loss) go below the zero line. Each bar carries its value when
+ * there is room for it beside its neighbours; otherwise the axis and the bar's title give it.
  */
 export function BarChart({
   groups,
@@ -125,14 +128,16 @@ export function BarChart({
                         >
                           <title>{`${series[si]?.label ?? ''} ${g.label}: ${format(v)}`}</title>
                         </rect>
-                        <text
-                          x={x + (barW - 2) / 2}
-                          y={v >= 0 ? top - 4 : top + h + 11}
-                          textAnchor="middle"
-                          className="num fill-text-muted text-[10px]"
-                        >
-                          {format(v)}
-                        </text>
+                        {format(v).length * LABEL_CHAR <= groupW / series.length && (
+                          <text
+                            x={x + (barW - 2) / 2}
+                            y={v >= 0 ? top - 4 : top + h + 11}
+                            textAnchor="middle"
+                            className="num fill-text-muted text-[10px]"
+                          >
+                            {format(v)}
+                          </text>
+                        )}
                       </g>
                     );
                   })}

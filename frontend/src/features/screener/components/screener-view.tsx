@@ -40,9 +40,10 @@ export function ScreenerView() {
         <Panel title={t('criteria')} className="lg:col-span-8">
           <form onSubmit={submit} noValidate className="mt-3 space-y-4">
             <FacetPicker value={criteria} onChange={(v) => setCriteria(compact(v))} />
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {NUMBERS.map((k) => (
-                <div key={k}>
+                // At the bottom of its cell: inputs line up when one label takes two lines.
+                <div key={k} className="flex flex-col justify-end">
                   <Label htmlFor={`s-${k}`}>{t(`field.${k}`)}</Label>
                   <Input
                     id={`s-${k}`}

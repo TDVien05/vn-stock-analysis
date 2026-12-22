@@ -275,7 +275,7 @@ export function CandleChart({
   const label = 'fill-text-muted text-[11px]';
 
   const tool =
-    'grid size-7 place-items-center rounded-md text-text-muted transition-colors duration-150 hover:bg-fill hover:text-text focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-40 disabled:hover:bg-transparent';
+    'grid size-9 shrink-0 place-items-center rounded-md text-text-muted transition-colors duration-150 hover:bg-fill hover:text-text focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-40 sm:size-7 disabled:hover:bg-transparent';
 
   return (
     <div>

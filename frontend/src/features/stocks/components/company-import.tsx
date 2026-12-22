@@ -28,7 +28,7 @@ const ERROR_CODES = [
 ] as const;
 
 const codeBlock =
-  'mt-1 block overflow-x-auto rounded-lg bg-surface-2 px-3 py-2 text-xs whitespace-nowrap text-text';
+  'mt-1 block rounded-lg bg-surface-2 px-3 py-2 text-xs break-words whitespace-pre-wrap text-text';
 
 /** Admin page body: fill-in help, the template, and a two-step CSV import (check, then write). */
 export function CompanyImport() {

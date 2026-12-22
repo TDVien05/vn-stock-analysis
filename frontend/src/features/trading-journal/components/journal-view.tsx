@@ -137,22 +137,24 @@ export function JournalView() {
             </Button>
           </div>
 
-          <div className="grid items-stretch gap-4 lg:grid-cols-12">
-            <Holdings journal={j} className="lg:col-span-7" />
-            <Statistics journal={j} className="lg:col-span-5" />
-          </div>
-
-          <div className="grid items-stretch gap-4 lg:grid-cols-12">
-            <Panel title={t('table.title', { count: j.trades.length })} className="lg:col-span-7">
-              {j.trades.length === 0 ? (
-                <p className="mt-3 text-sm text-text-muted">
-                  {filtered ? t('table.noMatch') : t('table.empty')}
-                </p>
-              ) : (
-                <TradeTable trades={j.trades} onEdit={open} onDelete={(id) => actions.remove.mutate(id)} />
-              )}
-            </Panel>
-            <ReviewPanel key={user?.id} className="lg:col-span-5" />
+          {/* Two independent columns: a short card must not stretch to the height of the one beside it. */}
+          <div className="grid items-start gap-4 lg:grid-cols-12">
+            <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
+              <Holdings journal={j} />
+              <Panel title={t('table.title', { count: j.trades.length })}>
+                {j.trades.length === 0 ? (
+                  <p className="mt-3 text-sm text-text-muted">
+                    {filtered ? t('table.noMatch') : t('table.empty')}
+                  </p>
+                ) : (
+                  <TradeTable trades={j.trades} onEdit={open} onDelete={(id) => actions.remove.mutate(id)} />
+                )}
+              </Panel>
+            </div>
+            <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+              <Statistics journal={j} />
+              <ReviewPanel key={user?.id} />
+            </div>
           </div>
         </>
       )}

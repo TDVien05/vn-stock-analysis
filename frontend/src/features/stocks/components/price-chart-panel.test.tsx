@@ -52,7 +52,7 @@ it('shows every year bar, with the change since the first one and no range tabs'
   expect(await screen.findByText(/trong 6M/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Năm' }));
   expect(await screen.findByText(/từ 2024/)).toBeInTheDocument();
-  expect(screen.getByText(/100,0%/)).toBeInTheDocument(); // 50 -> 100
+  expect(screen.getByText(/100,00%/)).toBeInTheDocument(); // 50 -> 100
   expect(screen.queryByLabelText('Khoảng thời gian biểu đồ')).not.toBeInTheDocument();
 });
 

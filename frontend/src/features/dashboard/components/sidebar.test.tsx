@@ -31,11 +31,11 @@ describe('Sidebar', () => {
 
   it('shows the company import link to admins only', () => {
     const { unmount } = view();
-    expect(screen.queryByRole('link', { name: 'Nhập hồ sơ doanh nghiệp' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Hồ sơ doanh nghiệp' })).not.toBeInTheDocument();
     unmount();
     session.role = 'admin';
     view();
-    const link = screen.getByRole('link', { name: 'Nhập hồ sơ doanh nghiệp' });
+    const link = screen.getByRole('link', { name: 'Hồ sơ doanh nghiệp' });
     expect(link).toHaveAttribute('href', '/admin/company');
     expect(link).toHaveAttribute('aria-current', 'page');
   });

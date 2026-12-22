@@ -34,7 +34,7 @@ Quy tắc khi dùng React Bits: đọc source trước khi thêm, không dùng n
 
 ### A3. Theme màu toàn cục
 
-**Nền sáng là mặc định** (FE_ARCHITECTURE §8). Từ 18/12/2026, theo yêu cầu của người dùng, toàn app dùng phong cách của landing (A4): đen trắng, viền mảnh, gần như không đổ bóng; thay cho bảng màu đỏ EntradeX trước đó. Nền tối: người dùng tự bấm nút mặt trời/mặt trăng, lựa chọn lưu trong trình duyệt; **không** theo theme của máy. Bản tối là theme thiết kế riêng: xám trung tính, lớp càng nổi càng sáng (`bg` → `surface` → `surface-2` → `raised`), không dựa vào bóng. Chữ và màu giá đạt tương phản ≥ 4.5:1 trên `bg`, `surface`, `surface-2` ở cả hai theme. Không đặt chữ màu giá trên `raised` ở bản tối (`price-down` chỉ đạt 3.8:1).
+**Nền sáng là mặc định** (FE_ARCHITECTURE §8). Từ 18/12/2026, theo yêu cầu của người dùng, toàn app dùng phong cách của landing (A4): đen trắng, viền mảnh, gần như không đổ bóng; thay cho bảng màu đỏ EntradeX trước đó. Nền tối: người dùng tự bấm nút mặt trời/mặt trăng, lựa chọn lưu trong trình duyệt; **không** theo theme của máy. Bản tối là theme thiết kế riêng: xám trung tính, lớp càng nổi càng sáng (`bg` → `surface` → `surface-2` → `raised`), không dựa vào bóng. Chữ và màu giá đạt tương phản ≥ 4.5:1 trên `bg`, `surface`, `surface-2` ở cả hai theme. Không đặt chữ màu giá trên `raised` ở bản tối (`price-down` chỉ đạt 3.98:1).
 
 #### Màu nền tảng
 
@@ -60,17 +60,18 @@ Quy tắc khi dùng React Bits: đọc source trước khi thêm, không dùng n
 
 | Token | Ý nghĩa | Tối | Sáng |
 |---|---|---|---|
-| `price-up` | Tăng | `#34c85e` | `#1e843a` |
-| `price-down` | Giảm | `#ff4242` | `#ca1010` |
+| `price-up` | Tăng | `#34c85e` | `#197532` |
+| `price-down` | Giảm | `#ff4a4a` | `#ca1010` |
 | `price-ref` | Bằng tham chiếu | `#ffad0d` | `#8a6100` |
 | `price-ceil` | Giá trần | `#f365ff` | `#b01abd` |
-| `price-floor` | Giá sàn | `#40cbf9` | `#0a7596` |
+| `price-floor` | Giá sàn | `#40cbf9` | `#08698a` |
 
 Quy tắc màu giá:
 - Chỉ dùng các token `price-*` cho **dữ liệu giá và lãi/lỗ**. Không dùng chúng cho nút, link, trạng thái hệ thống. Lỗi hệ thống dùng `danger`, không dùng `price-down`.
 - **Màu không bao giờ là tín hiệu duy nhất**: luôn kèm dấu (`+1,25%` / `−0,80%`) hoặc mũi tên (▲ ▼), để người mù màu và màn hình đen trắng vẫn đọc được. Giá trần / sàn có thêm nhãn nhỏ hoặc `title` "Trần" / "Sàn".
 - Lãi/lỗ trong nhật ký giao dịch dùng lại `price-up` / `price-down`.
 - Kiểm tra tương phản tối thiểu 4.5:1 cho chữ số trên `surface` và `surface-2` ở cả hai theme trước khi chốt mã màu.
+- Màu giá đặt trên chính nền nhạt 10% của nó (`DeltaBadge`) cũng phải đạt 4.5:1.
 
 Thang `gray-50 … gray-950`: tạo đủ 11 bậc từ `text-muted` (ví dụ dùng uicolors.app), ghi lại ở đây khi chốt: ____
 
@@ -253,7 +254,7 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 - `CandleChart` (nến + khối lượng, SVG, `shared/components/charts/candle-chart.tsx`) và các chỉ báo thuần trong `indicators.ts` (có test): MA20 / MA50 và Bollinger (20, 2) vẽ đè trên khung giá; RSI 14 (mốc 30 / 70) và MACD 12/26/9 (đường, tín hiệu, cột) ở pane riêng dưới cùng trục thời gian. Chỉ báo tính trên toàn bộ chuỗi rồi mới cắt theo khoảng đang xem, nên đường MA không bị hụt ở mép trái. Tham số mặc định ghi trên nút bật/tắt và trong chú thích.
 - Khung thời gian: **Ngày** và **Tuần** (DNSE chỉ có 1, 3, 5, 15, 30 phút, 1H, 1D, 1W; không có nến tháng/năm, và FE không tự gộp nến), thêm **Tháng** và **Năm** do backend gộp từ nến ngày: luôn hiện cả lịch sử nên không có nút chọn khoảng, trục và ô chú thích ghi tháng/năm. Nến tuần do worker lấy từ DNSE (`1W`, 3 năm). Trang mã chưa có nến phút trong ngày.
 - Có `aria-label` tóm tắt cho trình đọc màn hình; không animation khi dữ liệu realtime đổ vào.
-- `BarChart` (cột nhóm, SVG, `bar-chart.tsx`): cho số liệu thống kê (nhật ký giao dịch). Màu đơn sắc từ `chart-line` / `text-muted`, không dùng màu giá; mỗi cột ghi giá trị ngay trên cột, số âm (lỗ) nằm dưới trục 0. Riêng dữ liệu lãi/lỗ (tháng, ở `/journal`) dùng prop `signed`: cột `price-up` / `price-down` theo dấu, nhãn phải có dấu +/− (`formatSignedCompact`).
+- `BarChart` (cột nhóm, SVG, `bar-chart.tsx`): cho số liệu thống kê (nhật ký giao dịch). Màu đơn sắc từ `chart-line` / `text-muted`, không dùng màu giá; mỗi cột ghi giá trị ngay trên cột (không đủ chỗ thì bỏ nhãn, xem ở trục và khi rê chuột), số âm (lỗ) nằm dưới trục 0. Riêng dữ liệu lãi/lỗ (tháng, ở `/journal`) dùng prop `signed`: cột `price-up` / `price-down` theo dấu, nhãn phải có dấu +/− (`formatSignedCompact`).
 - Tab Phân tích (`/analysis`): `PriceChartPanel` của trang mã với MA, RSI, MACD bật sẵn (cùng công thức và cùng nến với bảng chỉ báo và dữ liệu đưa cho AI), và nhận định AI tách theo các mục cố định thành từng khối có tiêu đề; dòng "Tiêu chí: nhận xét" in đậm phần tiêu chí. Mọi thứ vẫn render dạng text, không Markdown. Không vẽ đỉnh/đáy 20, 60 phiên thành đường ngang, để không trông như vùng mua hay mức cắt lỗ.
 
 **Biểu đồ thống kê** (nhật ký giao dịch, so sánh ngành): cột, đường đơn giản. Màu lãi/lỗ dùng `price-up` / `price-down`; các chuỗi khác dùng thang xám hoặc một bảng màu trung tính riêng, không dùng 5 màu giá.
@@ -283,7 +284,7 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 - Không hard-code text hiển thị: mọi chữ qua key `next-intl` (VD `t('priceBoard.columns.ceiling')`), theo namespace của feature.
 - Font tự host, không có link CDN font.
 - Mọi điều khiển có tên truy cập được (`aria-label` cho nút chỉ có icon). Bảng điện điều hướng được bằng bàn phím.
-- Bố cục di động: bảng điện cho cuộn ngang với cột mã dính bên trái; chi tiết mã xếp dọc (biểu đồ trên, tab dưới).
+- Bố cục di động: bảng cuộn ngang (`ScrollTable`, cuộn được bằng bàn phím) giữ cột mã dính bên trái; chi tiết mã xếp dọc (biểu đồ trên, tab dưới).
 - **Ô chọn**: luôn dùng `Select` (`shared/components/ui/select.tsx`), không dùng `<select>` trần. Mũi tên xoay 180° khi danh sách mở, bằng CSS `:open`; trình duyệt chưa hỗ trợ thì chỉ mất hiệu ứng xoay. Mọi nút mở menu hoặc mở rộng khác cũng đổi chiều mũi tên theo trạng thái.
 - **Công tắc** (`Segmented`, `RangeTabs`, ngôn ngữ VI/EN): đoạn đang chọn là ô nổi `raised` trên nền `fill`, không tô màu đậm.
 

@@ -15,7 +15,7 @@ export function Panel({
 }) {
   return (
     <section className={cn('surface min-w-0 p-5', className)}>
-      <div className="flex min-h-6 items-center justify-between gap-3">
+      <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="text-sm font-semibold tracking-[-0.01em] text-text">{title}</h2>
         {action}
       </div>

@@ -23,7 +23,7 @@ import { QuickSearch } from './quick-search';
 type Item = { key: string; href: string; icon: LucideIcon };
 
 // Grouped by what the user is doing: reading the market, following symbols, their own trades.
-const GROUPS: { label: string; items: Item[] }[] = [
+export const NAV_GROUPS: { label: string; items: Item[] }[] = [
   {
     label: 'groupMarket',
     items: [
@@ -85,7 +85,7 @@ function NavGroup({ label, items, collapsed }: { label: string; items: Item[]; c
                 )}
               >
                 <Icon aria-hidden className={cn('size-4 shrink-0', active && 'text-text')} />
-                <span className={cn(collapsed && 'sr-only')}>{t(key)}</span>
+                <span className={collapsed ? 'sr-only' : 'truncate'}>{t(key)}</span>
               </Link>
             </li>
           );
@@ -125,7 +125,7 @@ export function Sidebar({
       ) : (
         <QuickSearch onOpen={onNavigate} />
       )}
-      {GROUPS.map((g) => (
+      {NAV_GROUPS.map((g) => (
         <NavGroup key={g.label} label={t(g.label)} items={g.items} collapsed={collapsed} />
       ))}
       {user?.role === 'admin' && <NavGroup label={t('admin')} items={ADMIN} collapsed={collapsed} />}

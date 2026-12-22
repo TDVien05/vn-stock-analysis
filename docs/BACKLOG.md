@@ -109,6 +109,35 @@
 | V1 | Chơi ảo: vốn, khớp lệnh, phí, T+2, chơi lại | P1 | xong | `BE/paper/application/service.go:80` |
 | Q1 | Quản trị: chưa có màn hình riêng (đúng BUSINESS §9) | P3 | xong | `BE/auth/adapter/in/http/middleware.go` (`IsAdmin`) |
 
+## Giao diện và trải nghiệm (UI/UX)
+
+> Kiểm tra bằng trình duyệt thật (Edge) trên stack riêng, ba phiên, bắt đầu 22/12/2026: chụp mọi trang ở máy tính 1366px và điện thoại 375px, sáng và tối, khách và đã đăng nhập; quét axe-core (WCAG 2.2 AA); đo tràn ngang, chữ bị cắt, vùng bấm nhỏ.
+
+### Phiên 1: nhìn tĩnh (tương phản, bố cục, chữ)
+
+| ID | Lỗi | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| U1 | Khung "Danh sách theo dõi" ở Tổng quan hiện các mã hệ thống đang lấy giá realtime, không phải danh sách của người đang đăng nhập | P1 | xong | `FE/features/dashboard/components/dashboard-view.tsx:74` |
+| U2 | Nhãn % tăng giá không đủ tương phản ở bản sáng (4.18, cần 4.5) | P1 | xong | `FE/shared/components/data/delta-badge.tsx:20` |
+| U3 | Sổ lệnh: giá xanh trên thanh đỏ chỉ đạt 3.64 | P1 | xong | `FE/features/stocks/components/order-book.tsx:41` |
+| U4 | Bộ lọc cổ phiếu ghi "Chưa lọc được theo ngành và vốn hóa vì chưa có nguồn dữ liệu" trong khi đã lọc được từ C9 | P1 | xong | `vi.json`, `en.json` khóa `screener.note` |
+| U5 | Nút phóng to, thu nhỏ biểu đồ bị ép còn 18px trên điện thoại | P1 | xong | `FE/shared/components/charts/candle-chart.tsx` |
+| U6 | % thay đổi lúc 1 lúc 2 số thập phân trong cùng một cột (0,0%, +1,5%, +1,33%) | P2 | xong | `FE/shared/components/data/delta-badge.tsx:14` |
+| U7 | Số rút gọn tiếng Việt khó hiểu: `T` (tỷ) dễ nhầm với `Tr` (triệu), `N` (nghìn) | P2 | xong | `FE/shared/utils/format.ts:43` |
+| U8 | Mục "Nhập hồ sơ doanh nghiệp" xuống hai dòng, đè sát tên cụm ở sidebar | P2 | xong | `vi.json` khóa `nav.adminCompany` |
+| U9 | Trang Phân tích: thẻ Hỏi AI bị kéo dài thành khung trắng hơn 2.000px | P2 | xong | `FE/features/insight/components/insight-view.tsx:182` |
+| U10 | Nhật ký: bảng theo chiến lược bị cắt cột Tổng lãi/lỗ ở màn hình 1366px | P2 | xong | `FE/features/trading-journal/components/overview.tsx:124` |
+| U11 | Điện thoại: bảng cuộn ngang không giữ cột mã, cuộn sang phải thì không biết đang xem mã nào (DESIGN B12) | P2 | xong | `overview.tsx`, `trade-table.tsx`, `paper-view.tsx` |
+| U12 | Danh sách định nghĩa ở bảng chỉ báo sai cấu trúc HTML, trình đọc màn hình không ghép được tên với giá trị (74 chỗ) | P2 | xong | `FE/features/insight/components/technical-table.tsx:197` |
+| U13 | Điện thoại: nút khoảng thời gian của biểu đồ VN-Index rớt `1Y` xuống dòng hai | P3 | xong | `dashboard-view.tsx` |
+| U14 | Lối tắt ở Tổng quan bị cắt chữ, thiếu Cảnh báo và Bộ lọc | P3 | xong | `dashboard-view.tsx:100` |
+| U15 | "Tính năng tin tức chưa được cấu hình" hiện màu đỏ như lỗi, trong khi đây là trạng thái | P3 | xong | `FE/features/news/components/news-panel.tsx:44` |
+| U16 | Lịch sử lệnh ảo: cột chữ (Mã, Loại) căn phải như số | P3 | xong | `FE/features/paper-trading/components/paper-view.tsx:29` |
+| U17 | Bộ lọc: cặp từ/đến bị tách ra hai hàng | P3 | xong | `FE/features/screener/components/screener-view.tsx:43` |
+| U18 | Nhật ký: thẻ "Đang nắm giữ" và "AI xem lại" bị kéo cao bằng thẻ bên cạnh, để trắng khoảng 350px | P3 | xong | `FE/features/trading-journal/components/journal-view.tsx` |
+
+Kiểm tra lại: axe-core 0 lỗi ở 8 trang đã sửa (trước đó: lỗi tương phản ở 6 trang, cấu trúc danh sách ở Phân tích), test 205/205.
+
 ## Câu hỏi cho chủ dự án
 
 | Mã | Câu hỏi | Phương án đề xuất |

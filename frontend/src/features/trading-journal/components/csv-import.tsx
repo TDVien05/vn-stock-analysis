@@ -49,7 +49,7 @@ export function CsvImport({ onImported, onClose }: { onImported: () => void; onC
       }
     >
       <p className="mt-2 max-w-prose text-sm text-text-muted">{t('csv.help')}</p>
-      <code className="mt-2 block overflow-x-auto rounded-lg bg-surface-2 px-3 py-2 text-xs whitespace-nowrap text-text">
+      <code className="mt-2 block rounded-lg bg-surface-2 px-3 py-2 text-xs break-words whitespace-pre-wrap text-text">
         date, symbol, side, price, quantity, fee, tax, take_profit, stop_loss, emotion, tags, reason, review
       </code>
       <input

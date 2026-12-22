@@ -1,9 +1,11 @@
 'use client';
 
-import { ArrowUpRight, BookOpen, CandlestickChart, Eye, Newspaper, Sparkles, Wallet } from 'lucide-react';
+import { ArrowUpRight, Eye } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { useSession } from '@/features/auth';
 import { useStreamingSymbols } from '@/features/stocks';
+import { useWatchlists } from '@/features/watchlist';
 import { Link } from '@/i18n/navigation';
 import { AreaChart, RangeTabs, Sparkline } from '@/shared/components/charts';
 import { DeltaBadge, RangeBar, StreamStatusText } from '@/shared/components/data';
@@ -16,6 +18,7 @@ import { useIndexSeries, useIndexSnapshot, useMarketStatus } from '../hooks/use-
 import { useMarketStream } from '../hooks/use-market-stream';
 import { INDEX_RANGES, INTRADAY_RESOLUTION, cutRange, isIntraday, type IndexRange } from '../lib/index-range';
 import { BreadthBar } from './breadth-bar';
+import { NAV_GROUPS } from './sidebar';
 import { EmptyValue, Panel } from './stat-card';
 
 /** The three market indices of BUSINESS.md §2, by DNSE name. */
@@ -32,6 +35,9 @@ const PHASE_TERMS: Partial<Record<string, GlossaryId>> = {
   continuous: 'continuous',
   closing_auction: 'atc',
 };
+
+/** Every page of the sidebar but this one. */
+const QUICK_LINKS = NAV_GROUPS.flatMap((g) => g.items).filter((i) => i.key !== 'dashboard');
 
 type T = ReturnType<typeof useTranslations<'dashboard'>>;
 
@@ -71,7 +77,10 @@ export function DashboardView() {
   const status = useMarketStatus().data;
   const series = useIndexSeries(index);
   const intradaySeries = useIndexSeries(index, INTRADAY_RESOLUTION);
+  const session = useSession();
+  const mine = session.isAuthenticated;
   const tracked = useStreamingSymbols();
+  const lists = useWatchlists();
   const [range, setRange] = useState<IndexRange>('3M');
   const intraday = isIntraday(range);
   const chart = intraday ? intradaySeries : series;
@@ -97,15 +106,11 @@ export function DashboardView() {
       ? ((points[points.length - 1].value - points[0].value) / points[0].value) * 100
       : undefined;
 
-  const quickLinks = [
-    { href: '/stocks', label: tNav('stocks'), icon: CandlestickChart },
-    { href: '/watchlist', label: tNav('watchlist'), icon: Eye },
-    { href: '/analysis', label: tNav('analysis'), icon: Sparkles },
-    { href: '/news', label: tNav('news'), icon: Newspaper },
-    { href: '/journal', label: tNav('journal'), icon: BookOpen },
-    { href: '/paper', label: tNav('paper'), icon: Wallet },
-  ] as const;
-  const symbols = tracked.data ?? [];
+  // The user's own lists; a guest has none and sees what the system streams.
+  const symbolsQuery = mine ? lists : tracked;
+  const symbols = mine
+    ? [...new Set((lists.data ?? []).flatMap((l) => l.symbols.map((x) => x.symbol)))]
+    : (tracked.data ?? []);
 
   return (
     <div className="space-y-4">
@@ -283,19 +288,19 @@ export function DashboardView() {
 
         <div className="flex flex-col gap-4 xl:col-span-4">
           <Panel
-            title={t('watchlistTitle')}
+            title={t(mine ? 'watchlistTitle' : 'liveSymbolsTitle')}
             action={
               <Link
-                href="/watchlist"
+                href={mine ? '/watchlist' : '/stocks'}
                 className="inline-flex items-center gap-1 text-xs font-medium text-text-muted transition-colors hover:text-text"
               >
-                {tNav('watchlist')}
+                {t('viewAll')}
                 <ArrowUpRight aria-hidden className="size-3.5" />
               </Link>
             }
             className="flex-1"
           >
-            {tracked.isLoading ? (
+            {session.status === 'unknown' || symbolsQuery.isLoading ? (
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {Array.from({ length: 6 }, (_, i) => (
                   <Skeleton key={i} className="h-9 w-full" />
@@ -314,24 +319,26 @@ export function DashboardView() {
                   </Link>
                 ))}
               </div>
+            ) : symbolsQuery.isError ? (
+              <p className="mt-3 text-xs text-text-muted">{t('loadError')}</p>
             ) : (
               <div className="mt-3 flex items-center gap-3 rounded-lg bg-surface-2 p-3.5 text-xs text-text-muted">
                 <Eye aria-hidden className="size-4 shrink-0" />
-                <span>{t('watchlistEmpty')}</span>
+                <span>{t(mine ? 'watchlistEmptyMine' : 'watchlistEmpty')}</span>
               </div>
             )}
           </Panel>
 
           <Panel title={tNav('platform')}>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {quickLinks.map(({ href, label, icon: Icon }) => (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {QUICK_LINKS.map(({ href, key, icon: Icon }) => (
                 <Link
                   key={href}
                   href={href}
-                  className="flex items-center gap-2.5 rounded-lg border border-hairline bg-surface-2 px-3 py-2.5 text-xs font-medium text-text transition-colors hover:border-text-muted/50 hover:bg-fill"
+                  className="flex flex-auto items-center gap-2.5 whitespace-nowrap rounded-lg border border-hairline bg-surface-2 px-3 py-2.5 text-xs font-medium text-text transition-colors hover:border-text-muted/50 hover:bg-fill"
                 >
                   <Icon aria-hidden className="size-4 shrink-0 text-text-muted" />
-                  <span className="truncate">{label}</span>
+                  {tNav(key)}
                 </Link>
               ))}
             </div>

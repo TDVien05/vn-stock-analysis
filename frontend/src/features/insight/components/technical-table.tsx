@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { Term, type GlossaryId } from '@/shared/components/ui';
+import { cn } from '@/shared/utils/cn';
 import { formatDate } from '@/shared/utils/format';
 import { formatNumber, formatPct, formatPrice, formatSigned, formatSignedPct } from '../lib/format';
 import type { Technical } from '../types';
@@ -15,12 +16,12 @@ function position(close: number, low: number | null, high: number | null): numbe
   return low !== null && high !== null && high > low ? ((close - low) / (high - low)) * 100 : null;
 }
 
-/** A thin track with a marker. Decoration only: the numbers stay in the text beside it. */
+/** A thin track with a marker, along the bottom of its (relative) row. Decoration only: the numbers stay in the text beside it. */
 function MeterBar({ pct, marks = [] }: Meter) {
   if (pct === null) return null;
   const at = (p: number) => `${Math.min(100, Math.max(0, p))}%`;
   return (
-    <div aria-hidden className="relative mt-1.5 h-1.5 rounded-full bg-fill">
+    <div aria-hidden className="absolute inset-x-0 bottom-0 h-1.5 rounded-full bg-fill">
       {marks.map((m) => (
         <span key={m} className="absolute inset-y-0 w-px bg-text-muted" style={{ left: at(m) }} />
       ))}
@@ -194,21 +195,26 @@ export function TechnicalTable({ t: x }: { t: Technical }) {
             <h4 className="text-sm font-medium">{g.title}</h4>
             <dl className="num mt-3 space-y-2.5 text-sm">
               {g.rows.map((r) => (
-                <div key={r.key}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <dt className="text-text-muted">
-                      {TERMS[r.key] ? (
-                        <Term id={TERMS[r.key]}>{t(`rows.${r.key}`)}</Term>
-                      ) : (
-                        t(`rows.${r.key}`)
-                      )}
-                    </dt>
-                    <dd className="text-right">
-                      <span className="whitespace-nowrap text-base font-semibold">{r.value}</span>
-                      {r.note && <span className="ml-2 text-xs text-text-muted">{r.note}</span>}
-                    </dd>
-                  </div>
-                  {r.meter && <MeterBar {...r.meter} />}
+                <div
+                  key={r.key}
+                  className={cn(
+                    'relative flex items-baseline justify-between gap-3',
+                    typeof r.meter?.pct === 'number' && 'pb-3',
+                  )}
+                >
+                  <dt className="text-text-muted">
+                    {TERMS[r.key] ? (
+                      <Term id={TERMS[r.key]}>{t(`rows.${r.key}`)}</Term>
+                    ) : (
+                      t(`rows.${r.key}`)
+                    )}
+                  </dt>
+                  {/* The meter is inside the dd: a dl group may hold only dt and dd. */}
+                  <dd className="text-right">
+                    <span className="whitespace-nowrap text-base font-semibold">{r.value}</span>
+                    {r.note && <span className="ml-2 text-xs text-text-muted">{r.note}</span>}
+                    {r.meter && <MeterBar {...r.meter} />}
+                  </dd>
                 </div>
               ))}
             </dl>

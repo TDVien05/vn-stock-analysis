@@ -137,7 +137,7 @@
     "searchError": "Chưa tìm được, thử lại sau.",
     "searching": "Đang tìm…",
     "admin": "Quản trị",
-    "adminCompany": "Nhập hồ sơ doanh nghiệp",
+    "adminCompany": "Hồ sơ doanh nghiệp",
     "groupMarket": "Thị trường",
     "groupFollow": "Phân tích & theo dõi",
     "groupTrading": "Giao dịch của tôi",
@@ -155,6 +155,9 @@
     "volumeMatched": "KL khớp",
     "watchlistTitle": "Danh sách theo dõi",
     "watchlistEmpty": "Đăng nhập và thêm mã để theo dõi tại đây.",
+    "watchlistEmptyMine": "Bạn chưa theo dõi mã nào. Bấm Xem tất cả để thêm mã.",
+    "liveSymbolsTitle": "Mã đang có giá realtime",
+    "viewAll": "Xem tất cả",
     "movers": "Biến động mạnh",
     "loading": "Đang tải…",
     "loadError": "Không tải được dữ liệu. Thử lại sau.",
@@ -1303,7 +1306,7 @@
       "minCap": "Vốn hóa từ (tỷ đồng)",
       "maxCap": "Vốn hóa đến (tỷ đồng)"
     },
-    "note": "Mã chưa có dữ liệu ở một tiêu chí thì không nằm trong kết quả. Chưa lọc được theo ngành và vốn hóa vì chưa có nguồn dữ liệu.",
+    "note": "Mã chưa có dữ liệu ở một tiêu chí thì không nằm trong kết quả. Mã chưa được nhập hồ sơ doanh nghiệp thì không có ngành và vốn hóa.",
     "saved": {
       "title": "Bộ lọc đã lưu",
       "empty": "Chưa lưu bộ lọc nào.",

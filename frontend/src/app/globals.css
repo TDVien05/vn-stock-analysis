@@ -26,11 +26,11 @@
   --color-warning: #9a4d00;
 
   /* Price colours: price data and P/L only. Never the only signal (add sign or arrow). */
-  --color-price-up: #1e843a;
+  --color-price-up: #197532;
   --color-price-down: #ca1010;
   --color-price-ref: #8a6100;
   --color-price-ceil: #b01abd;
-  --color-price-floor: #0a7596;
+  --color-price-floor: #08698a;
 
   --color-chart-line: #3a519a;
   --color-chart-fill: rgb(58 81 154 / 0.1);
@@ -64,7 +64,7 @@
   --color-warning: #ff9f0a;
 
   --color-price-up: #34c85e;
-  --color-price-down: #ff4242;
+  --color-price-down: #ff4a4a;
   --color-price-ref: #ffad0d;
   --color-price-ceil: #f365ff;
   --color-price-floor: #40cbf9;

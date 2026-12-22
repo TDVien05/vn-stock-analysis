@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState, type ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
-import { Pnl } from '@/shared/components/data';
+import { Pnl, STICKY_CELL, STICKY_HEAD, ScrollTable } from '@/shared/components/data';
 import { Button, Panel, Skeleton, Term, type GlossaryId } from '@/shared/components/ui';
 import { formatDate, formatDateTime, formatNumber } from '@/shared/utils/format';
 import { useAccount, usePaperActions } from '../hooks/use-paper';
@@ -19,14 +19,28 @@ const HOLDING_TERMS: Partial<Record<string, GlossaryId>> = {
   unrealized: 'unrealized',
 };
 
-function Table({ headers, children }: { headers: ReactNode[]; children: ReactNode }) {
+/** The first column (the symbol) stays in view; the first `textColumns` are text, the rest numbers. */
+function Table({
+  label,
+  headers,
+  textColumns,
+  children,
+}: {
+  label: string;
+  headers: ReactNode[];
+  textColumns: number;
+  children: ReactNode;
+}) {
   return (
-    <div className="relative mt-3 overflow-x-auto">
+    <ScrollTable label={label} className="mt-3">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-surface-2 text-xs text-text-muted">
           <tr className="border-b border-hairline">
             {headers.map((h, i) => (
-              <th key={i} className={`${head} ${i === 0 ? 'text-left' : 'text-right'}`}>
+              <th
+                key={i}
+                className={`${head} ${i === 0 ? STICKY_HEAD : ''} ${i < textColumns ? 'text-left' : 'text-right'}`}
+              >
                 {h}
               </th>
             ))}
@@ -34,7 +48,7 @@ function Table({ headers, children }: { headers: ReactNode[]; children: ReactNod
         </thead>
         <tbody>{children}</tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }
 
@@ -169,6 +183,8 @@ export function PaperView() {
                   <p className="mt-3 text-sm text-text-muted">{t('holdings.empty')}</p>
                 ) : (
                   <Table
+                    label={t('holdings.title')}
+                    textColumns={1}
                     headers={['symbol', 'quantity', 'sellable', 'avgCost', 'last', 'value', 'unrealized'].map(
                       (k) => {
                         const term = HOLDING_TERMS[k];
@@ -178,8 +194,8 @@ export function PaperView() {
                     )}
                   >
                     {a.holdings.map((h) => (
-                      <tr key={h.symbol} className="border-b border-hairline last:border-0 hover:bg-fill/60">
-                        <td className="px-2 py-2">
+                      <tr key={h.symbol} className="group border-b border-hairline last:border-0 hover:bg-fill/60">
+                        <td className={`px-2 py-2 ${STICKY_CELL}`}>
                           <Symbol value={h.symbol} />
                         </td>
                         <td className={cell}>{n(h.quantity)}</td>
@@ -208,19 +224,21 @@ export function PaperView() {
                   <p className="mt-3 text-sm text-text-muted">{t('history.empty')}</p>
                 ) : (
                   <Table
-                    headers={['time', 'symbol', 'side', 'quantity', 'price', 'fees', 'pnl'].map((k) =>
+                    label={t('history.title', { count: a.fills.length })}
+                    textColumns={3}
+                    headers={['symbol', 'time', 'side', 'quantity', 'price', 'fees', 'pnl'].map((k) =>
                       t(`history.${k}`),
                     )}
                   >
                     {a.fills.map((f) => (
-                      <tr key={f.id} className="border-b border-hairline last:border-0 hover:bg-fill/60">
+                      <tr key={f.id} className="group border-b border-hairline last:border-0 hover:bg-fill/60">
+                        <td className={`px-2 py-2 ${STICKY_CELL}`}>
+                          <Symbol value={f.symbol} />
+                        </td>
                         <td className="num whitespace-nowrap px-2 py-2">
                           {formatDateTime(locale, f.filledAt)}
                         </td>
-                        <td className="px-2 py-2 text-right">
-                          <Symbol value={f.symbol} />
-                        </td>
-                        <td className={cell}>{t(`side.${f.side}`)}</td>
+                        <td className="px-2 py-2">{t(`side.${f.side}`)}</td>
                         <td className={cell}>{n(f.quantity)}</td>
                         <td className={cell}>{n(f.price)}</td>
                         <td className={cell}>{n(f.fee + f.tax)}</td>

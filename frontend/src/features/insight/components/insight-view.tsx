@@ -164,7 +164,7 @@ function SymbolInsight({ symbol }: { symbol: string }) {
             />
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+        <div className="flex min-w-0 flex-col gap-4 self-start lg:col-span-5">
           {/* Keyed by the user: a reading and answers are private, so they go with the session. */}
           <Reading
             key={`reading-${user?.id ?? 'guest'}`}
@@ -175,7 +175,7 @@ function SymbolInsight({ symbol }: { symbol: string }) {
             live={s.technical}
             capture={() => captureChartPng(chart.current)}
           />
-          <AskPanel key={`ask-${user?.id ?? 'guest'}`} symbol={symbol} className="flex-1" />
+          <AskPanel key={`ask-${user?.id ?? 'guest'}`} symbol={symbol} />
         </div>
       </div>
       {isAuthenticated && <SavedPanel symbol={symbol} />}

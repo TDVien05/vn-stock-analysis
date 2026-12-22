@@ -8,7 +8,7 @@ import { Button } from '@/shared/components/ui';
 import { formatDate, formatNumber } from '@/shared/utils/format';
 import { cn } from '@/shared/utils/cn';
 import type { Trade } from '../types';
-import { Pnl } from '@/shared/components/data';
+import { Pnl, STICKY_CELL, STICKY_HEAD, ScrollTable } from '@/shared/components/data';
 import { TradeDetail } from './trade-detail';
 
 const icon =
@@ -35,12 +35,12 @@ export function TradeTable({
   };
 
   return (
-    <div className="relative mt-3 overflow-x-auto">
+    <ScrollTable label={t('table.title', { count: trades.length })} className="mt-3">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-surface-2 text-left text-xs text-text-muted">
           <tr className="border-b border-hairline">
+            <th className={`${head} ${STICKY_HEAD}`}>{t('form.symbol')}</th>
             <th className={head}>{t('form.date')}</th>
-            <th className={head}>{t('form.symbol')}</th>
             <th className={head}>{t('side.label')}</th>
             <th className={`${head} text-right`}>{t('form.price')}</th>
             <th className={`${head} text-right`}>{t('form.quantity')}</th>
@@ -54,16 +54,19 @@ export function TradeTable({
           {trades.map((tr) => (
             <Fragment key={tr.id}>
               <tr className="border-b border-hairline">
-                <td className="num whitespace-nowrap px-2 py-2">
-                  {formatDate(locale, `${tr.date}T05:00:00Z`)}
-                </td>
-                <td className="px-2 py-2">
+                <td className={`px-2 py-2 ${STICKY_CELL}`}>
                   <Link href={`/stocks/${tr.symbol}`} className="font-semibold hover:underline">
                     {tr.symbol}
                   </Link>
                   {tr.tags.length > 0 && (
-                    <span className="ml-2 text-xs text-text-muted">{tr.tags.join(', ')}</span>
+                    // Under the symbol on a phone, so the column that stays does not take half the screen.
+                    <span className="block max-w-28 text-xs text-text-muted sm:ml-2 sm:inline">
+                      {tr.tags.join(', ')}
+                    </span>
                   )}
+                </td>
+                <td className="num whitespace-nowrap px-2 py-2">
+                  {formatDate(locale, `${tr.date}T05:00:00Z`)}
                 </td>
                 <td className="px-2 py-2">{t(`side.${tr.side}`)}</td>
                 <td className="num px-2 py-2 text-right">{formatNumber(locale, tr.price)}</td>
@@ -145,6 +148,6 @@ export function TradeTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }

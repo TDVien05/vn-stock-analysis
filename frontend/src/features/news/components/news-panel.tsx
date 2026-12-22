@@ -39,10 +39,12 @@ export function NewsPanel({ symbol, title }: { symbol: string; title?: string })
     );
   }
   if (q.error) {
+    const key = errorKey(q.error);
+    const off = key === 'news_not_configured'; // how the site is set up, not a failure
     return (
       <Panel title={heading}>
-        <p role="alert" className="mt-3 text-sm text-danger">
-          {t(`errors.${errorKey(q.error)}`)}
+        <p role={off ? 'status' : 'alert'} className={`mt-3 text-sm ${off ? 'text-text-muted' : 'text-danger'}`}>
+          {t(`errors.${key}`)}
         </p>
       </Panel>
     );

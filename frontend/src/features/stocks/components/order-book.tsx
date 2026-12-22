@@ -38,7 +38,7 @@ function Side({
             >
               <span
                 aria-hidden
-                className={`absolute inset-y-0 ${align === 'right' ? 'left-0' : 'right-0'} ${tone} opacity-15`}
+                className={`absolute inset-y-0 ${align === 'right' ? 'left-0' : 'right-0'} ${tone} opacity-10`}
                 style={{ width: `${max ? (l.quantity / max) * 100 : 0}%` }}
               />
               <span className={`num relative font-medium ${state ? STATE_CLASS[state] : ''}`}>
