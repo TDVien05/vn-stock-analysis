@@ -18,7 +18,7 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
       <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-text">
         <CandlestickChart aria-hidden className="size-4" />
       </span>
-      <span className="truncate">{t('appName')}</span>
+      <span className="truncate group-data-[collapsed=true]/sidebar:sr-only">{t('appName')}</span>
     </Link>
   );
 

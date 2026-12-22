@@ -25,7 +25,6 @@ describe('SidebarShell', () => {
     expect(screen.getByText('Brand')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Thu gọn thanh bên' }));
 
-    expect(screen.queryByText('Brand')).not.toBeInTheDocument();
     expect(screen.getByText('Narrow')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Cổ phiếu' })).toHaveAttribute('title', 'Cổ phiếu');
     expect(screen.queryByLabelText('search box')).not.toBeInTheDocument();
