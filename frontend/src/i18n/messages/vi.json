@@ -68,8 +68,7 @@
       "login": "Đăng nhập",
       "guest": "Khách",
       "menu": "Tài khoản và cài đặt",
-      "account": "Tài khoản",
-      "adminCompany": "Nhập hồ sơ doanh nghiệp"
+      "account": "Tài khoản"
     },
     "register": {
       "title": "Tạo tài khoản",
@@ -136,7 +135,9 @@
     "searchResults": "Kết quả tìm",
     "searchEmpty": "Không có mã phù hợp.",
     "searchError": "Chưa tìm được, thử lại sau.",
-    "searching": "Đang tìm…"
+    "searching": "Đang tìm…",
+    "admin": "Quản trị",
+    "adminCompany": "Nhập hồ sơ doanh nghiệp"
   },
   "dashboard": {
     "metaTitle": "Tổng quan",

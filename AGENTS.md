@@ -20,10 +20,10 @@ Agent chính (thread người dùng đang chat) là người điều phối: g�
 
 | Trigger | `role` | `providerInstanceId` | `model` | `options` |
 |---|---|---|---|---|
-| Lập kế hoạch: tính năng mới, đổi kiến trúc, việc chạm nhiều file | `general` | `claudeAgent` | `claude-opus-5-5` | Không quy định |
+| Lập kế hoạch: tính năng mới, đổi kiến trúc, việc chạm nhiều file | `general` | `claudeAgent` | `claude-opus-5-6` | Không quy định |
 | Thiết kế FE (ưu tiên): giao diện, bố cục, màu, chuyển động, component nhìn thấy được | `design` | `antigravity` | `gemini-4-hydrogen` | `{"thought_level": "medium"}` |
-| Thiết kế FE (khi Gemini hết hạn mức hoặc không gọi được) | `design` | `claudeAgent` | `claude-opus-5-5` | Không quy định |
-| Viết code: backend, logic frontend, sửa lỗi | `implementation` | `claudeAgent` | `claude-sonnet-5-5` | `{"effort": "medium"}` |
+| Thiết kế FE (khi Gemini hết hạn mức hoặc không gọi được) | `design` | `claudeAgent` | `claude-opus-5-6` | Không quy định |
+| Viết code: backend, logic frontend, sửa lỗi | `implementation` | `claudeAgent` | `claude-sonnet-5-6` | `{"effort": "medium"}` |
 | Viết hoặc sửa test | `test` | `claudeAgent` | `claude-haiku-5-5` | Không quy định |
 
 - **Agent con** (được tạo bởi `delegate_task` hoặc `Agent`): tự làm trọn phần được giao, không giao tiếp cho ai. Các quy tắc điều phối dưới đây chỉ dành cho agent chính.

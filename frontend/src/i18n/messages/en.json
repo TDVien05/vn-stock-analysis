@@ -68,8 +68,7 @@
       "login": "Sign in",
       "guest": "Guest",
       "menu": "Account and settings",
-      "account": "Account",
-      "adminCompany": "Import company profiles"
+      "account": "Account"
     },
     "register": {
       "title": "Create an account",
@@ -136,7 +135,9 @@
     "searchResults": "Search results",
     "searchEmpty": "No matching symbol.",
     "searchError": "Search failed, try again later.",
-    "searching": "Searching…"
+    "searching": "Searching…",
+    "admin": "Admin",
+    "adminCompany": "Import company profiles"
   },
   "dashboard": {
     "metaTitle": "Dashboard",

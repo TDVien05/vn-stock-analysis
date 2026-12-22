@@ -6,6 +6,7 @@ import {
   Gamepad2,
   CandlestickChart,
   Eye,
+  FileUp,
   Filter,
   LayoutDashboard,
   LineChart,
@@ -13,6 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useSession } from '@/features/auth';
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/shared/utils/cn';
 import { QuickSearch } from './quick-search';
@@ -30,6 +32,9 @@ const PLATFORM: Item[] = [
   { key: 'journal', href: '/journal', icon: BookOpen },
   { key: 'paper', href: '/paper', icon: Gamepad2 },
 ];
+
+// Shown to admins only; the API enforces the role.
+const ADMIN: Item[] = [{ key: 'adminCompany', href: '/admin/company', icon: FileUp }];
 
 function NavGroup({ label, items }: { label: string; items: Item[] }) {
   const t = useTranslations('nav');
@@ -67,10 +72,12 @@ function NavGroup({ label, items }: { label: string; items: Item[] }) {
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations('nav');
+  const { user } = useSession();
   return (
     <nav aria-label={t('label')} className="flex flex-col gap-6 p-3">
       <QuickSearch onOpen={onNavigate} />
       <NavGroup label={t('platform')} items={PLATFORM} />
+      {user?.role === 'admin' && <NavGroup label={t('admin')} items={ADMIN} />}
     </nav>
   );
 }
