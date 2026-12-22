@@ -30,37 +30,45 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
   );
 
   return (
-    <SidebarShell
-      initialCollapsed={collapsed}
-      brand={brand}
-      account={
-        <Suspense>
-          <AccountMenu />
-        </Suspense>
-      }
-      accountCompact={
-        <Suspense>
-          <AccountMenu compact side="top" />
-        </Suspense>
-      }
-      tools={tools}
-    >
-      <div className="min-w-0">
-        <header className="glass sticky top-0 z-10 flex h-14 items-center justify-between border-b border-hairline px-4 md:hidden">
-          <div className="flex min-w-0 items-center gap-1">
-            <MobileNav />
-            {brand}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <NotificationBell />
-            <ThemeToggle />
-            <Suspense>
-              <AccountMenu compact />
-            </Suspense>
-          </div>
-        </header>
-        <main className="mx-auto max-w-[1400px] p-4 md:p-6">{children}</main>
-      </div>
-    </SidebarShell>
+    <>
+      <a
+        href="#main"
+        className="fixed left-4 top-4 z-50 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus not-focus:sr-only"
+      >
+        {t('skipToContent')}
+      </a>
+      <SidebarShell
+        initialCollapsed={collapsed}
+        brand={brand}
+        account={
+          <Suspense>
+            <AccountMenu />
+          </Suspense>
+        }
+        accountCompact={
+          <Suspense>
+            <AccountMenu compact side="top" />
+          </Suspense>
+        }
+        tools={tools}
+      >
+        <div className="min-w-0">
+          <header className="glass sticky top-0 z-10 flex h-14 items-center justify-between border-b border-hairline px-4 md:hidden">
+            <div className="flex min-w-0 items-center gap-1">
+              <MobileNav />
+              {brand}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <NotificationBell />
+              <ThemeToggle />
+              <Suspense>
+                <AccountMenu compact />
+              </Suspense>
+            </div>
+          </header>
+          <main id="main" tabIndex={-1} className="mx-auto max-w-[1400px] scroll-mt-14 p-4 outline-none md:p-6">{children}</main>
+        </div>
+      </SidebarShell>
+    </>
   );
 }

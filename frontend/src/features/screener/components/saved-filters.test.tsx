@@ -13,6 +13,12 @@ vi.mock('@/features/auth', () => ({
 }));
 vi.mock('@/i18n/navigation', () => ({ Link: 'a' }));
 
+/** The second step: nothing is deleted before it. */
+const confirm = () => {
+  expect(h.deleteFilter).not.toHaveBeenCalled();
+  return userEvent.click(screen.getByRole('button', { name: en.common.confirmDelete.confirm }));
+};
+
 const f = (id: string) => ({ id, name: `Filter ${id}`, criteria: { index: 'VN30' }, createdAt: '' });
 
 beforeEach(() => {
@@ -35,9 +41,12 @@ it('moves keyboard focus off a deleted filter to its neighbour, then to the name
   const del = (id: string) => screen.findByRole('button', { name: `Delete filter Filter ${id}` });
 
   await userEvent.click(await del('a'));
+  await confirm();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Filter b' })).toHaveFocus());
 
+  h.deleteFilter.mockClear();
   await userEvent.click(await del('b'));
+  await confirm();
   await waitFor(() => expect(document.getElementById('s-name')).toHaveFocus());
 });
 
@@ -53,8 +62,21 @@ it('gives the focus back to the delete button when the delete fails', async () =
   );
   const x = await screen.findByRole('button', { name: 'Delete filter Filter a' });
   await userEvent.click(x);
-  await waitFor(() => expect(x).toBeDisabled());
-  x.blur(); // what a browser does to a focused button that becomes disabled
+  await confirm();
+  await waitFor(() => expect(h.deleteFilter).toHaveBeenCalled());
   fail(new Error('boom'));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Delete filter Filter a' })).toHaveFocus());
+});
+
+it('shows the load error, not the empty text, when the filters cannot be loaded', async () => {
+  h.getFilters.mockRejectedValueOnce(new Error('boom'));
+  render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SavedFilters current={{}} onApply={() => {}} />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(en.common.loadError.message);
+  expect(screen.queryByText(en.screener.saved.empty)).not.toBeInTheDocument();
 });

@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useStocksStream, useStreamingSymbols } from '@/features/stocks';
-import { StreamStatusText } from '@/shared/components/data';
+import { LoadError, StreamStatusText, useLoadError } from '@/shared/components/data';
 import { Button, Input, Panel, Segmented, Skeleton } from '@/shared/components/ui';
 import { errorKey } from '../lib/errors';
 import { useWatchlistActions, useWatchlists } from '../hooks/use-watchlists';
@@ -21,6 +21,7 @@ export function WatchlistView() {
   const [renaming, setRenaming] = useState<string | null>(null);
 
   const data = lists.data;
+  const loadError = useLoadError(lists);
   const current = data?.find((l) => l.id === selected) ?? data?.[0];
 
   const symbols = useMemo(() => current?.symbols.map((s) => s.symbol) ?? [], [current]);
@@ -76,14 +77,22 @@ export function WatchlistView() {
             type="submit"
             size="sm"
             variant="secondary"
-            disabled={a.create.isPending || !newName.trim()}
+            disabled={!data || a.create.isPending || !newName.trim()}
           >
             {t('createList')}
           </Button>
         </form>
       </div>
 
-      {lists.isLoading ? (
+      {loadError ? (
+        <Panel title={t('title')}>
+          <LoadError
+            className="mt-4"
+            onRetry={() => void lists.refetch()}
+            retrying={lists.isFetching}
+          />
+        </Panel>
+      ) : !data ? (
         <Skeleton className="h-48 w-full" />
       ) : !current ? (
         <Panel title={t('title')}>

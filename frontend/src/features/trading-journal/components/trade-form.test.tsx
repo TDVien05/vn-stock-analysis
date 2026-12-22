@@ -45,7 +45,55 @@ describe('TradeForm', () => {
     type(f.quantity, '100');
     save();
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    const price = screen.getByLabelText(f.price);
+    expect(price).toBeInvalid();
+    expect(price).toHaveAccessibleDescription(f.invalid.price);
+    expect(price).toHaveFocus();
+  });
+
+  it('marks each empty required field with its own message and focuses the symbol', () => {
+    const { onSubmit, save } = setup();
+    save();
+    expect(onSubmit).not.toHaveBeenCalled();
+    const symbol = screen.getByLabelText(f.symbol);
+    expect(symbol).toBeInvalid();
+    expect(symbol).toHaveAccessibleDescription(f.invalid.symbol);
+    expect(screen.getByLabelText(f.price)).toHaveAccessibleDescription(f.invalid.price);
+    expect(screen.getByLabelText(f.quantity)).toHaveAccessibleDescription(f.invalid.quantity);
+    expect(symbol).toHaveFocus();
+  });
+
+  it('clears only the error of the field being edited', () => {
+    const { type, save } = setup();
+    save();
+    type(f.symbol, 'FPT');
+    expect(screen.getByLabelText(f.symbol)).not.toBeInvalid();
+    expect(screen.getByLabelText(f.price)).toBeInvalid();
+  });
+
+  it('refuses a price of 47 dong', () => {
+    const { onSubmit, type, save } = setup();
+    type(f.symbol, 'FPT');
+    type(f.price, '47');
+    type(f.quantity, '100');
+    save();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(f.price)).toBeInvalid();
+  });
+
+  it('refuses a sell at 0 but accepts a buy at 0 (a free stock dividend)', () => {
+    const { onSubmit, type, save } = setup();
+    fireEvent.click(screen.getByRole('button', { name: en.journal.side.sell }));
+    type(f.symbol, 'HPG');
+    type(f.price, '0');
+    type(f.quantity, '100');
+    save();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(f.price)).toBeInvalid();
+
+    fireEvent.click(screen.getByRole('button', { name: en.journal.side.buy }));
+    save();
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ side: 'buy', price: 0, quantity: 100 }));
   });
 });
 

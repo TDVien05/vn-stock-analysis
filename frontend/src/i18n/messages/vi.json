@@ -19,9 +19,32 @@
       "out": "Thu nhỏ",
       "reset": "Đặt lại",
       "hint": "Lăn chuột hoặc chụm hai ngón để phóng to, kéo để xem quá khứ."
-    }
+    },
+    "loadError": {
+      "message": "Không tải được dữ liệu.",
+      "retry": "Thử lại"
+    },
+    "confirmDelete": {
+      "confirm": "Xóa hẳn",
+      "cancel": "Hủy"
+    },
+    "skipToContent": "Tới nội dung chính",
+    "notFound": {
+      "title": "Không tìm thấy trang",
+      "message": "Địa chỉ này không tồn tại hoặc trang đã được chuyển đi.",
+      "stocks": "Xem bảng giá cổ phiếu"
+    },
+    "crash": {
+      "title": "Trang này gặp lỗi",
+      "message": "Không hiển thị được nội dung. Hãy thử lại; nếu vẫn lỗi, quay về Tổng quan."
+    },
+    "toDashboard": "Về Tổng quan"
   },
   "auth": {
+    "offline": {
+      "message": "Không kết nối được máy chủ. Đang thử lại…",
+      "retry": "Thử lại ngay"
+    },
     "login": {
       "metaTitle": "Đăng nhập",
       "title": "Đăng nhập",
@@ -56,7 +79,7 @@
       "wrong_password": "Mật khẩu hiện tại không đúng.",
       "registration_disabled": "Hiện không nhận đăng ký tài khoản mới.",
       "invalid_reset_token": "Liên kết không đúng, đã dùng hoặc đã hết hạn. Hãy gửi lại liên kết.",
-      "email_not_configured": "Chưa cài đặt máy chủ gửi email nên chưa đặt lại mật khẩu được. Hãy liên hệ quản trị viên.",
+      "email_not_configured": "Hiện chưa gửi được email nên chưa đặt lại mật khẩu được. Hãy liên hệ quản trị viên.",
       "google_failed": "Không đăng nhập được bằng Google. Vui lòng thử lại.",
       "google_denied": "Bạn đã huỷ đăng nhập bằng Google.",
       "google_unavailable": "Đăng nhập bằng Google chưa được bật.",
@@ -149,7 +172,7 @@
     "title": "Tổng quan",
     "breadthLabel": "Tăng / Đứng / Giảm (mã)",
     "liquidityLabel": "Khối lượng giao dịch (cp)",
-    "noData": "Chưa có dữ liệu. Worker chưa lấy được dữ liệu từ DNSE.",
+    "noData": "Chưa có dữ liệu thị trường. Trang sẽ tự cập nhật khi có.",
     "chartTitle": "Biểu đồ {index}",
     "chartAriaIntraday": "Biểu đồ vùng {index} theo nến 15 phút, {count} nến",
     "volumeMatched": "KL khớp",
@@ -160,7 +183,7 @@
     "viewAll": "Xem tất cả",
     "movers": "Biến động mạnh",
     "loading": "Đang tải…",
-    "loadError": "Không tải được dữ liệu. Thử lại sau.",
+    "loadError": "Không tải được dữ liệu.",
     "updatedAt": "Cập nhật {time}",
     "source": "Nguồn: DNSE LightSpeed",
     "changeVsPrior": "{change} điểm so với tham chiếu",
@@ -349,15 +372,15 @@
     "metaTitle": "Cổ phiếu",
     "title": "Cổ phiếu",
     "subtitle": "Bảng giá các mã đang theo dõi và toàn thị trường",
-    "listEmpty": "Chưa có mã nào được theo dõi. Đặt MARKET_SYMBOLS trong .env của backend rồi khởi động lại worker.",
+    "listEmpty": "Chưa có mã nào được theo dõi. Mở mục Toàn thị trường và chọn một mã để bắt đầu.",
     "colSymbol": "Mã",
     "colPrice": "Giá",
     "colChange": "Thay đổi",
     "colVolume": "KL (cp)",
     "back": "Tất cả cổ phiếu",
-    "notTracked": "Mã này chưa được theo dõi. Nhờ quản trị viên thêm vào MARKET_SYMBOLS.",
-    "noData": "Chưa có dữ liệu. Worker chưa lấy dữ liệu của mã này.",
-    "loadError": "Không tải được dữ liệu. Vui lòng thử lại sau.",
+    "notTracked": "Không tìm thấy mã này trong danh mục cổ phiếu và ETF. Kiểm tra lại mã hoặc tìm trong danh sách.",
+    "noData": "Chưa có dữ liệu cho mã này.",
+    "loadError": "Không tải được dữ liệu.",
     "halted": "Tạm ngừng giao dịch",
     "priceTitle": "Giá",
     "vsReference": "so với tham chiếu",
@@ -434,7 +457,7 @@
       "stock": "Cổ phiếu",
       "count": "{count} mã",
       "empty": "Không có mã phù hợp.",
-      "loadError": "Chưa tải được danh sách mã. Danh sách được đồng bộ từ DNSE khi hệ thống khởi động, hãy thử lại sau ít phút.",
+      "loadError": "Không tải được danh sách mã.",
       "prev": "Trước",
       "next": "Sau",
       "hint": "Mã đang theo dõi có giá trong phiên. Mã khác là giá đóng cửa của ngày ghi ở cột Ngày, so với phiên liền trước. Mở một mã sẽ yêu cầu hệ thống bắt đầu theo dõi mã đó.",
@@ -485,7 +508,8 @@
       "noData": "Chưa có dữ liệu hồ sơ doanh nghiệp.",
       "error": "Không tải được hồ sơ doanh nghiệp."
     },
-    "colCap": "Vốn hóa"
+    "colCap": "Vốn hóa",
+    "findInList": "Tìm trong danh sách cổ phiếu"
   },
   "watchlist": {
     "metaTitle": "Danh sách theo dõi",
@@ -554,7 +578,7 @@
       "in_progress": "Phiên {date} chưa kết thúc, các số liệu bên dưới còn thay đổi.",
       "unknown": "Chưa xác định được giá ngày {date} đã là giá đóng cửa hay chưa."
     },
-    "trackHint": "Hệ thống đang lấy giá của {symbol}, trang sẽ tự tải lại khi có. Mở trang {symbol} để theo dõi thêm →",
+    "trackHint": "Mở trang {symbol} →",
     "link": "Phân tích",
     "styles": {
       "long_term": {
@@ -674,7 +698,7 @@
     "errors": {
       "generic": "Có lỗi xảy ra, thử lại sau.",
       "no_data": "Mã này chưa có dữ liệu giá. Nếu mã hợp lệ, hệ thống đang lấy giá và trang sẽ tự tải lại.",
-      "llm_not_configured": "Chưa cấu hình mô hình AI (LLM_MODEL_CHAT).",
+      "llm_not_configured": "Tính năng AI chưa được bật.",
       "llm_failed": "Mô hình AI chưa trả lời được, thử lại sau.",
       "advice_blocked": "AI viết nội dung không được phép (giá vào/ra lệnh hoặc khuyến nghị) nên câu trả lời đã bị chặn. Bạn có thể thử lại.",
       "rate_limited": "Thao tác quá nhanh, thử lại sau ít phút.",
@@ -839,7 +863,14 @@
       "reason": "Lý do",
       "review": "Bài học sau giao dịch",
       "save": "Lưu",
-      "cancel": "Hủy"
+      "cancel": "Hủy",
+      "invalid": {
+        "symbol": "Nhập mã cổ phiếu.",
+        "date": "Chọn ngày giao dịch, không sau hôm nay.",
+        "price": "Nhập giá theo đồng, từ 100 trở lên, ví dụ 47600.",
+        "quantity": "Nhập số cổ phiếu là số nguyên lớn hơn 0.",
+        "whole": "Nhập số nguyên theo đồng, ví dụ 15000."
+      }
     },
     "emotion": {
       "none": "Không ghi",
@@ -865,7 +896,6 @@
       "details": "Chi tiết và ảnh",
       "edit": "Sửa",
       "delete": "Xóa",
-      "confirmDelete": "Xóa hẳn",
       "empty": "Chưa có giao dịch nào.",
       "noMatch": "Không có giao dịch khớp bộ lọc."
     },
@@ -1240,7 +1270,7 @@
       "price": "Giá",
       "multiple": "Số lần trung bình",
       "email": "Gửi thêm qua email",
-      "emailOff": "Máy chủ chưa cấu hình gửi email.",
+      "emailOff": "Hiện chưa gửi được cảnh báo qua email.",
       "submit": "Thêm cảnh báo",
       "invalid": {
         "symbol": "Nhập mã cổ phiếu.",

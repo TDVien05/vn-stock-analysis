@@ -82,7 +82,8 @@ describe('DashboardView watchlist panel', () => {
     state.lists = { data: undefined, isLoading: false, isError: true };
     view();
     const card = panel('Danh sách theo dõi');
-    expect(within(card).getByText('Không tải được dữ liệu. Thử lại sau.')).toBeInTheDocument();
+    expect(within(card).getByRole('alert')).toHaveTextContent('Không tải được dữ liệu.');
+    expect(within(card).getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
     expect(within(card).queryByText('Bạn chưa theo dõi mã nào. Bấm Xem tất cả để thêm mã.')).not.toBeInTheDocument();
   });
 });

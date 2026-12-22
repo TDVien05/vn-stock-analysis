@@ -8,8 +8,11 @@ interface AuthState {
   accessToken: string | null;
   user: User | null;
   status: AuthStatus;
+  /** True while the first session check cannot reach the API (network error, 408, 429, 5xx). */
+  offline: boolean;
   setSession: (res: AuthResponse) => void;
   setUser: (user: User) => void;
+  setOffline: (offline: boolean) => void;
   clear: () => void;
 }
 
@@ -17,7 +20,10 @@ export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
   user: null,
   status: 'unknown',
-  setSession: (res) => set({ accessToken: res.accessToken, user: res.user, status: 'authenticated' }),
+  offline: false,
+  setSession: (res) =>
+    set({ accessToken: res.accessToken, user: res.user, status: 'authenticated', offline: false }),
   setUser: (user) => set({ user }),
-  clear: () => set({ accessToken: null, user: null, status: 'anonymous' }),
+  setOffline: (offline) => set({ offline }),
+  clear: () => set({ accessToken: null, user: null, status: 'anonymous', offline: false }),
 }));

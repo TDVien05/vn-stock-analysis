@@ -10,7 +10,7 @@ import { cn } from '@/shared/utils/cn';
 const MAX = 8;
 
 /** Find a symbol by code or company name and open it. Ctrl/⌘ K focuses the field. */
-export function QuickSearch({ onOpen }: { onOpen?: () => void }) {
+export function QuickSearch({ onOpen, focusOnMount = false }: { onOpen?: () => void; focusOnMount?: boolean }) {
   const t = useTranslations('nav');
   const router = useRouter();
   const listId = useId();
@@ -24,6 +24,10 @@ export function QuickSearch({ onOpen }: { onOpen?: () => void }) {
     const id = setTimeout(() => setQ(text.trim()), 200);
     return () => clearTimeout(id);
   }, [text]);
+
+  useEffect(() => {
+    if (focusOnMount) input.current?.focus();
+  }, [focusOnMount]);
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {

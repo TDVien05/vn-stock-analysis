@@ -103,10 +103,13 @@ export function Sidebar({
   onNavigate,
   collapsed = false,
   onExpand,
+  focusSearch = false,
 }: {
   onNavigate?: () => void;
   collapsed?: boolean;
   onExpand?: () => void;
+  /** Put the focus in the search field when it mounts (set when the expand came from search). */
+  focusSearch?: boolean;
 }) {
   const t = useTranslations('nav');
   const { user } = useSession();
@@ -123,7 +126,7 @@ export function Sidebar({
           <Search aria-hidden className="size-4" />
         </button>
       ) : (
-        <QuickSearch onOpen={onNavigate} />
+        <QuickSearch onOpen={onNavigate} focusOnMount={focusSearch} />
       )}
       {NAV_GROUPS.map((g) => (
         <NavGroup key={g.label} label={t(g.label)} items={g.items} collapsed={collapsed} />

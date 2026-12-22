@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { useStreamingSymbols } from '@/features/stocks';
 import { Link, useRouter } from '@/i18n/navigation';
+import { LoadError, useLoadError } from '@/shared/components/data';
 import { Button, Input, Label, Panel, Skeleton } from '@/shared/components/ui';
 import { NewsPanel } from './news-panel';
 
@@ -17,6 +18,7 @@ export function NewsView({ initialSymbol }: { initialSymbol?: string }) {
   const [input, setInput] = useState(start ?? '');
   const [symbol, setSymbol] = useState<string | null>(start);
   const tracked = useStreamingSymbols();
+  const loadError = useLoadError(tracked);
 
   const show = (raw: string) => {
     const s = raw.trim().toUpperCase();
@@ -73,10 +75,16 @@ export function NewsView({ initialSymbol }: { initialSymbol?: string }) {
         </>
       ) : (
         <Panel title={t('pickerTitle')}>
-          <p className="mt-2 text-xs text-text-muted">
-            {quick.length > 0 ? t('pickerHint') : t('pickerEmpty')}
-          </p>
-          {tracked.isLoading ? (
+          {tracked.data && (
+            <p className="mt-2 text-xs text-text-muted">{quick.length > 0 ? t('pickerHint') : t('pickerEmpty')}</p>
+          )}
+          {loadError ? (
+            <LoadError
+              className="mt-3"
+              onRetry={() => void tracked.refetch()}
+              retrying={tracked.isFetching}
+            />
+          ) : !tracked.data ? (
             <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
               {Array.from({ length: 6 }, (_, i) => (
                 <Skeleton key={i} className="h-9 w-full" />

@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import { DeltaBadge, RangeBar, StreamStatusText } from '@/shared/components/data';
+import { DeltaBadge, LoadError, RangeBar, StreamStatusText, useLoadError } from '@/shared/components/data';
 import { EmptyValue, Panel, Skeleton, Term } from '@/shared/components/ui';
 import { ApiError } from '@/shared/lib/http-client';
 import { cn } from '@/shared/utils/cn';
@@ -26,13 +26,27 @@ function Empty({ text }: { text: string }) {
   );
 }
 
-/** Everything about one tracked symbol, live from the backend cache and the realtime stream. */
-export function StockView({ symbol, actions }: { symbol: string; actions?: ReactNode }) {
+/**
+ * Everything about one tracked symbol, live from the backend cache and the realtime stream. `children` are the
+ * page's other panels about it; they are left out for a symbol that is not listed.
+ */
+export function StockView({
+  symbol,
+  actions,
+  children,
+}: {
+  symbol: string;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
   const t = useTranslations('stocks');
+  const tc = useTranslations('common');
   const locale = useLocale();
   const live = useStockStream(symbol);
   const q = useStock(symbol);
   const s = q.data;
+  const loadError = useLoadError(q);
+  const code = loadError instanceof ApiError ? loadError.code : undefined;
 
   const back = (
     <Link
@@ -44,12 +58,17 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
     </Link>
   );
 
-  if (q.error instanceof ApiError && q.error.code === 'not_tracked') {
+  if (code === 'not_tracked') {
     return (
       <div className="space-y-4">
         {back}
         <Panel title={symbol}>
           <p className="mt-3 text-sm text-text-muted">{t('notTracked')}</p>
+          <p className="mt-2 text-sm">
+            <Link href="/stocks" className="underline underline-offset-4">
+              {t('findInList')}
+            </Link>
+          </p>
         </Panel>
       </div>
     );
@@ -62,11 +81,9 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
   const state = price ? priceState(price.last, basis) : null;
   const change = price ? changeOf(price.last, basis) : null;
   const tone = state ? STATE_CLASS[state] : '';
-  const status = q.error
-    ? q.error instanceof ApiError && q.error.code === 'no_data'
-      ? t('noData')
-      : t('loadError')
-    : undefined;
+  const failed = Boolean(loadError) && code !== 'no_data';
+  // Why a panel is empty; nothing is known yet while the first load runs.
+  const empty = failed ? t('loadError') : loadError ? t('noData') : s ? t('empty') : tc('loading');
   const name = s?.instrument?.shortName || s?.instrument?.name;
 
   return (
@@ -92,13 +109,15 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
         </div>
       </header>
 
+      {failed && <LoadError onRetry={() => void q.refetch()} retrying={q.isFetching} />}
+
       <div className="grid items-stretch gap-4 lg:grid-cols-12">
         <Panel
           title={t('priceTitle')}
           action={change && <DeltaBadge percent={change.pct} />}
           className="flex h-full flex-col justify-between lg:col-span-7"
         >
-          {q.isLoading ? (
+          {!s && !loadError ? (
             <div className="mt-4 space-y-3">
               <Skeleton className="h-10 w-48" />
               <Skeleton className="h-4 w-64" />
@@ -131,7 +150,7 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
           ) : s?.pending ? (
             <EmptyValue message={t('pending')} />
           ) : (
-            <EmptyValue message={status} />
+            <EmptyValue message={empty} />
           )}
         </Panel>
 
@@ -164,7 +183,7 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
               )}
             </div>
           ) : (
-            <EmptyValue message={q.isLoading ? undefined : status} />
+            <EmptyValue message={empty} />
           )}
         </Panel>
       </div>
@@ -179,11 +198,11 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
                 <OrderBook quote={s.quote} limits={basis} />
               </div>
             ) : (
-              <Empty text={t('empty')} />
+              <Empty text={empty} />
             )}
           </Panel>
           <Panel title={<Term id="foreign">{t('foreignTitle')}</Term>} className="flex flex-1 flex-col">
-            {s?.foreign ? <ForeignPanel foreign={s.foreign} /> : <Empty text={t('empty')} />}
+            {s?.foreign ? <ForeignPanel foreign={s.foreign} /> : <Empty text={empty} />}
           </Panel>
         </div>
       </div>
@@ -193,7 +212,7 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
           {s && s.trades.length > 0 ? (
             <RecentTrades trades={s.trades} limits={basis} />
           ) : (
-            <Empty text={t('empty')} />
+            <Empty text={empty} />
           )}
         </Panel>
 
@@ -226,10 +245,12 @@ export function StockView({ symbol, actions }: { symbol: string; actions?: React
               )}
             </dl>
           ) : (
-            <Empty text={t('empty')} />
+            <Empty text={empty} />
           )}
         </Panel>
       </div>
+
+      {children}
     </div>
   );
 }

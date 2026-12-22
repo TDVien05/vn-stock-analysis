@@ -138,6 +138,23 @@
 
 Kiểm tra lại: axe-core 0 lỗi ở 8 trang đã sửa (trước đó: lỗi tương phản ở 6 trang, cấu trúc danh sách ở Phân tích), test 205/205.
 
+### Phiên 2: tương tác (bàn phím, form, xoá, trang lỗi, mất kết nối)
+
+| ID | Lỗi | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| U19 | Mất kết nối máy chủ thì hệ thống nói sai sự thật: "Bạn chưa có danh sách nào", "Chưa lưu bộ lọc nào", số mã tăng/giảm là 0, "Chưa có mã nào đang theo dõi", biểu đồ "Worker chưa lấy dữ liệu"; không có nút thử lại | P1 | xong | `FE/features/watchlist`, `screener`, `stocks`, `insight`, `news` |
+| U20 | Nhật ký ở màn hình 1366px: cột nút xem chi tiết, sửa, xoá nằm ngoài khung, không có dấu hiệu phải cuộn ngang | P1 | xong | `trading-journal/components/trade-table.tsx` |
+| U21 | Trang không tồn tại hiện trang tiếng Anh mặc định của Next.js, không có lối về; không có trang báo lỗi khi giao diện hỏng; thiếu biểu tượng tab (favicon 404) | P1 | xong | `app/[locale]` |
+| U22 | Thanh bên thu gọn: Ctrl+K không làm gì; bấm biểu tượng tìm kiếm thì mở rộng nhưng con trỏ không vào ô tìm | P1 | xong | `dashboard/components/sidebar.tsx`, `quick-search.tsx` |
+| U23 | Xoá cảnh báo và xoá bộ lọc đã lưu chạy ngay, không hỏi lại (nhật ký và danh sách theo dõi có hỏi); xoá cảnh báo xong con trỏ bàn phím rơi về đầu trang | P2 | xong | `alerts-view.tsx`, `saved-filters.tsx` |
+| U24 | Form giao dịch: báo lỗi một câu chung cho mọi ô, không chỉ ô nào sai; mở form không đưa con trỏ vào ô đầu | P2 | xong | `trade-form.tsx` |
+| U25 | Mã không có thật: trang mã nhắc người dùng biến cấu hình `MARKET_SYMBOLS`; trang Phân tích nói hai lần rằng đang lấy giá | P2 | xong | `vi.json`, `stock-view.tsx`, `insight-view.tsx` |
+| U26 | Tải lại trang lúc máy chủ mất kết nối: người đã đăng nhập bị hiện là "Khách", Nhật ký, Cảnh báo, Chơi ảo và Tài khoản để trống mãi, không báo lỗi | P1 | xong | `auth/session.ts` |
+| U27 | Điện thoại: phần chi tiết của một giao dịch cuộn ngang theo bảng nên bị cắt chữ | P2 | xong | `trade-table.tsx` |
+| U28 | Dùng bàn phím phải đi qua cả thanh bên mới tới nội dung (không có liên kết "Tới nội dung chính") | P3 | xong | `(main)/layout.tsx` |
+
+Kiểm tra lại trên trình duyệt thật (1366 và 375px): tắt máy chủ thì mọi trang báo "Không tải được dữ liệu" kèm nút Thử lại và tự hồi phục khi máy chủ chạy lại; địa chỉ lạ trả 404 tiếng Việt; bảng giao dịch vừa khung (571/571px). Test 237/237 (thêm 32).
+
 ## Câu hỏi cho chủ dự án
 
 | Mã | Câu hỏi | Phương án đề xuất |

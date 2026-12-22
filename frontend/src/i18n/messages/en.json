@@ -19,9 +19,32 @@
       "out": "Zoom out",
       "reset": "Reset view",
       "hint": "Scroll or pinch to zoom, drag to see history."
-    }
+    },
+    "loadError": {
+      "message": "Could not load the data.",
+      "retry": "Retry"
+    },
+    "confirmDelete": {
+      "confirm": "Delete for good",
+      "cancel": "Cancel"
+    },
+    "skipToContent": "Skip to content",
+    "notFound": {
+      "title": "Page not found",
+      "message": "This address does not exist, or the page has moved.",
+      "stocks": "See the stock board"
+    },
+    "crash": {
+      "title": "This page ran into a problem",
+      "message": "The content could not be shown. Try again, or go back to the dashboard."
+    },
+    "toDashboard": "Go to the dashboard"
   },
   "auth": {
+    "offline": {
+      "message": "Can't reach the server. Retrying…",
+      "retry": "Retry now"
+    },
     "login": {
       "metaTitle": "Sign in",
       "title": "Sign in",
@@ -56,7 +79,7 @@
       "wrong_password": "The current password is wrong.",
       "registration_disabled": "New sign-ups are closed for now.",
       "invalid_reset_token": "This link is wrong, already used or expired. Please send a new one.",
-      "email_not_configured": "No mail server is set up, so passwords cannot be reset yet. Please contact the administrator.",
+      "email_not_configured": "Emails cannot be sent right now, so passwords cannot be reset yet. Please contact the administrator.",
       "google_failed": "Could not sign in with Google. Please try again.",
       "google_denied": "You cancelled the Google sign-in.",
       "google_unavailable": "Sign in with Google is not turned on.",
@@ -149,7 +172,7 @@
     "title": "Dashboard",
     "breadthLabel": "Up / Unchanged / Down (symbols)",
     "liquidityLabel": "Volume traded (shares)",
-    "noData": "No data yet. The worker has not fetched data from DNSE.",
+    "noData": "No market data yet. The page updates by itself when it arrives.",
     "chartTitle": "{index} chart",
     "chartAriaIntraday": "{index} area chart of 15-minute bars, {count} bars",
     "volumeMatched": "Matched vol.",
@@ -160,7 +183,7 @@
     "viewAll": "View all",
     "movers": "Top movers",
     "loading": "Loading…",
-    "loadError": "Could not load data. Try again later.",
+    "loadError": "Could not load the data.",
     "updatedAt": "Updated {time}",
     "source": "Source: DNSE LightSpeed",
     "changeVsPrior": "{change} pts vs reference",
@@ -349,15 +372,15 @@
     "metaTitle": "Stocks",
     "title": "Stocks",
     "subtitle": "Prices of tracked symbols and of the whole market",
-    "listEmpty": "No symbols are tracked yet. Set MARKET_SYMBOLS in the backend .env and restart the worker.",
+    "listEmpty": "No symbols are tracked yet. Open Whole market and pick a symbol to start.",
     "colSymbol": "Symbol",
     "colPrice": "Price",
     "colChange": "Change",
     "colVolume": "Volume (shares)",
     "back": "All stocks",
-    "notTracked": "This symbol is not tracked. Ask the admin to add it to MARKET_SYMBOLS.",
-    "noData": "No data yet. The worker has not fetched this symbol.",
-    "loadError": "Could not load data. Try again later.",
+    "notTracked": "This symbol is not in the list of stocks and ETFs. Check the symbol, or look for it in the list.",
+    "noData": "No data for this symbol yet.",
+    "loadError": "Could not load the data.",
     "halted": "Trading halted",
     "priceTitle": "Price",
     "vsReference": "vs reference",
@@ -434,7 +457,7 @@
       "stock": "Stocks",
       "count": "{count} symbols",
       "empty": "No matching symbols.",
-      "loadError": "The symbol list is not loaded yet. It is synced from DNSE when the system starts; try again in a few minutes.",
+      "loadError": "Could not load the symbol list.",
       "prev": "Previous",
       "next": "Next",
       "hint": "Tracked symbols show prices from the session. Others show the close of the date in the Day column, against the session before. Opening a symbol asks the system to start tracking it.",
@@ -485,7 +508,8 @@
       "noData": "No company profile yet.",
       "error": "Could not load the company profile."
     },
-    "colCap": "Mkt cap"
+    "colCap": "Mkt cap",
+    "findInList": "Look in the stock list"
   },
   "watchlist": {
     "metaTitle": "Watchlist",
@@ -554,7 +578,7 @@
       "in_progress": "The {date} session is not over, so the numbers below can still change.",
       "unknown": "It is not known whether the price of {date} is the closing price."
     },
-    "trackHint": "The system is fetching prices for {symbol} and the page reloads by itself when they arrive. Open {symbol} to follow it →",
+    "trackHint": "Open {symbol} →",
     "link": "Analysis",
     "styles": {
       "long_term": {
@@ -674,7 +698,7 @@
     "errors": {
       "generic": "Something went wrong, try again later.",
       "no_data": "This symbol has no price history yet. If it is valid, the system is fetching it and the page reloads by itself.",
-      "llm_not_configured": "The AI model is not configured (LLM_MODEL_CHAT).",
+      "llm_not_configured": "The AI feature is not turned on.",
       "llm_failed": "The AI model could not answer, try again later.",
       "advice_blocked": "The AI wrote content that is not allowed (entry/exit prices or recommendations), so the answer was blocked. You can try again.",
       "rate_limited": "Too many requests, try again in a few minutes.",
@@ -839,7 +863,14 @@
       "reason": "Reason",
       "review": "Lesson learned",
       "save": "Save",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "invalid": {
+        "symbol": "Enter a symbol.",
+        "date": "Choose the trade date, not later than today.",
+        "price": "Enter the price in dong, 100 or more, e.g. 47600.",
+        "quantity": "Enter a whole number of shares above 0.",
+        "whole": "Enter a whole amount in dong, e.g. 15000."
+      }
     },
     "emotion": {
       "none": "Not recorded",
@@ -865,7 +896,6 @@
       "details": "Details and images",
       "edit": "Edit",
       "delete": "Delete",
-      "confirmDelete": "Delete for good",
       "empty": "No trades yet.",
       "noMatch": "No trade matches the filters."
     },
@@ -1240,7 +1270,7 @@
       "price": "Price",
       "multiple": "Times the average",
       "email": "Also send an email",
-      "emailOff": "The server is not set up to send email.",
+      "emailOff": "Alerts cannot be sent by email right now.",
       "submit": "Add alert",
       "invalid": {
         "symbol": "Enter a symbol.",

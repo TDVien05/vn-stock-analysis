@@ -3,9 +3,10 @@
 import { useMutation } from '@tanstack/react-query';
 import { Download, Plus, Upload } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSession } from '@/features/auth';
 import { useStreamingSymbols } from '@/features/stocks';
+import { LoadError, useLoadError } from '@/shared/components/data';
 import { Button, Input, Label, Panel, Select, Skeleton } from '@/shared/components/ui';
 import { exportCsv } from '../api/journal-api';
 import { useJournal, useJournalActions } from '../hooks/use-journal';
@@ -15,7 +16,7 @@ import { CsvImport } from './csv-import';
 import { Holdings, Statistics } from './overview';
 import { ReviewPanel } from './review-panel';
 import { TradeForm } from './trade-form';
-import { TradeTable } from './trade-table';
+import { TradeTable, editButtonId } from './trade-table';
 
 const NO_FILTER: Filters = { symbol: '', tag: '', from: '', to: '' };
 
@@ -44,12 +45,22 @@ export function JournalView() {
       setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
     },
   });
-  const error = journal.error ?? actions.remove.error ?? download.error;
+  const loadError = useLoadError(journal);
+  const error = (j && journal.error) ?? actions.remove.error ?? download.error;
 
   const open = (trade: Trade | null) => {
     actions.save.reset();
     setEditing(trade);
     window.scrollTo?.({ top: 0 });
+  };
+  // Closing the form gives the focus back to the edit button it came from, or to "add" when there is none to
+  // focus (adding, or a phone, where the edit button sits in the closed details).
+  const focusAdd = useRef(false);
+  const close = () => {
+    const edit = editing && document.getElementById(editButtonId(editing.id));
+    edit?.focus();
+    focusAdd.current = !edit || document.activeElement !== edit;
+    setEditing(undefined);
   };
 
   const choice = (k: 'symbol' | 'tag', values: string[]) => (
@@ -81,7 +92,14 @@ export function JournalView() {
               <Upload aria-hidden className="size-4" />
               {t('csv.import')}
             </Button>
-            <Button onClick={() => open(null)}>
+            <Button
+              ref={(el) => {
+                if (!el || !focusAdd.current) return;
+                focusAdd.current = false;
+                el.focus();
+              }}
+              onClick={() => open(null)}
+            >
               <Plus aria-hidden className="size-4" />
               {t('add')}
             </Button>
@@ -100,9 +118,9 @@ export function JournalView() {
           symbols={[...new Set([...(j?.symbols ?? []), ...(tracked.data ?? [])])]}
           pending={actions.save.isPending}
           error={actions.save.error}
-          onCancel={() => setEditing(undefined)}
+          onCancel={close}
           onSubmit={(input) =>
-            actions.save.mutate({ input, id: editing?.id }, { onSuccess: () => setEditing(undefined) })
+            actions.save.mutate({ input, id: editing?.id }, { onSuccess: close })
           }
         />
       )}
@@ -113,8 +131,10 @@ export function JournalView() {
         </p>
       )}
 
-      {!j ? (
-        !journal.isError && <Skeleton className="h-64 w-full" />
+      {loadError ? (
+        <LoadError onRetry={() => void journal.refetch()} retrying={journal.isFetching} />
+      ) : !j ? (
+        <Skeleton className="h-64 w-full" />
       ) : (
         <>
           <div className="surface grid items-end gap-3 px-4 py-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
@@ -147,7 +167,7 @@ export function JournalView() {
                     {filtered ? t('table.noMatch') : t('table.empty')}
                   </p>
                 ) : (
-                  <TradeTable trades={j.trades} onEdit={open} onDelete={(id) => actions.remove.mutate(id)} />
+                  <TradeTable trades={j.trades} onEdit={open} onDelete={(id) => actions.remove.mutateAsync(id)} />
                 )}
               </Panel>
             </div>

@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState, type ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
-import { Pnl, STICKY_CELL, STICKY_HEAD, ScrollTable } from '@/shared/components/data';
+import { LoadError, Pnl, STICKY_CELL, STICKY_HEAD, ScrollTable, useLoadError } from '@/shared/components/data';
 import { Button, Panel, Skeleton, Term, type GlossaryId } from '@/shared/components/ui';
 import { formatDate, formatDateTime, formatNumber } from '@/shared/utils/format';
 import { useAccount, usePaperActions } from '../hooks/use-paper';
@@ -98,7 +98,8 @@ export function PaperView() {
     setConfirm(false);
   };
   const a = account.data;
-  const error = account.error ?? reset.error;
+  const loadError = useLoadError(account);
+  const error = (a && account.error) ?? reset.error;
   const n = (v: number | null) => (v === null ? '—' : formatNumber(locale, v));
 
   return (
@@ -165,8 +166,10 @@ export function PaperView() {
         </p>
       )}
 
-      {!a ? (
-        !account.isError && <Skeleton className="h-64 w-full" />
+      {loadError ? (
+        <LoadError onRetry={() => void account.refetch()} retrying={account.isFetching} />
+      ) : !a ? (
+        <Skeleton className="h-64 w-full" />
       ) : (
         <>
           <Summary account={a} />

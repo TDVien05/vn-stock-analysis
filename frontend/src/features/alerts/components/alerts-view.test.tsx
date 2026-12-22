@@ -103,6 +103,15 @@ describe('AlertsView', () => {
     expect(screen.queryByRole('link', { name: 'Bài lạ' })).not.toBeInTheDocument();
   });
 
+  it('asks before deleting an alert', async () => {
+    api.deleteAlert.mockResolvedValue(undefined);
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Xóa cảnh báo FPT' }));
+    expect(api.deleteAlert).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Xóa hẳn' }));
+    expect(api.deleteAlert.mock.calls[0][0]).toBe('a1');
+  });
+
   it('keeps the inbox on screen when a later poll fails', async () => {
     const client = show();
     await screen.findByText('lên 47,70, chạm ngưỡng 47,60');

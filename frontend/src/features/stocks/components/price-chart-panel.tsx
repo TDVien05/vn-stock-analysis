@@ -15,8 +15,9 @@ import {
   type IndicatorData,
   type RangeKey,
 } from '@/shared/components/charts';
-import { DeltaBadge } from '@/shared/components/data';
+import { DeltaBadge, LoadError, useLoadError } from '@/shared/components/data';
 import { Panel, Segmented, Skeleton, Term, ToggleButton } from '@/shared/components/ui';
+import { ApiError } from '@/shared/lib/http-client';
 import { cn } from '@/shared/utils/cn';
 import { formatDate } from '@/shared/utils/format';
 import { useStockSeries } from '../hooks/use-stocks';
@@ -78,6 +79,8 @@ export function PriceChartPanel({
     ...initial,
   });
   const series = useStockSeries(symbol, tf);
+  const loadError = useLoadError(series);
+  const failed = loadError && !(loadError instanceof ApiError && loadError.code === 'no_data');
 
   // The candle chart gets the whole series so it can zoom out past the chosen range.
   const view = useMemo(() => {
@@ -178,7 +181,7 @@ export function PriceChartPanel({
       )}
 
       <div className="mt-4 flex-1">
-        {series.isLoading ? (
+        {!series.data && !loadError ? (
           <Skeleton className="h-80 w-full" />
         ) : candles.length > 1 ? (
           type === 'candle' ? (
@@ -201,7 +204,13 @@ export function PriceChartPanel({
           )
         ) : (
           <div className="grid h-72 place-items-center rounded-lg bg-surface-2 px-4 text-center text-sm text-text-muted">
-            {dateOptions ? t('chart.longPending') : t('noData')}
+            {failed ? (
+              <LoadError onRetry={() => void series.refetch()} retrying={series.isFetching} />
+            ) : dateOptions ? (
+              t('chart.longPending')
+            ) : (
+              t('noData')
+            )}
           </div>
         )}
       </div>

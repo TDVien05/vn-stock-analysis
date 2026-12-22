@@ -287,6 +287,12 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 - Bố cục di động: bảng cuộn ngang (`ScrollTable`, cuộn được bằng bàn phím) giữ cột mã dính bên trái; chi tiết mã xếp dọc (biểu đồ trên, tab dưới).
 - **Ô chọn**: luôn dùng `Select` (`shared/components/ui/select.tsx`), không dùng `<select>` trần. Mũi tên xoay 180° khi danh sách mở, bằng CSS `:open`; trình duyệt chưa hỗ trợ thì chỉ mất hiệu ứng xoay. Mọi nút mở menu hoặc mở rộng khác cũng đổi chiều mũi tên theo trạng thái.
 - **Công tắc** (`Segmented`, `RangeTabs`, ngôn ngữ VI/EN): đoạn đang chọn là ô nổi `raised` trên nền `fill`, không tô màu đậm.
+- **Lỗi tải dữ liệu**: lần tải đầu thất bại thì hiện `LoadError` (kèm nút Thử lại, `shared/components/data/load-error.tsx`), không hiện trạng thái trống hay số 0; chỉ nói "chưa có" khi máy chủ đã trả lời. Đang có dữ liệu cũ thì giữ nguyên trên màn hình. Lấy lỗi qua `useLoadError` để không nháy khung chờ mỗi lần tự tải lại. Chữ báo lỗi viết cho người dùng, không nhắc tên biến cấu hình hay tiến trình của hệ thống.
+- **Xác nhận xoá**: xoá thứ khó làm lại thì hỏi hai bước ngay tại chỗ bằng `ConfirmDelete` (nút đổi thành "Xóa hẳn" và "Hủy", `Escape` là hủy). Hủy hoặc xoá lỗi thì con trỏ về nút xoá; xoá xong thì về dòng bên cạnh hoặc form. Bỏ một mã khỏi danh sách theo dõi không cần hỏi.
+- **Lỗi trong form**: báo riêng dưới từng ô sai (`Input invalid`, `FieldError`, nối bằng `aria-describedby`), con trỏ vào ô sai đầu tiên, sửa ô nào thì lỗi ô đó mất. Lỗi từ máy chủ hiện một dòng chung `role="alert"`.
+- **Trang 404 và trang lỗi**: tiêu đề ngắn, một câu, liên kết về Tổng quan (404 thêm bảng giá, trang lỗi thêm Thử lại); không hình minh hoạ. 404 nằm trong khung có thanh bên.
+- **Bỏ qua điều hướng**: phần tử đầu tiên nhận con trỏ bàn phím ở các trang có thanh bên là liên kết "Tới nội dung chính", trỏ tới `<main id="main">`.
+- **Bảng có nút thao tác**: từ `sm` trở lên cột nút dính bên phải; trên điện thoại nút nằm trong phần chi tiết mở ra, phần này rộng bằng khung nhìn và không cuộn ngang theo bảng.
 
 ### B13. Checklist hoàn thành
 

@@ -8,7 +8,7 @@ import { useStreamingSymbols } from '@/features/stocks';
 import { useWatchlists } from '@/features/watchlist';
 import { Link } from '@/i18n/navigation';
 import { AreaChart, RangeTabs, Sparkline } from '@/shared/components/charts';
-import { DeltaBadge, RangeBar, StreamStatusText } from '@/shared/components/data';
+import { DeltaBadge, LoadError, RangeBar, StreamStatusText, useLoadError } from '@/shared/components/data';
 import { Segmented, Skeleton, Term } from '@/shared/components/ui';
 import type { GlossaryId } from '@/shared/components/ui';
 import { ApiError } from '@/shared/lib/http-client';
@@ -41,9 +41,10 @@ const QUICK_LINKS = NAV_GROUPS.flatMap((g) => g.items).filter((i) => i.key !== '
 
 type T = ReturnType<typeof useTranslations<'dashboard'>>;
 
+const isNoData = (error: unknown) => error instanceof ApiError && error.code === 'no_data';
+
 function statusText(t: T, error: unknown) {
-  if (error instanceof ApiError && error.code === 'no_data') return t('noData');
-  return t('loadError');
+  return isNoData(error) ? t('noData') : t('loadError');
 }
 
 function toneOf(n: number) {
@@ -85,6 +86,8 @@ export function DashboardView() {
   const intraday = isIntraday(range);
   const chart = intraday ? intradaySeries : series;
   const s = snap.data;
+  const snapError = useLoadError(snap);
+  const chartError = useLoadError(chart);
   const phaseTerm = status && PHASE_TERMS[status.phase];
 
   const all = useMemo(
@@ -108,6 +111,7 @@ export function DashboardView() {
 
   // The user's own lists; a guest has none and sees what the system streams.
   const symbolsQuery = mine ? lists : tracked;
+  const symbolsError = useLoadError(symbolsQuery) ?? symbolsQuery.isError;
   const symbols = mine
     ? [...new Set((lists.data ?? []).flatMap((l) => l.symbols.map((x) => x.symbol)))]
     : (tracked.data ?? []);
@@ -153,6 +157,13 @@ export function DashboardView() {
         </div>
       </header>
 
+      {[snapError, chartError].some((e) => e && !isNoData(e)) && (
+        <LoadError
+          onRetry={() => [snap, series, intradaySeries].forEach((q) => void q.refetch())}
+          retrying={snap.isFetching || chart.isFetching}
+        />
+      )}
+
       <Segmented label={t('indexPicker')} value={index} onChange={setIndex} options={[...INDICES]} />
 
       <div className="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -161,7 +172,7 @@ export function DashboardView() {
           action={s && <DeltaBadge percent={s.changePercent} />}
           className={cn('flex h-full flex-col justify-between md:col-span-2', s && 'border-t-2', s && edgeOf(s.change))}
         >
-          {snap.isLoading ? (
+          {snap.isLoading && !snapError ? (
             <CardSkeleton />
           ) : s ? (
             <div className="mt-3 flex items-end justify-between gap-4">
@@ -180,7 +191,7 @@ export function DashboardView() {
               <Sparkline values={spark} className={cn('h-12 w-28 shrink-0', toneOf(s.change))} />
             </div>
           ) : (
-            <EmptyValue message={statusText(t, snap.error)} />
+            <EmptyValue message={statusText(t, snapError)} />
           )}
         </Panel>
 
@@ -188,7 +199,7 @@ export function DashboardView() {
           title={<Term id="breadth">{t('breadthLabel')}</Term>}
           className="flex h-full flex-col justify-between"
         >
-          {snap.isLoading ? (
+          {snap.isLoading && !snapError ? (
             <CardSkeleton />
           ) : s ? (
             <div className="mt-3">
@@ -212,7 +223,7 @@ export function DashboardView() {
               </p>
             </div>
           ) : (
-            <EmptyValue message={statusText(t, snap.error)} />
+            <EmptyValue message={statusText(t, snapError)} />
           )}
         </Panel>
 
@@ -220,7 +231,7 @@ export function DashboardView() {
           title={<Term id="liquidity">{t('liquidityLabel')}</Term>}
           className="flex h-full flex-col justify-between"
         >
-          {snap.isLoading ? (
+          {snap.isLoading && !snapError ? (
             <CardSkeleton />
           ) : s ? (
             <div className="mt-3">
@@ -244,7 +255,7 @@ export function DashboardView() {
               </p>
             </div>
           ) : (
-            <EmptyValue message={statusText(t, snap.error)} />
+            <EmptyValue message={statusText(t, snapError)} />
           )}
         </Panel>
       </div>
@@ -268,7 +279,7 @@ export function DashboardView() {
             )}
           </div>
           <div className="mt-4 flex-1">
-            {chart.isLoading ? (
+            {chart.isLoading && !chartError ? (
               <Skeleton className="h-72 w-full" />
             ) : points.length > 1 ? (
               <AreaChart
@@ -280,7 +291,7 @@ export function DashboardView() {
               />
             ) : (
               <div className="grid h-72 place-items-center rounded-lg border border-dashed border-hairline px-4 text-center text-sm text-text-muted">
-                {statusText(t, chart.error)}
+                {statusText(t, chartError)}
               </div>
             )}
           </div>
@@ -300,7 +311,7 @@ export function DashboardView() {
             }
             className="flex-1"
           >
-            {session.status === 'unknown' || symbolsQuery.isLoading ? (
+            {session.status === 'unknown' || (symbolsQuery.isLoading && !symbolsError) ? (
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {Array.from({ length: 6 }, (_, i) => (
                   <Skeleton key={i} className="h-9 w-full" />
@@ -319,8 +330,12 @@ export function DashboardView() {
                   </Link>
                 ))}
               </div>
-            ) : symbolsQuery.isError ? (
-              <p className="mt-3 text-xs text-text-muted">{t('loadError')}</p>
+            ) : symbolsError ? (
+              <LoadError
+                className="mt-3"
+                onRetry={() => void symbolsQuery.refetch()}
+                retrying={symbolsQuery.isFetching}
+              />
             ) : (
               <div className="mt-3 flex items-center gap-3 rounded-lg bg-surface-2 p-3.5 text-xs text-text-muted">
                 <Eye aria-hidden className="size-4 shrink-0" />

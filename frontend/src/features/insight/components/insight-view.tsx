@@ -6,6 +6,7 @@ import { useSession } from '@/features/auth';
 import { PriceChartPanel, useStreamingSymbols } from '@/features/stocks';
 import { Link, useRouter } from '@/i18n/navigation';
 import { AiDisclaimer } from '@/shared/components/ai';
+import { LoadError, useLoadError } from '@/shared/components/data';
 import { Button, Input, Label, Panel, Segmented, Skeleton, Term, ToggleButton } from '@/shared/components/ui';
 import { captureChartPng } from '@/shared/utils/capture-svg';
 import { formatDate } from '@/shared/utils/format';
@@ -35,6 +36,7 @@ export function InsightView({ initialSymbol }: { initialSymbol?: string }) {
   const [input, setInput] = useState(start ?? '');
   const [symbol, setSymbol] = useState<string | null>(start);
   const tracked = useStreamingSymbols();
+  const loadError = useLoadError(tracked);
 
   const show = (raw: string) => {
     const s = raw.trim().toUpperCase();
@@ -85,10 +87,16 @@ export function InsightView({ initialSymbol }: { initialSymbol?: string }) {
         <SymbolInsight key={symbol} symbol={symbol} />
       ) : (
         <Panel title={t('picker.title')}>
-          <p className="mt-2 text-xs text-text-muted">
-            {quick.length > 0 ? t('picker.hint') : t('picker.empty')}
-          </p>
-          {tracked.isLoading ? (
+          {tracked.data && (
+            <p className="mt-2 text-xs text-text-muted">{quick.length > 0 ? t('picker.hint') : t('picker.empty')}</p>
+          )}
+          {loadError ? (
+            <LoadError
+              className="mt-3"
+              onRetry={() => void tracked.refetch()}
+              retrying={tracked.isFetching}
+            />
+          ) : !tracked.data ? (
             <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
               {Array.from({ length: 6 }, (_, i) => (
                 <Skeleton key={i} className="h-9 w-full" />
@@ -120,11 +128,12 @@ function SymbolInsight({ symbol }: { symbol: string }) {
   const t = useTranslations('insight');
   const locale = useLocale();
   const snap = useSnapshot(symbol);
+  const loadError = useLoadError(snap);
   const [style, setStyle] = useState<Style>('long_term'); // shared by the criteria table and the reading
   const { isAuthenticated, user } = useSession();
   const chart = useRef<HTMLDivElement>(null); // the chart on screen, drawn into the picture kept with a reading
 
-  if (snap.isLoading) {
+  if (snap.data === undefined && !loadError) {
     return (
       <Panel title={symbol}>
         <Skeleton className="mt-4 h-40 w-full" />
@@ -132,12 +141,16 @@ function SymbolInsight({ symbol }: { symbol: string }) {
     );
   }
   if (!snap.data) {
-    const key = snap.data === null ? 'no_data' : errorKey(snap.error);
+    const key = snap.data === null ? 'no_data' : errorKey(loadError);
     return (
       <Panel title={symbol}>
-        <p role="alert" className="mt-3 text-sm text-text-muted">
-          {t(`errors.${key}`)}
-        </p>
+        {key === 'generic' ? (
+          <LoadError className="mt-3" onRetry={() => void snap.refetch()} retrying={snap.isFetching} />
+        ) : (
+          <p role="alert" className="mt-3 text-sm text-text-muted">
+            {t(`errors.${key}`)}
+          </p>
+        )}
         {key === 'no_data' && <TrackHint symbol={symbol} />}
       </Panel>
     );

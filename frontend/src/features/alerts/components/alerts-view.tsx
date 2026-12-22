@@ -1,9 +1,10 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from '@/i18n/navigation';
-import { Button, Panel, Skeleton } from '@/shared/components/ui';
+import { LoadError, useLoadError } from '@/shared/components/data';
+import { Button, ConfirmDelete, Panel, Skeleton } from '@/shared/components/ui';
 import { formatDateTime, formatNumber } from '@/shared/utils/format';
 import { useAlertActions, useAlerts, useMarkRead, useNotifications } from '../hooks/use-alerts';
 import { errorKey } from '../lib/errors';
@@ -17,6 +18,15 @@ function Rules({ alerts }: { alerts: Alert[] }) {
   const { setActive, remove } = useAlertActions();
   const error = setActive.error ?? remove.error;
   const busy = setActive.isPending || remove.isPending;
+  const refocus = useRef<string | null>(null); // the alert whose first button gets the focus
+  // After a delete the row is gone: focus the neighbour, else the form.
+  const del = (id: string, next?: string) =>
+    remove.mutateAsync(id, {
+      onSuccess: () => {
+        if (next) refocus.current = next;
+        else document.getElementById('a-symbol')?.focus();
+      },
+    });
 
   if (alerts.length === 0) return <p className="mt-3 text-sm text-text-muted">{t('list.empty')}</p>;
   return (
@@ -27,7 +37,7 @@ function Rules({ alerts }: { alerts: Alert[] }) {
         </p>
       )}
       <ul className="mt-3 divide-y divide-hairline">
-        {alerts.map((a) => (
+        {alerts.map((a, i) => (
           <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
             <div className="min-w-0 flex-1">
               <p className="num text-sm">
@@ -44,6 +54,11 @@ function Rules({ alerts }: { alerts: Alert[] }) {
             </div>
             <div className="flex gap-1">
               <Button
+                ref={(el) => {
+                  if (!el || el.disabled || refocus.current !== a.id) return;
+                  refocus.current = null;
+                  el.focus();
+                }}
                 size="sm"
                 variant="secondary"
                 disabled={busy}
@@ -52,15 +67,13 @@ function Rules({ alerts }: { alerts: Alert[] }) {
               >
                 {t(a.active ? 'list.pause' : 'list.resume')}
               </Button>
-              <Button
-                size="sm"
-                variant="ghost"
+              <ConfirmDelete
                 disabled={busy}
                 aria-label={t('list.removeOf', { symbol: a.symbol })}
-                onClick={() => remove.mutate(a.id)}
+                onConfirm={() => del(a.id, (alerts[i + 1] ?? alerts[i - 1])?.id)}
               >
                 {t('list.remove')}
-              </Button>
+              </ConfirmDelete>
             </div>
           </li>
         ))}
@@ -75,6 +88,7 @@ function Inbox() {
   const inbox = useNotifications();
   const { mutate: markRead } = useMarkRead();
   const list = inbox.data?.notifications;
+  const loadError = useLoadError(inbox);
   const newest = inbox.data?.unread ? list?.[0]?.createdAt : undefined;
 
   // Seeing the list is reading it.
@@ -84,10 +98,8 @@ function Inbox() {
 
   return (
     <Panel title={t('inbox.title')}>
-      {inbox.isError && !list ? (
-        <p role="alert" className="mt-3 text-sm text-danger">
-          {t('errors.generic')}
-        </p>
+      {loadError ? (
+        <LoadError className="mt-3" onRetry={() => void inbox.refetch()} retrying={inbox.isFetching} />
       ) : !list ? (
         <Skeleton className="mt-3 h-32 w-full" />
       ) : list.length === 0 ? (
@@ -119,6 +131,7 @@ export function AlertsView({ initialSymbol }: { initialSymbol?: string }) {
   const t = useTranslations('alerts');
   const alerts = useAlerts();
   const d = alerts.data;
+  const loadError = useLoadError(alerts);
 
   return (
     <div className="space-y-4">
@@ -126,19 +139,25 @@ export function AlertsView({ initialSymbol }: { initialSymbol?: string }) {
         <h1 className="text-xl font-semibold tracking-tight">{t('title')}</h1>
         <p className="mt-1 text-sm text-text-muted">{t('subtitle')}</p>
       </header>
-      {alerts.isError && (
+      {d && alerts.isError && (
         <p role="alert" className="text-sm text-danger">
           {t('errors.generic')}
         </p>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-4">
-          <AlertForm key={initialSymbol} initialSymbol={initialSymbol} emailEnabled={d?.emailEnabled ?? false} />
+          <AlertForm key={initialSymbol} initialSymbol={initialSymbol} emailEnabled={d?.emailEnabled} />
           <p className="surface p-5 text-xs text-text-muted">{t('rules')}</p>
         </div>
         <div className="space-y-4 lg:col-span-8">
           <Panel title={d ? t('list.title', { count: d.alerts.length, max: d.max }) : t('title')}>
-            {d ? <Rules alerts={d.alerts} /> : !alerts.isError && <Skeleton className="mt-3 h-32 w-full" />}
+            {d ? (
+              <Rules alerts={d.alerts} />
+            ) : loadError ? (
+              <LoadError className="mt-3" onRetry={() => void alerts.refetch()} retrying={alerts.isFetching} />
+            ) : (
+              <Skeleton className="mt-3 h-32 w-full" />
+            )}
           </Panel>
           <Inbox />
         </div>

@@ -9,7 +9,11 @@ import { errorKey } from '../lib/errors';
 import { parseThreshold } from '../lib/threshold';
 import { KINDS, type AlertKind } from '../types';
 
-export function AlertForm({ initialSymbol = '', emailEnabled }: { initialSymbol?: string; emailEnabled: boolean }) {
+export function AlertForm({ initialSymbol = '', emailEnabled }: {
+  initialSymbol?: string;
+  /** Undefined until the server has said so. */
+  emailEnabled?: boolean;
+}) {
   const t = useTranslations('alerts');
   const locale = useLocale();
   const { create } = useAlertActions();
@@ -106,7 +110,7 @@ export function AlertForm({ initialSymbol = '', emailEnabled }: { initialSymbol?
             />
             {t('form.email')}
           </label>
-          {!emailEnabled && <p className="mt-1 text-xs text-text-muted">{t('form.emailOff')}</p>}
+          {emailEnabled === false && <p className="mt-1 text-xs text-text-muted">{t('form.emailOff')}</p>}
         </div>
         {message && (
           <p role="alert" className="text-sm text-danger">

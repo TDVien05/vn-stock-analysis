@@ -2,7 +2,7 @@
 
 import { ChevronLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/shared/utils/cn';
 import { SIDEBAR_COOKIE } from '../sidebar-cookie';
 import { Sidebar } from './sidebar';
@@ -18,15 +18,42 @@ type Props = {
   children: ReactNode;
 };
 
+function saveCollapsed(next: boolean) {
+  document.cookie = `${SIDEBAR_COOKIE}=${next ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
+}
+
 /** Desktop app frame: a sidebar that folds down to its icons, and the page column. */
 export function SidebarShell({ initialCollapsed, brand, account, accountCompact, tools, children }: Props) {
   const t = useTranslations('nav');
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const toggle = (next: boolean) => {
     setCollapsed(next);
-    document.cookie = `${SIDEBAR_COOKIE}=${next ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
+    saveCollapsed(next);
   };
   const label = collapsed ? t('expand') : t('collapse');
+  // True only when the expand came from the search icon or Ctrl/Cmd+K; the chevron resets it.
+  const [focusSearch, setFocusSearch] = useState(false);
+  const aside = useRef<HTMLElement>(null);
+  const expandToSearch = () => {
+    setFocusSearch(true);
+    toggle(false);
+  };
+
+  // A folded sidebar has no search field, so it answers Ctrl/Cmd+K itself, but only while it is on screen
+  // (on a phone the aside is display:none and the drawer has its own field).
+  useEffect(() => {
+    if (!collapsed) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && aside.current?.offsetParent) {
+        e.preventDefault();
+        setFocusSearch(true);
+        setCollapsed(false);
+        saveCollapsed(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [collapsed]);
 
   return (
     <div
@@ -36,6 +63,7 @@ export function SidebarShell({ initialCollapsed, brand, account, accountCompact,
       )}
     >
       <aside
+        ref={aside}
         data-collapsed={collapsed}
         className="group/sidebar hidden min-w-0 border-r border-hairline bg-surface md:sticky md:top-0 md:z-10 md:flex md:h-dvh md:flex-col"
       >
@@ -43,7 +71,10 @@ export function SidebarShell({ initialCollapsed, brand, account, accountCompact,
         {/* On the border, outside the brand row, so it never covers the app name. */}
         <button
           type="button"
-          onClick={() => toggle(!collapsed)}
+          onClick={() => {
+            setFocusSearch(false);
+            toggle(!collapsed);
+          }}
           aria-label={label}
           title={label}
           aria-expanded={!collapsed}
@@ -52,7 +83,7 @@ export function SidebarShell({ initialCollapsed, brand, account, accountCompact,
           <ChevronLeft aria-hidden className={cn('size-3.5', collapsed && 'rotate-180')} />
         </button>
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
-          <Sidebar collapsed={collapsed} onExpand={() => toggle(false)} />
+          <Sidebar collapsed={collapsed} onExpand={expandToSearch} focusSearch={focusSearch} />
         </div>
         <section
           aria-label={t('account')}
