@@ -16,10 +16,11 @@ import {
   type RangeKey,
 } from '@/shared/components/charts';
 import { DeltaBadge, LoadError, useLoadError } from '@/shared/components/data';
-import { Panel, Segmented, Skeleton, Term, ToggleButton } from '@/shared/components/ui';
+import { Notice, Panel, Segmented, Skeleton, Term, ToggleButton } from '@/shared/components/ui';
 import { ApiError } from '@/shared/lib/http-client';
 import { cn } from '@/shared/utils/cn';
 import { formatDate } from '@/shared/utils/format';
+import { useDrawings } from '../hooks/use-drawings';
 import { useStockSeries } from '../hooks/use-stocks';
 
 type Timeframe = '1D' | '1W' | '1M' | '1Y';
@@ -65,6 +66,8 @@ export function PriceChartPanel({
   className?: string;
 }) {
   const t = useTranslations('stocks');
+  const tDraw = useTranslations('common.chartDraw');
+  const { drawings, setDrawings, saved } = useDrawings(symbol);
   const locale = useLocale();
   const [type, setType] = useState<ChartType>('candle');
   const [tf, setTf] = useState<Timeframe>('1D');
@@ -193,6 +196,8 @@ export function PriceChartPanel({
               dateOptions={dateOptions}
               locale={locale}
               ariaLabel={t('chart.candleAria', { symbol, count: candles.length })}
+              drawings={drawings}
+              onDrawingsChange={setDrawings}
             />
           ) : (
             <AreaChart
@@ -217,6 +222,11 @@ export function PriceChartPanel({
 
       {type === 'candle' && candles.length > 1 && (
         <>
+          {!saved && (
+            <Notice kind="warning" className="mt-3">
+              {tDraw('notSaved')}
+            </Notice>
+          )}
           <p className="mt-3 text-xs text-text-muted">{t('chart.legend')}</p>
           <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
             <span>{t('chart.terms')}</span>

@@ -20,6 +20,25 @@
       "reset": "Đặt lại",
       "hint": "Lăn chuột hoặc chụm hai ngón để phóng to, kéo để xem quá khứ."
     },
+    "chartDraw": {
+      "toolbarLabel": "Công cụ vẽ trên biểu đồ",
+      "tools": {
+        "trend": "Đường xu hướng",
+        "level": "Mức giá",
+        "channel": "Kênh song song",
+        "box": "Vùng chữ nhật",
+        "fib": "Fibonacci"
+      },
+      "instructions": {
+        "twoPoint": "Bấm điểm đầu, kéo đến điểm thứ hai (hoặc bấm hai lần). Esc để hủy; phím mũi tên di chuyển điểm đánh dấu, Enter đặt điểm.",
+        "level": "Bấm vào mức giá muốn đánh dấu. Esc để hủy; phím mũi tên di chuyển điểm đánh dấu, Enter đặt điểm.",
+        "channel": "Vẽ đường gốc trước, rồi bấm nơi đường song song đi qua. Esc để hủy; phím mũi tên di chuyển điểm đánh dấu, Enter đặt điểm."
+      },
+      "listLabel": "Danh sách hình vẽ",
+      "delete": "Xóa {name}",
+      "clearAll": "Xóa tất cả",
+      "notSaved": "Trình duyệt không lưu được hình vẽ. Hình sẽ mất khi tải lại trang."
+    },
     "loadError": {
       "message": "Không tải được dữ liệu.",
       "retry": "Thử lại"

@@ -5,7 +5,11 @@ import { useTranslations } from 'next-intl';
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { formatCompact, formatDate, formatNumber, formatSigned } from '@/shared/utils/format';
 import { labelIndexes, niceTicks, panWindow, zoomWindow, type ChartWindow } from './chart-math';
+import { DrawingLayer } from './drawing-layer';
+import { DrawingHint, DrawingList, DrawingToolbar } from './drawing-toolbar';
+import type { Drawing, DrawingKind } from './drawings';
 import { trendAt, type IndicatorData, type Series } from './indicators';
+import { DRAG_PX, useDrawingTool, type DrawingView } from './use-drawing-tool';
 
 export interface CandlePoint {
   /** Unix seconds. */
@@ -24,8 +28,6 @@ const MACD_H = 104;
 const GAP = 12;
 /** One click or key press of zoom. */
 const STEP = 0.75;
-/** Pointer travel before a press counts as a drag, so a tap still shows the tooltip. */
-const DRAG_PX = 3;
 
 /** Candle colour follows the move inside the bar; colour is backed by the tooltip's signed values. */
 function candleColor(c: CandlePoint): string {
@@ -67,7 +69,7 @@ function sliceIndicators(all: IndicatorData, from: number, to: number): Indicato
  * optional RSI / MACD panes sharing one time axis. Hover or arrow keys show a tooltip.
  * Zoom with the wheel, a pinch, the buttons or +/-; drag to move through history. It opens on the last
  * `initialBars` candles (give it a new `key` to go back there). Indicator arrays must be aligned 1:1
- * with `candles`.
+ * with `candles`. With `onDrawingsChange` the user can draw on the price pane.
  */
 export function CandleChart({
   candles: all,
@@ -76,6 +78,8 @@ export function CandleChart({
   dateOptions,
   locale,
   ariaLabel,
+  drawings = [],
+  onDrawingsChange,
 }: {
   candles: CandlePoint[];
   indicators: IndicatorData;
@@ -84,10 +88,13 @@ export function CandleChart({
   dateOptions?: Intl.DateTimeFormatOptions;
   locale: string;
   ariaLabel: string;
+  drawings?: Drawing[];
+  onDrawingsChange?: (d: Drawing[]) => void;
 }) {
   const t = useTranslations('common.chartZoom');
   const clipId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
   // null: the opening view. endTime null: follow the newest candle as live data arrives.
@@ -122,7 +129,15 @@ export function CandleChart({
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
     ro.observe(el);
-    return () => ro.disconnect();
+    // Browsers ignore `touch-action` on shapes inside an svg: stop the page scrolling under a drawing here.
+    const onTouch = (e: TouchEvent) => {
+      if ((e.target as Element).closest('[data-drawing]')) e.preventDefault();
+    };
+    el.addEventListener('touchstart', onTouch, { passive: false });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener('touchstart', onTouch);
+    };
   }, []);
 
   const n = candles.length;
@@ -177,6 +192,35 @@ export function CandleChart({
   const yMacd = (v: number) => macdTop + (1 - (v + macdAbs) / (2 * macdAbs)) * MACD_H;
   const yRsi = (v: number) => rsiTop + (1 - v / 100) * RSI_H;
 
+  const drawingView: DrawingView = {
+    times: all.map((k) => k.time),
+    start: win.start,
+    candles,
+    slot,
+    left: PAD.left,
+    top: priceTop,
+    width: plotW,
+    height: PRICE_H,
+    x,
+    y,
+    priceAt: (py) => yMin + (1 - (py - priceTop) / PRICE_H) * (yMax - yMin),
+    pan: (bars) => show(panWindow(win, bars, total)),
+  };
+  const draw = useDrawingTool(drawings, onDrawingsChange, drawingView);
+  /** The tooltip and crosshair give way to drawing. */
+  const tip = draw.tool || draw.drag ? null : hover;
+  const chooseTool = (kind: DrawingKind | null) => {
+    draw.setTool(kind);
+    setHover(null);
+    if (kind) svgRef.current?.focus({ preventScroll: true });
+  };
+  // The pressed delete button goes away with its row: put the focus on the chart.
+  const focusChart = () => svgRef.current?.focus({ preventScroll: true });
+  const describe = (d: Drawing) =>
+    d.kind === 'level'
+      ? formatNumber(locale, d.points[0].price, 2)
+      : `${formatDate(locale, d.points[0].time, dateOptions)} – ${formatDate(locale, d.points[1].time, dateOptions)}`;
+
   const indexAt = (clientX: number, left: number) =>
     slot > 0 ? Math.min(n - 1, Math.max(0, Math.floor((clientX - left - PAD.left) / slot))) : 0;
   /** Where a pointer is along the plot, 0 (left) to 1 (right). */
@@ -202,6 +246,8 @@ export function CandleChart({
   };
   const onUp = (e: PointerEvent<SVGSVGElement>) => {
     if (!pointers.current.delete(e.pointerId)) return;
+    // A press on the empty chart that did not drag deselects the drawing.
+    if (e.type === 'pointerup' && !gesture.current?.moved) draw.setSelectedId(null);
     startGesture(); // one finger may still be down after a pinch
     if (pointers.current.size === 0) setDragging(false);
   };
@@ -229,7 +275,8 @@ export function CandleChart({
     setHover(null);
   };
   const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
-    if (e.key === 'ArrowLeft') {
+    if (onDrawingsChange && draw.onKey(e.key, hover)) setHover(null);
+    else if (e.key === 'ArrowLeft') {
       if (hover === 0) show(panWindow(win, -1, total));
       setHover(Math.max(0, (hover ?? n) - 1));
     } else if (e.key === 'ArrowRight') {
@@ -264,9 +311,9 @@ export function CandleChart({
     return () => el.removeEventListener('wheel', onWheel);
   });
 
-  const c = hover !== null ? candles[hover] : null;
-  const prev = hover !== null ? (all[win.start + hover - 1] ?? null) : null;
-  const tipLeft = hover !== null ? Math.min(Math.max(x(hover) - 96, 0), Math.max(0, width - 192)) : 0;
+  const c = tip !== null ? candles[tip] : null;
+  const prev = tip !== null ? (all[win.start + tip - 1] ?? null) : null;
+  const tipLeft = tip !== null ? Math.min(Math.max(x(tip) - 96, 0), Math.max(0, width - 192)) : 0;
   const f2 = (v: number | null | undefined) =>
     v === null || v === undefined ? '—' : formatNumber(locale, v, 2);
 
@@ -279,8 +326,13 @@ export function CandleChart({
 
   return (
     <div>
+      {onDrawingsChange && (
+        <div className="mb-2">
+          <DrawingToolbar tool={draw.tool} onTool={chooseTool} />
+        </div>
+      )}
       <div className="mb-1 flex items-center justify-end gap-1">
-        <p className="mr-auto text-xs text-text-muted">{t('hint')}</p>
+        <p className="mr-auto text-xs text-text-muted">{draw.tool ? <DrawingHint tool={draw.tool} /> : t('hint')}</p>
         <button
           type="button"
           className={tool}
@@ -319,6 +371,7 @@ export function CandleChart({
       >
         {ready && (
           <svg
+            ref={svgRef}
             width={width}
             height={height}
             role="img"
@@ -332,7 +385,7 @@ export function CandleChart({
             onDoubleClick={reset}
             onKeyDown={onKey}
             onBlur={() => setHover(null)}
-            className={`touch-pan-y select-none rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-focus ${dragging ? 'cursor-grabbing' : 'cursor-crosshair'}`}
+            className={`${draw.tool ? 'touch-none' : 'touch-pan-y'} select-none rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-focus ${dragging ? 'cursor-grabbing' : 'cursor-crosshair'}`}
           >
             {/* lines from outside the window must not leave the price pane */}
             <clipPath id={clipId}>
@@ -569,11 +622,22 @@ export function CandleChart({
               </text>
             ))}
 
-            {/* crosshair */}
-            {hover !== null && (
+            {onDrawingsChange && (
+              <DrawingLayer
+                view={drawingView}
+                tools={draw}
+                drawings={drawings}
+                clipPath={`url(#${clipId})`}
+                formatPrice={(v) => formatNumber(locale, v, 2)}
+              />
+            )}
+
+            {/* crosshair; it must not take presses meant for a drawing under it */}
+            {tip !== null && (
               <line
-                x1={x(hover)}
-                x2={x(hover)}
+                pointerEvents="none"
+                x1={x(tip)}
+                x2={x(tip)}
                 y1={priceTop}
                 y2={lastBottom}
                 stroke="var(--color-text-muted)"
@@ -608,52 +672,68 @@ export function CandleChart({
               </dd>
               <dt className="text-text-muted">Vol</dt>
               <dd className="text-right">{formatCompact(locale, c.volume)}</dd>
-              {ma20 && hover !== null && (
+              {ma20 && tip !== null && (
                 <>
                   <dt className="text-text-muted">MA20</dt>
-                  <dd className="text-right">{f2(ma20[hover])}</dd>
+                  <dd className="text-right">{f2(ma20[tip])}</dd>
                 </>
               )}
-              {ma50 && hover !== null && (
+              {ma50 && tip !== null && (
                 <>
                   <dt className="text-text-muted">MA50</dt>
-                  <dd className="text-right">{f2(ma50[hover])}</dd>
+                  <dd className="text-right">{f2(ma50[tip])}</dd>
                 </>
               )}
-              {bb && hover !== null && (
+              {bb && tip !== null && (
                 <>
                   <dt className="text-text-muted">BB</dt>
                   <dd className="text-right">
-                    {f2(bb.lower[hover])} – {f2(bb.upper[hover])}
+                    {f2(bb.lower[tip])} – {f2(bb.upper[tip])}
                   </dd>
                 </>
               )}
-              {rsi && hover !== null && (
+              {rsi && tip !== null && (
                 <>
                   <dt className="text-text-muted">RSI</dt>
-                  <dd className="text-right">{f2(rsi[hover])}</dd>
+                  <dd className="text-right">{f2(rsi[tip])}</dd>
                 </>
               )}
-              {macd && hover !== null && (
+              {macd && tip !== null && (
                 <>
                   <dt className="text-text-muted">MACD</dt>
-                  <dd className="text-right">{f3(macd.macd[hover])}</dd>
+                  <dd className="text-right">{f3(macd.macd[tip])}</dd>
                   <dt className="text-text-muted">Signal</dt>
-                  <dd className="text-right">{f3(macd.signal[hover])}</dd>
+                  <dd className="text-right">{f3(macd.signal[tip])}</dd>
                   <dt className="text-text-muted">Hist</dt>
-                  <dd className="text-right">{f3(macd.hist[hover])}</dd>
+                  <dd className="text-right">{f3(macd.hist[tip])}</dd>
                 </>
               )}
               {lines?.map((l) => (
                 <Fragment key={`tip${l.kind}`}>
                   <dt className="text-text-muted">{l.kind === 'support' ? 'S' : 'R'}</dt>
-                  <dd className="text-right">{f2(trendAt(l, hover!))}</dd>
+                  <dd className="text-right">{f2(trendAt(l, tip!))}</dd>
                 </Fragment>
               ))}
             </dl>
           </div>
         )}
       </div>
+      {onDrawingsChange && (
+        <DrawingList
+          drawings={drawings}
+          selectedId={draw.selectedId}
+          onSelect={draw.select}
+          onDelete={(id) => {
+            focusChart();
+            draw.remove(id);
+          }}
+          onClear={() => {
+            focusChart();
+            draw.clear();
+          }}
+          describe={describe}
+        />
+      )}
     </div>
   );
 }

@@ -20,6 +20,25 @@
       "reset": "Reset view",
       "hint": "Scroll or pinch to zoom, drag to see history."
     },
+    "chartDraw": {
+      "toolbarLabel": "Chart drawing tools",
+      "tools": {
+        "trend": "Trend line",
+        "level": "Price level",
+        "channel": "Parallel channel",
+        "box": "Rectangle",
+        "fib": "Fibonacci"
+      },
+      "instructions": {
+        "twoPoint": "Press the first point, drag to the second (or press twice). Esc cancels; arrow keys move the marker, Enter places a point.",
+        "level": "Press the price to mark. Esc cancels; arrow keys move the marker, Enter places a point.",
+        "channel": "Draw the base line, then press where the parallel line passes. Esc cancels; arrow keys move the marker, Enter places a point."
+      },
+      "listLabel": "Drawings list",
+      "delete": "Delete {name}",
+      "clearAll": "Clear all",
+      "notSaved": "Your browser could not save drawings. They will be lost when you reload the page."
+    },
     "loadError": {
       "message": "Could not load the data.",
       "retry": "Retry"

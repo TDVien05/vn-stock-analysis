@@ -49,6 +49,7 @@
 | M5 | Tin liên quan và AI tóm tắt | P1 | xong | `BE/news/application/articles.go:90`, `summary.go:35` |
 | M6 | Lịch chia cổ tức, đại hội cổ đông | P1 | xong | `BE/market/adapter/out/dnse/corporate_source.go`, `FE/features/stocks/components/events-panel.tsx`; chưa thử với DNSE thật |
 | M7 | Giải thích thuật ngữ | P1 | xong | `FE/shared/components/ui/term.tsx:23` |
+| V1 | Vẽ trên biểu đồ nến: đường xu hướng, mức giá, kênh song song, vùng chữ nhật, Fibonacci; lưu trong trình duyệt theo tài khoản và mã | P1 | xong | `FE/shared/components/charts/drawings.ts`, `use-drawing-tool.ts`, `drawing-layer.tsx`; `FE/features/stocks/hooks/use-drawings.ts` |
 
 ## §4 Gợi ý từ AI
 
