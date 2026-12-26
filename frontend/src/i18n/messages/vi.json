@@ -184,7 +184,9 @@
     "groupFollow": "Phân tích & theo dõi",
     "groupTrading": "Giao dịch của tôi",
     "collapse": "Thu gọn thanh bên",
-    "expand": "Mở rộng thanh bên"
+    "expand": "Mở rộng thanh bên",
+    "glossary": "Thuật ngữ",
+    "groupHelp": "Trợ giúp"
   },
   "dashboard": {
     "metaTitle": "Tổng quan",
@@ -1263,6 +1265,197 @@
     "trendline": {
       "title": "Đường hỗ trợ, kháng cự",
       "body": "Đường nối các đáy (hỗ trợ) hoặc các đỉnh (kháng cự) gần đây mà giá chưa cắt qua, lấy giá trị tại phiên cuối. Giống đường vẽ trên biểu đồ ngày. Không có đường nào hợp lệ thì ghi là không có. Đây là mô tả giá đã qua, không phải mức để vào hay ra lệnh."
+    },
+    "exchange": {
+      "title": "Sàn HOSE, HNX, UPCOM",
+      "body": "Ba thị trường giao dịch cổ phiếu ở Việt Nam. HOSE (TP.HCM) và HNX (Hà Nội) dành cho cổ phiếu niêm yết; UPCOM dành cho công ty đại chúng chưa niêm yết."
+    },
+    "etf": {
+      "title": "Chứng chỉ quỹ ETF",
+      "body": "Quỹ mô phỏng một rổ chỉ số và được mua bán trên sàn như cổ phiếu. Giá đi theo cả rổ, không theo một doanh nghiệp."
+    },
+    "basket": {
+      "title": "Rổ chỉ số",
+      "body": "Nhóm cổ phiếu dùng để tính một chỉ số, ví dụ VN30 gồm 30 mã lớn và thanh khoản cao trên HOSE. Danh sách được sàn xem lại định kỳ."
+    },
+    "session": {
+      "title": "Phiên giao dịch",
+      "body": "Một ngày giao dịch của thị trường. Số \"20 phiên\", \"60 phiên\" trong hệ thống là số ngày có giao dịch, không tính cuối tuần và ngày nghỉ."
+    },
+    "priceBand": {
+      "title": "Biên độ dao động giá",
+      "body": "Mức tối đa giá được tăng hoặc giảm trong một phiên so với tham chiếu. Ngày thường là 7% ở HOSE, 10% ở HNX và 15% ở UPCOM.",
+      "formula": "Trần, sàn ≈ Tham chiếu × (1 ± Biên độ)"
+    },
+    "priceUnit": {
+      "title": "Đơn vị giá: nghìn đồng",
+      "body": "Bảng giá và biểu đồ ghi giá theo nghìn đồng: 47,6 là 47.600 đồng một cổ phiếu. Riêng nhật ký giao dịch nhập và hiện giá theo đồng."
+    },
+    "matchedPrice": {
+      "title": "Giá khớp",
+      "body": "Giá của lần mua bán vừa thực hiện gần nhất. Khác với giá đặt mua hoặc chào bán còn đang chờ trong sổ lệnh."
+    },
+    "volume": {
+      "title": "Khối lượng giao dịch (KL)",
+      "body": "Số cổ phiếu đã khớp trong một khoảng thời gian. \"cp\" là viết tắt của cổ phiếu."
+    },
+    "endOfDay": {
+      "title": "Giá realtime và giá cuối ngày",
+      "body": "Mã đang theo dõi có giá cập nhật trong phiên. Các mã khác dùng giá đóng cửa của ngày ghi kèm, cập nhật sau khi thị trường đóng cửa."
+    },
+    "sector": {
+      "title": "Ngành",
+      "body": "Lĩnh vực kinh doanh chính của doanh nghiệp, dùng để lọc và so các mã cùng nhóm."
+    },
+    "sharesOutstanding": {
+      "title": "Cổ phiếu lưu hành",
+      "body": "Số cổ phiếu do các cổ đông đang nắm giữ, không tính số cổ phiếu công ty đã mua lại."
+    },
+    "marketCap": {
+      "title": "Vốn hóa",
+      "body": "Giá trị của toàn bộ cổ phiếu lưu hành theo giá khớp hiện tại. Cho biết quy mô của doanh nghiệp trên thị trường.",
+      "formula": "Cổ phiếu lưu hành × Giá khớp"
+    },
+    "majorHolder": {
+      "title": "Cổ đông lớn",
+      "body": "Người hoặc tổ chức nắm từ 5% số cổ phiếu có quyền biểu quyết của công ty."
+    },
+    "dividend": {
+      "title": "Cổ tức",
+      "body": "Phần lợi nhuận công ty chia cho cổ đông, bằng tiền hoặc bằng cổ phiếu."
+    },
+    "recordDate": {
+      "title": "Ngày chốt danh sách",
+      "body": "Ngày lập danh sách cổ đông được nhận cổ tức, quyền mua hoặc dự đại hội. Phải có tên trong danh sách ngày này mới có quyền."
+    },
+    "exDate": {
+      "title": "Ngày không hưởng quyền",
+      "body": "Từ ngày này, người mua cổ phiếu không còn được nhận quyền sắp chia. Giá tham chiếu thường được điều chỉnh giảm tương ứng."
+    },
+    "adjustedPrice": {
+      "title": "Giá điều chỉnh",
+      "body": "Giá quá khứ được tính lại sau cổ tức, chia tách để biểu đồ không bị gãy. Vì vậy có thể khác giá khớp thật của ngày đó."
+    },
+    "candle": {
+      "title": "Nến (candlestick)",
+      "body": "Mỗi nến tóm tắt giá của một ngày, tuần, tháng hoặc năm. Thân nến nối giá mở cửa và đóng cửa; hai râu chạm giá cao nhất và thấp nhất. Xanh là đóng cửa cao hơn mở cửa, đỏ là thấp hơn, vàng là bằng nhau."
+    },
+    "ohlc": {
+      "title": "O, H, L, C",
+      "body": "Bốn mức giá của một nến, hiện khi rê chuột: O mở cửa, H cao nhất, L thấp nhất, C đóng cửa. Vol là khối lượng."
+    },
+    "timeframe": {
+      "title": "Khung thời gian",
+      "body": "Khoảng thời gian mỗi nến đại diện: ngày, tuần, tháng hoặc năm. Khác với các nút 1M, 3M, 6M, 1Y là độ dài đoạn đang xem."
+    },
+    "ema": {
+      "title": "EMA: trung bình lũy thừa",
+      "body": "Đường trung bình đặt trọng số lớn hơn cho các phiên gần đây, nên đổi hướng nhanh hơn SMA cùng số phiên. MACD được tính từ EMA.",
+      "formula": "Giá × k + EMA phiên trước × (1 − k), k = 2 ÷ (N + 1)"
+    },
+    "bollingerWidth": {
+      "title": "Độ rộng Bollinger",
+      "body": "Khoảng cách giữa dải trên và dải dưới, tính theo phần trăm đường giữa. Hẹp là giá ít biến động, rộng là biến động mạnh; không cho biết hướng.",
+      "formula": "(Dải trên − Dải dưới) ÷ MA 20 × 100"
+    },
+    "overbought": {
+      "title": "Quá mua, quá bán",
+      "body": "Cách gọi khi RSI từ 70 trở lên (giá đã tăng nhanh) hoặc từ 30 trở xuống (giá đã giảm nhanh). Riêng mức này không cho biết hướng tiếp theo."
+    },
+    "rangePosition": {
+      "title": "Vị trí trong vùng giá",
+      "body": "Giá đóng cửa đang ở đâu giữa đáy và đỉnh của N phiên: 0% là ở đáy, 100% là ở đỉnh.",
+      "formula": "(Giá đóng cửa − Đáy) ÷ (Đỉnh − Đáy) × 100"
+    },
+    "drawnTrend": {
+      "title": "Đường xu hướng (tự vẽ)",
+      "body": "Đường thẳng bạn vẽ qua các đáy hoặc các đỉnh để nhìn hướng đi của giá. Khác với đường hỗ trợ, kháng cự do hệ thống tự tìm."
+    },
+    "priceLevel": {
+      "title": "Mức giá (tự vẽ)",
+      "body": "Đường ngang đánh dấu một mức giá bạn muốn để ý, chạy hết chiều rộng biểu đồ."
+    },
+    "channel": {
+      "title": "Kênh song song",
+      "body": "Hai đường thẳng song song bao quanh một đoạn giá: vẽ đường gốc qua các đáy hoặc đỉnh, rồi đặt đường thứ hai ở phía đối diện."
+    },
+    "zone": {
+      "title": "Vùng chữ nhật",
+      "body": "Khung đánh dấu một vùng giá trong một khoảng thời gian, ví dụ giai đoạn giá đi ngang."
+    },
+    "fibonacci": {
+      "title": "Fibonacci thoái lui",
+      "body": "Chia quãng đường giá giữa hai điểm bạn chọn theo các tỷ lệ 23,6%, 38,2%, 50%, 61,8% và 78,6%. 0% là điểm thứ hai, 100% là điểm đầu. Đây là thước đo quen dùng, không phải dự báo.",
+      "formula": "Mức = Điểm 2 + Tỷ lệ × (Điểm 1 − Điểm 2)"
+    },
+    "trend": {
+      "title": "Xu hướng",
+      "body": "Hướng đi chung của giá qua nhiều phiên. Hệ thống xét giá so với các đường trung bình và độ mạnh ADX; không cùng chiều hoặc ADX thấp thì xem là chưa rõ."
+    },
+    "momentum": {
+      "title": "Động lượng",
+      "body": "Tốc độ tăng hoặc giảm của giá gần đây. Hệ thống đọc bằng RSI và histogram MACD."
+    },
+    "volatility": {
+      "title": "Độ biến động",
+      "body": "Giá dao động mạnh hay nhẹ, bất kể tăng hay giảm. Hệ thống đo bằng ATR và độ rộng Bollinger."
+    },
+    "bias": {
+      "title": "Tích cực, trung lập, tiêu cực",
+      "body": "Nhãn cho từng nhóm số liệu theo quy tắc cố định từ giá và khối lượng đã qua. Các nhóm có thể trái chiều nhau; đây không phải dự báo hay tín hiệu giao dịch."
+    },
+    "percentPoint": {
+      "title": "Điểm phần trăm",
+      "body": "Hiệu của hai tỷ lệ phần trăm. Mã tăng 8%, chỉ số tăng 5% thì chênh nhau 3 điểm phần trăm, không phải 3%."
+    },
+    "longTerm": {
+      "title": "Phong cách dài hạn",
+      "body": "Nắm giữ nhiều năm. Hệ thống xét xu hướng giá dài hạn, biến động và thanh khoản; không xét được tình hình kinh doanh của doanh nghiệp."
+    },
+    "cyclical": {
+      "title": "Phong cách theo chu kỳ",
+      "body": "Nắm giữ qua một chu kỳ giá, từ vài tháng đến vài quý."
+    },
+    "swing": {
+      "title": "Phong cách lướt sóng",
+      "body": "Nắm giữ vài ngày đến vài tuần, dựa nhiều vào xu hướng ngắn và động lượng."
+    },
+    "criteria": {
+      "title": "Tiêu chí: đạt, đạt một phần, chưa đạt",
+      "body": "Mỗi phong cách có các tiêu chí với ngưỡng cố định, do hệ thống chấm từ số liệu, không phải AI chấm. Thiếu một số đầu vào thì ghi là chưa đủ dữ liệu."
+    },
+    "aiReading": {
+      "title": "Nhận định AI",
+      "body": "Đoạn diễn giải do AI viết từ các chỉ báo trên trang. AI có thể sai; thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư."
+    },
+    "volumeSpike": {
+      "title": "Khối lượng tăng đột biến",
+      "body": "Loại cảnh báo báo khi khối lượng trong ngày gấp nhiều lần trung bình 20 phiên trước, theo số lần bạn đặt.",
+      "formula": "KL trong ngày ÷ KL TB 20 phiên trước"
+    },
+    "feesTax": {
+      "title": "Phí và thuế giao dịch",
+      "body": "Phí trả công ty chứng khoán cho mỗi lệnh mua hoặc bán, và thuế trên giá trị bán. Hệ thống điền sẵn phí 0,15% và thuế bán 0,1%; ở nhật ký bạn sửa được theo thực tế."
+    },
+    "lot": {
+      "title": "Lô giao dịch",
+      "body": "Số cổ phiếu tối thiểu cho mỗi lệnh thông thường, là 100. Khối lượng lệnh phải là bội số của lô."
+    },
+    "stopLoss": {
+      "title": "Giá cắt lỗ dự kiến",
+      "body": "Mức giá mà bạn tự định trước sẽ bán để giới hạn khoản lỗ. Hệ thống chỉ ghi lại, không tự đặt lệnh."
+    },
+    "takeProfit": {
+      "title": "Giá chốt lời dự kiến",
+      "body": "Mức giá mà bạn tự định trước sẽ bán để nhận lãi. Hệ thống chỉ ghi lại, không tự đặt lệnh."
+    },
+    "fomo": {
+      "title": "Sợ lỡ cơ hội (FOMO)",
+      "body": "Cảm giác vội mua vì thấy giá đang tăng và sợ bỏ lỡ. Ghi lại cảm xúc giúp bạn nhìn ra thói quen của mình."
+    },
+    "paperTrading": {
+      "title": "Chơi ảo",
+      "body": "Tập mua bán bằng tiền ảo theo giá thị trường. Không có lệnh thật và không có tiền thật."
     }
   },
   "alerts": {
@@ -1414,6 +1607,27 @@
       "catalog_unavailable": "Chưa có danh mục mã, thử lại sau.",
       "forbidden": "Bạn không có quyền nhập.",
       "unknown": "Có lỗi, thử lại sau."
+    }
+  },
+  "glossaryPage": {
+    "title": "Thuật ngữ",
+    "subtitle": "Giải thích các thuật ngữ và khái niệm dùng trong hệ thống",
+    "search": "Tìm thuật ngữ",
+    "searchPlaceholder": "VD: RSI, vốn hóa, T+2",
+    "count": "{count} thuật ngữ",
+    "empty": "Không có thuật ngữ phù hợp.",
+    "groupsLabel": "Nhóm thuật ngữ",
+    "formula": "Cách tính",
+    "note": "Định nghĩa theo đúng cách hệ thống tính và hiển thị, chỉ để tham khảo, không phải khuyến nghị đầu tư.",
+    "openTerm": "Mở giải thích trong trang Thuật ngữ",
+    "groups": {
+      "market": "Thị trường và chỉ số",
+      "price": "Giá và sổ lệnh",
+      "company": "Doanh nghiệp và sự kiện",
+      "chart": "Biểu đồ và hình vẽ",
+      "indicator": "Chỉ báo kỹ thuật",
+      "analysis": "Phân tích và cảnh báo",
+      "trading": "Giao dịch, nhật ký và chơi ảo"
     }
   }
 }

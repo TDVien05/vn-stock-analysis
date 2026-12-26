@@ -8,53 +8,29 @@ import { Term } from './term';
 function renderTerm() {
   return render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <div data-testid="scroller">
-        <Term id="rsi">RSI</Term>
-      </div>
-      <p>outside</p>
+      <Term id="rsi">RSI</Term>
     </NextIntlClientProvider>,
   );
 }
 
-const trigger = () => screen.getByRole('button', { name: 'RSI' });
-const tip = () => screen.queryByRole('tooltip');
+const link = () => screen.getByRole('link', { name: 'RSI' });
 
 afterEach(() => vi.useRealTimers());
 
 describe('Term', () => {
-  it('opens on keyboard focus, is wired to the trigger and is portalled out of its container', () => {
+  it('links to its entry on the glossary page, in a named tab', () => {
     renderTerm();
-    expect(tip()).not.toBeInTheDocument();
-    act(() => trigger().focus());
-    expect(tip()).toHaveTextContent(en.glossary.rsi.body);
-    expect(tip()).toHaveTextContent(en.glossary.rsi.formula);
-    expect(trigger()).toHaveAttribute('aria-describedby', tip()!.id);
-    expect(screen.getByTestId('scroller')).not.toContainElement(tip());
+    expect(link().getAttribute('href')).toMatch(/\/glossary#rsi$/);
+    expect(link()).toHaveAttribute('target', 'glossary');
   });
 
-  it('closes on Escape and on a tap elsewhere', () => {
-    renderTerm();
-    fireEvent.click(trigger());
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(tip()).not.toBeInTheDocument();
-    fireEvent.click(trigger());
-    fireEvent.pointerDown(screen.getByText('outside'));
-    expect(tip()).not.toBeInTheDocument();
-  });
-
-  it('opens after a short hover and stays while the pointer moves onto the card', () => {
+  it('shows no pop-up on focus or hover', () => {
     vi.useFakeTimers();
     renderTerm();
-    fireEvent.pointerEnter(trigger());
-    expect(tip()).not.toBeInTheDocument();
-    act(() => void vi.advanceTimersByTime(200));
-    fireEvent.pointerLeave(trigger());
-    fireEvent.pointerEnter(tip()!);
-    act(() => void vi.advanceTimersByTime(200));
-    expect(tip()).toBeInTheDocument();
-    fireEvent.pointerLeave(tip()!);
-    act(() => void vi.advanceTimersByTime(200));
-    expect(tip()).not.toBeInTheDocument();
+    act(() => link().focus());
+    fireEvent.pointerEnter(link());
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
   it('has the same glossary entries and fields in both languages', () => {

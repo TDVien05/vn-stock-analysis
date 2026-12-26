@@ -228,10 +228,14 @@ export function PriceChartPanel({
             </Notice>
           )}
           <p className="mt-3 text-xs text-text-muted">{t('chart.legend')}</p>
-          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
+          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-3 text-xs text-text-muted">
             <span>{t('chart.terms')}</span>
+            <Term id="candle">{t('chart.candle')}</Term>
             <Term id="sma">MA</Term>
             <Term id="bollinger">Bollinger</Term>
+            <Term id="trendline">{t('chart.support')}</Term>
+            <Term id="channel">{tDraw('tools.channel')}</Term>
+            <Term id="fibonacci">{tDraw('tools.fib')}</Term>
             <Term id="rsi">RSI</Term>
             <Term id="macd">MACD</Term>
           </p>

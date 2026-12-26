@@ -23,10 +23,16 @@ const view = () =>
 describe('Sidebar', () => {
   it('groups the pages by purpose', () => {
     view();
-    for (const g of ['Thị trường', 'Phân tích & theo dõi', 'Giao dịch của tôi']) {
+    for (const g of ['Thị trường', 'Phân tích & theo dõi', 'Giao dịch của tôi', 'Trợ giúp']) {
       expect(screen.getByText(g)).toBeInTheDocument();
     }
-    expect(screen.getAllByRole('link')).toHaveLength(9);
+    expect(screen.getAllByRole('link')).toHaveLength(10);
+  });
+
+  it('links the glossary under the help group', () => {
+    view();
+    const link = screen.getByRole('link', { name: 'Thuật ngữ' });
+    expect(link).toHaveAttribute('href', '/glossary');
   });
 
   it('shows the company import link to admins only', () => {

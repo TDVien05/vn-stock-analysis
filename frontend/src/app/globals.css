@@ -120,28 +120,6 @@
   animation: flash-down 400ms var(--ease-apple);
 }
 
-/* Definition card of a financial term (shared/components/ui/term.tsx). */
-@keyframes term-in-up {
-  from {
-    opacity: 0;
-    translate: 0 4px;
-    scale: 0.97;
-  }
-}
-@keyframes term-in-down {
-  from {
-    opacity: 0;
-    translate: 0 -4px;
-    scale: 0.97;
-  }
-}
-.term-in-up {
-  animation: term-in-up 180ms var(--ease-apple);
-}
-.term-in-down {
-  animation: term-in-down 180ms var(--ease-apple);
-}
-
 /* CSS transitions (hover, colors, price flash) become instant for reduced motion. */
 @media (prefers-reduced-motion: reduce) {
   *,

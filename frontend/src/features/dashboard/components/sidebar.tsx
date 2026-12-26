@@ -2,6 +2,7 @@
 
 import {
   BellRing,
+  BookA,
   BookOpen,
   Gamepad2,
   CandlestickChart,
@@ -47,6 +48,10 @@ export const NAV_GROUPS: { label: string; items: Item[] }[] = [
       { key: 'journal', href: '/journal', icon: BookOpen },
       { key: 'paper', href: '/paper', icon: Gamepad2 },
     ],
+  },
+  {
+    label: 'groupHelp',
+    items: [{ key: 'glossary', href: '/glossary', icon: BookA }],
   },
 ];
 
