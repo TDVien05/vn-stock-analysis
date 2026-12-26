@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { LoadError, useLoadError } from '@/shared/components/data';
 import { Button, Skeleton } from '@/shared/components/ui';
 import { formatNumber } from '@/shared/utils/format';
 import { BOARD_PAGE_SIZE } from '../api/stocks-api';
@@ -18,10 +19,22 @@ export function BoardResults({ criteria, q = '' }: { criteria: BoardCriteria; q?
   const filter = JSON.stringify([criteria, q, sort]);
   const [at, setAt] = useState({ filter, page: 1 });
   const page = at.filter === filter ? at.page : 1;
-  const { data, isLoading, isFetching, error } = useBoard({ criteria, q, sort, page });
+  const board = useBoard({ criteria, q, sort, page });
+  const { data, isFetching } = board;
+  const loadError = useLoadError(board);
   const pages = data ? Math.max(1, Math.ceil(data.total / BOARD_PAGE_SIZE)) : 1;
 
-  if (isLoading) {
+  if (loadError) {
+    return (
+      <LoadError
+        className="mt-4"
+        message={t('catalog.loadError')}
+        onRetry={() => void board.refetch()}
+        retrying={isFetching}
+      />
+    );
+  }
+  if (!data) {
     return (
       <div className="mt-4 space-y-2">
         {Array.from({ length: 6 }, (_, i) => (
@@ -30,7 +43,6 @@ export function BoardResults({ criteria, q = '' }: { criteria: BoardCriteria; q?
       </div>
     );
   }
-  if (error || !data) return <p className="mt-4 text-sm text-text-muted">{t('catalog.loadError')}</p>;
   return (
     <div aria-busy={isFetching}>
       <p className="mt-4 text-xs text-text-muted" role="status">

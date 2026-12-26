@@ -34,7 +34,7 @@ Quy tắc khi dùng React Bits: đọc source trước khi thêm, không dùng n
 
 ### A3. Theme màu toàn cục
 
-**Nền sáng là mặc định** (FE_ARCHITECTURE §8). Từ 18/12/2026, theo yêu cầu của người dùng, toàn app dùng phong cách của landing (A4): đen trắng, viền mảnh, gần như không đổ bóng; thay cho bảng màu đỏ EntradeX trước đó. Nền tối: người dùng tự bấm nút mặt trời/mặt trăng, lựa chọn lưu trong trình duyệt; **không** theo theme của máy. Bản tối là theme thiết kế riêng: xám trung tính, lớp càng nổi càng sáng (`bg` → `surface` → `surface-2` → `raised`), không dựa vào bóng. Chữ và màu giá đạt tương phản ≥ 4.5:1 trên `bg`, `surface`, `surface-2` ở cả hai theme. Không đặt chữ màu giá trên `raised` ở bản tối (`price-down` chỉ đạt 3.8:1).
+**Nền sáng là mặc định** (FE_ARCHITECTURE §8). Từ 18/12/2026, theo yêu cầu của người dùng, toàn app dùng phong cách của landing (A4): đen trắng, viền mảnh, gần như không đổ bóng; thay cho bảng màu đỏ EntradeX trước đó. Nền tối: người dùng tự bấm nút mặt trời/mặt trăng, lựa chọn lưu trong trình duyệt; **không** theo theme của máy. Bản tối là theme thiết kế riêng: xám trung tính, lớp càng nổi càng sáng (`bg` → `surface` → `surface-2` → `raised`), không dựa vào bóng. Chữ và màu giá đạt tương phản ≥ 4.5:1 trên `bg`, `surface`, `surface-2` ở cả hai theme. Không đặt chữ màu giá trên `raised` ở bản tối (`price-down` chỉ đạt 3.98:1).
 
 #### Màu nền tảng
 
@@ -51,26 +51,47 @@ Quy tắc khi dùng React Bits: đọc source trước khi thêm, không dùng n
 | `accent` | Chấm trang trí nhỏ, không dùng cho chữ | `#ff6338` | `#ff4b1f` |
 | `focus` | Viền focus bàn phím | `#ededed` | `#111111` |
 | `danger` | Lỗi, xoá (không phải giá giảm) | `#ff7a70` | `#ca1010` |
-| `warning` | Cờ bất thường | `#ff9f0a` | `#9a4d00` |
+| `warning` | Đạt một phần, cần đọc cẩn thận: dữ liệu cũ, RSI ở vùng cực trị, mã bị tạm ngừng | `#f5b83d` | `#875a00` |
 | `chart-line` | Biểu đồ thống kê (không phải giá) | `#7b8fd0` | `#3a519a` |
 
 `accent` cam đỏ **gần với màu giá giảm**: chỉ dùng làm chấm trang trí nhỏ, không dùng cho số liệu. Mục menu và tab đang chọn dùng nền trung tính (`fill`, `raised`), không dùng màu. Biểu đồ vùng của giá và chỉ số tô xanh, đỏ hoặc cam theo điểm cuối so với điểm đầu của khoảng đang xem.
+
+#### Màu ý đồ (mọi thứ không phải giá, từ 22/12/2026)
+
+Màu để nhìn là hiểu ý, thay cho đen trắng toàn bộ. Tách khỏi màu giá: xanh dương và cam gạch thay cho xanh lá và đỏ, để một nhận định không trông như tín hiệu mua/bán, và người mù màu đỏ - lục vẫn phân biệt được.
+
+| Token | Ý | Dùng cho | Tối | Sáng |
+|---|---|---|---|---|
+| `tone-good` | Tốt, đang chạy, xong | Tích cực, Đạt, ✓, realtime, thao tác thành công | `#6ea8ff` | `#1b5fc1` |
+| `warning` | Một phần, cẩn thận | Đạt một phần, dữ liệu cũ, mục Rủi ro và Ký quỹ của bài AI | `#f5b83d` | `#875a00` |
+| `tone-bad` | Chưa tốt (không phải lỗi) | Tiêu cực, Chưa đạt, ✕ | `#ff8a5c` | `#b83a06` |
+| `danger` | Lỗi, xoá | Lời báo lỗi, nút xoá | `#ff7a70` | `#ca1010` |
+| `tone-ai` | Do AI viết | Dấu ✦ ở `AiDisclaimer`, mục Điều cần theo dõi | `#b79cff` | `#6b3fc0` |
+| `text-muted` | Trung tính, chưa có dữ liệu | Trung lập, Không xét hướng, đã tắt | `#a1a1a1` | `#666666` |
+
+- Lấy class từ `TONE_TEXT` (`shared/components/ui/tone.ts`); khung thông báo dùng `Notice` (`success` / `warning` / `danger`), không tự ghép màu.
+- Hai chiều của một lệnh (chữ Mua / Bán ở nhật ký, chơi ảo, khối ngoại, khớp lệnh gần nhất) dùng `SIDE_TEXT`: xanh dương cho mua, cam gạch cho bán. Đây là để phân biệt chiều, không phải khen chê. Giá trong sổ lệnh và khớp lệnh vẫn dùng màu giá.
+- Trạng thái đang chạy (realtime, phiên đang mở, cảnh báo đang bật, thông báo chưa đọc) dùng `tone-good`; đang nối lại dùng `warning`; đã tắt để xám.
+- Màu không đứng một mình: luôn có ký hiệu, icon hoặc chữ cùng nghĩa bên cạnh.
+- Chỉ tô phần mang ý (chữ trạng thái, dấu, icon). Phần giải thích giữ `text-muted`; không tô cả hàng hay cả thẻ.
+- Chữ đạt ≥ 4.5:1 trên `bg`, `surface`, `surface-2` và trên nền nhạt 10% của chính nó.
 
 #### Màu giá (cố định theo BUSINESS.md §2)
 
 | Token | Ý nghĩa | Tối | Sáng |
 |---|---|---|---|
-| `price-up` | Tăng | `#34c85e` | `#1e843a` |
-| `price-down` | Giảm | `#ff4242` | `#ca1010` |
+| `price-up` | Tăng | `#34c85e` | `#197532` |
+| `price-down` | Giảm | `#ff4a4a` | `#ca1010` |
 | `price-ref` | Bằng tham chiếu | `#ffad0d` | `#8a6100` |
 | `price-ceil` | Giá trần | `#f365ff` | `#b01abd` |
-| `price-floor` | Giá sàn | `#40cbf9` | `#0a7596` |
+| `price-floor` | Giá sàn | `#40cbf9` | `#08698a` |
 
 Quy tắc màu giá:
 - Chỉ dùng các token `price-*` cho **dữ liệu giá và lãi/lỗ**. Không dùng chúng cho nút, link, trạng thái hệ thống. Lỗi hệ thống dùng `danger`, không dùng `price-down`.
 - **Màu không bao giờ là tín hiệu duy nhất**: luôn kèm dấu (`+1,25%` / `−0,80%`) hoặc mũi tên (▲ ▼), để người mù màu và màn hình đen trắng vẫn đọc được. Giá trần / sàn có thêm nhãn nhỏ hoặc `title` "Trần" / "Sàn".
 - Lãi/lỗ trong nhật ký giao dịch dùng lại `price-up` / `price-down`.
 - Kiểm tra tương phản tối thiểu 4.5:1 cho chữ số trên `surface` và `surface-2` ở cả hai theme trước khi chốt mã màu.
+- Màu giá đặt trên chính nền nhạt 10% của nó (`DeltaBadge`) cũng phải đạt 4.5:1.
 
 Thang `gray-50 … gray-950`: tạo đủ 11 bậc từ `text-muted` (ví dụ dùng uicolors.app), ghi lại ở đây khi chốt: ____
 
@@ -79,7 +100,7 @@ Thang `gray-50 … gray-950`: tạo đủ 11 bậc từ `text-muted` (ví dụ d
 | Trang / route | Chế độ | Ghi chú |
 |---|---|---|
 | Landing `/[locale]` | **Luôn sáng** | Feature `features/landing/`. Từ 18/12/2026, theo yêu cầu của người dùng, phong cách lấy theo agentnative.vn (chỉ lấy phong cách, không lấy logo, chữ hay hình). Dùng chung token bản sáng ở A3; bản tối trong `globals.css` bỏ qua trang có class `landing` (`.dark:not(:has(.landing))`). Dải xen kẽ `surface-2`. Không có nút đổi theme ở trang này. Thứ tự: thanh điều hướng phẳng cao 64px dính trên cùng, đường kẻ dưới canh theo khung 1200px, công tắc ngôn ngữ VI/EN; hero căn giữa trên lưới mờ; khung cửa sổ trên nền chấm chứa panel VN-Index **dữ liệu thật** (hook của feature `dashboard`, không có dữ liệu thì hiện `—`); dải 3 cam kết; câu giới thiệu lớn; Tính năng là các hàng xếp dọc (chữ trái, hình minh hoạ phải, ghi rõ "không phải dữ liệu thật"); Cách dùng là 3 tab bấm; Hỏi đáp một cột hẹp căn giữa; CTA; footer có câu miễn trừ và nguồn dữ liệu. Chuyển động: hero và từng mục hiện mờ dần, trượt lên nhẹ một lần; Lenis chỉ ở trang này; tắt hết khi giảm chuyển động |
-| Dashboard `(main)/dashboard` | Theo theme | Khung app: sidebar trái (logo, ô tìm kiếm, nhóm menu "Nền tảng" / "Hệ thống", tài khoản + ngôn ngữ ở đáy), thẻ chỉ số có badge thay đổi (chấm màu + % có dấu), biểu đồ vùng đơn sắc. Chưa có dữ liệu thì hiện `—`, không bịa số. Đăng nhập xong chuyển về đây |
+| Dashboard `(main)/dashboard` | Theo theme | Khung app: sidebar trái (logo, ô tìm kiếm, nhóm menu theo chức năng: "Thị trường" (Tổng quan, Cổ phiếu, Bộ lọc, Tin tức), "Phân tích & theo dõi" (Phân tích, Danh sách theo dõi, Cảnh báo), "Giao dịch của tôi" (Nhật ký, Chơi ảo), "Trợ giúp" (Thuật ngữ), "Quản trị" chỉ cho admin; nút tròn trên đường viền phải của sidebar thu gọn còn icon (tên mục hiện khi rê chuột, ô tìm thay bằng icon kính lúp bấm vào thì mở lại), lựa chọn nhớ bằng cookie `sidebar-collapsed` để lần tải sau không nháy, tài khoản + ngôn ngữ ở đáy), thẻ chỉ số có badge thay đổi (chấm màu + % có dấu), biểu đồ vùng đơn sắc. Chưa có dữ liệu thì hiện `—`, không bịa số. Đăng nhập xong chuyển về đây |
 | Đăng nhập / đăng ký `(auth)` | Theo theme | Form gọn, không animate form |
 | Bảng điện (trang chủ `(main)/page.tsx`) | Theo theme | Mật độ cao, header bảng dính (`sticky`), không smooth scroll |
 | Chi tiết mã `stocks/[symbol]/*` | Theo theme | Biểu đồ nến + tab Tổng quan / AI / Tin tức (hiện Tin tức là panel xếp dọc, chưa có hệ tab) |
@@ -247,13 +268,15 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 
 **Biểu đồ giá** vẽ bằng **SVG tự viết**, không dùng thư viện biểu đồ hay logo bên thứ ba:
 
-- **Phóng to / thu nhỏ (biểu đồ nến)**: lăn chuột hoặc chụm hai ngón quanh vị trí con trỏ, nút `−` `+` và đặt lại, phím `+` `-` `0`; kéo (hoặc `Shift` + lăn) để xem quá khứ; nhấp đúp để đặt lại. Nút khoảng thời gian (1M/3M/6M/1Y) là khung nhìn lúc mở, thu nhỏ được tới hết dữ liệu đã có; tối thiểu 10 nến; trục giá tự co theo nến đang thấy. Biểu đồ đường chưa có phóng to.- Hiện có `AreaChart` (vùng đơn sắc, lưới, nhãn trục, tooltip khi rê chuột hoặc phím ←/→) và `Sparkline` ở `shared/components/charts/`; phần tính toán (tick, nhãn trục, điểm gần nhất) nằm ở `chart-math.ts` và có test.
+- **Phóng to / thu nhỏ (biểu đồ nến)**: lăn chuột hoặc chụm hai ngón quanh vị trí con trỏ, nút `−` `+` và đặt lại, phím `+` `-` `0`; kéo (hoặc `Shift` + lăn) để xem quá khứ; nhấp đúp để đặt lại. Nút khoảng thời gian (1M/3M/6M/1Y) là khung nhìn lúc mở, thu nhỏ được tới hết dữ liệu đã có; tối thiểu 10 nến; trục giá tự co theo nến đang thấy. Biểu đồ đường chưa có phóng to.
+- **Vẽ trên biểu đồ nến** (`drawings.ts`, `drawing-layer.tsx`, `drawing-shape.tsx`, `drawing-toolbar.tsx`): thanh công cụ nằm trên biểu đồ; kéo từ điểm đầu tới điểm cuối hoặc nhấn hai lần. Hình neo theo thời gian và giá nên đúng chỗ khi đổi khung ngày/tuần/tháng hay phóng to. Nét liền màu `text`, không dùng màu giá hay màu ý đồ; hình đang chọn dày hơn và có núm tròn. Danh sách hình dưới biểu đồ (để vẽ xong biểu đồ không bị đẩy đi) là đường chọn và xoá bằng bàn phím; phím mũi tên và `Enter` đặt điểm, `Esc` huỷ, `Delete` xoá. Lưu ở `localStorage` (`drawings:{user}:{mã}`, hook `use-drawings.ts` của `stocks`).
+- Hiện có `AreaChart` (vùng đơn sắc, lưới, nhãn trục, tooltip khi rê chuột hoặc phím ←/→) và `Sparkline` ở `shared/components/charts/`; phần tính toán (tick, nhãn trục, điểm gần nhất) nằm ở `chart-math.ts` và có test.
 - Màu lấy từ token `chart-line` / `chart-fill` / `chart-grid`, nên đổi theme là tự đổi. Biểu đồ vùng của chỉ số dùng màu đơn sắc, không dùng màu giá.
 - Chọn khoảng thời gian (1M / 3M / 6M / 1Y) tính theo số phiên của nến ngày; FE chỉ cắt dữ liệu, không tự gộp nến. Riêng biểu đồ VN-Index ở Tổng quan có thêm **1W**, và 1W / 1M vẽ bằng **nến 15 phút** (cùng độ chi tiết với biểu đồ của DNSE): lấy đúng một tuần / một tháng lịch tính ngược từ nến cuối, có cột khối lượng khớp mờ ở đáy, tooltip hiện ngày giờ, điểm và khối lượng.
 - `CandleChart` (nến + khối lượng, SVG, `shared/components/charts/candle-chart.tsx`) và các chỉ báo thuần trong `indicators.ts` (có test): MA20 / MA50 và Bollinger (20, 2) vẽ đè trên khung giá; RSI 14 (mốc 30 / 70) và MACD 12/26/9 (đường, tín hiệu, cột) ở pane riêng dưới cùng trục thời gian. Chỉ báo tính trên toàn bộ chuỗi rồi mới cắt theo khoảng đang xem, nên đường MA không bị hụt ở mép trái. Tham số mặc định ghi trên nút bật/tắt và trong chú thích.
 - Khung thời gian: **Ngày** và **Tuần** (DNSE chỉ có 1, 3, 5, 15, 30 phút, 1H, 1D, 1W; không có nến tháng/năm, và FE không tự gộp nến), thêm **Tháng** và **Năm** do backend gộp từ nến ngày: luôn hiện cả lịch sử nên không có nút chọn khoảng, trục và ô chú thích ghi tháng/năm. Nến tuần do worker lấy từ DNSE (`1W`, 3 năm). Trang mã chưa có nến phút trong ngày.
 - Có `aria-label` tóm tắt cho trình đọc màn hình; không animation khi dữ liệu realtime đổ vào.
-- `BarChart` (cột nhóm, SVG, `bar-chart.tsx`): cho số liệu thống kê (nhật ký giao dịch). Màu đơn sắc từ `chart-line` / `text-muted`, không dùng màu giá; mỗi cột ghi giá trị ngay trên cột, số âm (lỗ) nằm dưới trục 0. Riêng dữ liệu lãi/lỗ (tháng, ở `/journal`) dùng prop `signed`: cột `price-up` / `price-down` theo dấu, nhãn phải có dấu +/− (`formatSignedCompact`).
+- `BarChart` (cột nhóm, SVG, `bar-chart.tsx`): cho số liệu thống kê (nhật ký giao dịch). Màu đơn sắc từ `chart-line` / `text-muted`, không dùng màu giá; mỗi cột ghi giá trị ngay trên cột (không đủ chỗ thì bỏ nhãn, xem ở trục và khi rê chuột), số âm (lỗ) nằm dưới trục 0. Riêng dữ liệu lãi/lỗ (tháng, ở `/journal`) dùng prop `signed`: cột `price-up` / `price-down` theo dấu, nhãn phải có dấu +/− (`formatSignedCompact`).
 - Tab Phân tích (`/analysis`): `PriceChartPanel` của trang mã với MA, RSI, MACD bật sẵn (cùng công thức và cùng nến với bảng chỉ báo và dữ liệu đưa cho AI), và nhận định AI tách theo các mục cố định thành từng khối có tiêu đề; dòng "Tiêu chí: nhận xét" in đậm phần tiêu chí. Mọi thứ vẫn render dạng text, không Markdown. Không vẽ đỉnh/đáy 20, 60 phiên thành đường ngang, để không trông như vùng mua hay mức cắt lỗ.
 
 **Biểu đồ thống kê** (nhật ký giao dịch, so sánh ngành): cột, đường đơn giản. Màu lãi/lỗ dùng `price-up` / `price-down`; các chuỗi khác dùng thang xám hoặc một bảng màu trung tính riêng, không dùng 5 màu giá.
@@ -263,7 +286,7 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 - Hỏi đáp AI (`AskPanel`, tab Phân tích): ô câu hỏi, ba câu gợi ý điền sẵn vào ô, câu trả lời mới nhất ở trên. Khi có ý bị bỏ vì sai số thì hiện một dòng `DroppedNotice` dưới bài.
 - Mọi khối nội dung AI (tóm tắt, nhận định, chat, nhận xét nhật ký) đi kèm component `AiDisclaimer` cố định, hiện đúng câu trong BUSINESS.md §4: *"Thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư."* (và bản tiếng Anh tương ứng trong file i18n). Không cho ẩn đi.
 - Nội dung AI hiển thị dạng **text thuần**. Nếu cần Markdown thì phải qua sanitizer, không dùng `dangerouslySetInnerHTML` với dữ liệu chưa làm sạch.
-- Nhận định tham khảo (tích cực / trung lập / tiêu cực) hiện bằng chữ kèm icon trung tính, **không** dùng màu giá xanh/đỏ, để không trông giống tín hiệu mua/bán.
+- Nhận định tham khảo (tích cực / trung lập / tiêu cực) hiện bằng chữ kèm ký hiệu, tô màu ý đồ (`tone-good` / `text-muted` / `tone-bad`, mục A3), **không** dùng màu giá xanh/đỏ, để không trông giống tín hiệu mua/bán. Mục Kết luận của admin giữ màu chữ thường.
 - Không dùng SplitText hay hiệu ứng gõ chữ giả cho nội dung AI; stream thật qua SSE thì hiện dần theo dữ liệu nhận được.
 - Hiện thời điểm sinh nhận định và nguồn số liệu dưới mỗi khối.
 
@@ -283,9 +306,16 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 - Không hard-code text hiển thị: mọi chữ qua key `next-intl` (VD `t('priceBoard.columns.ceiling')`), theo namespace của feature.
 - Font tự host, không có link CDN font.
 - Mọi điều khiển có tên truy cập được (`aria-label` cho nút chỉ có icon). Bảng điện điều hướng được bằng bàn phím.
-- Bố cục di động: bảng điện cho cuộn ngang với cột mã dính bên trái; chi tiết mã xếp dọc (biểu đồ trên, tab dưới).
+- Bố cục di động: bảng cuộn ngang (`ScrollTable`, cuộn được bằng bàn phím) giữ cột mã dính bên trái; chi tiết mã xếp dọc (biểu đồ trên, tab dưới).
+- **Bố cục trong cột nội dung đi theo bề rộng khung chứa** (`@container`, `@min-[..]:`), không theo bề rộng màn hình: thanh bên chiếm 240px nên ở 768px cột nội dung chỉ còn khoảng 480px, ở 1024px khoảng 736px. Trang chia hai cột bắt đầu từ `xl`. Hẹp thì bớt cột phụ hoặc xếp chồng, không để hai số dính nhau hay số bị cắt.
 - **Ô chọn**: luôn dùng `Select` (`shared/components/ui/select.tsx`), không dùng `<select>` trần. Mũi tên xoay 180° khi danh sách mở, bằng CSS `:open`; trình duyệt chưa hỗ trợ thì chỉ mất hiệu ứng xoay. Mọi nút mở menu hoặc mở rộng khác cũng đổi chiều mũi tên theo trạng thái.
 - **Công tắc** (`Segmented`, `RangeTabs`, ngôn ngữ VI/EN): đoạn đang chọn là ô nổi `raised` trên nền `fill`, không tô màu đậm.
+- **Lỗi tải dữ liệu**: lần tải đầu thất bại thì hiện `LoadError` (kèm nút Thử lại, `shared/components/data/load-error.tsx`), không hiện trạng thái trống hay số 0; chỉ nói "chưa có" khi máy chủ đã trả lời. Đang có dữ liệu cũ thì giữ nguyên trên màn hình. Lấy lỗi qua `useLoadError` để không nháy khung chờ mỗi lần tự tải lại. Chữ báo lỗi viết cho người dùng, không nhắc tên biến cấu hình hay tiến trình của hệ thống.
+- **Xác nhận xoá**: xoá thứ khó làm lại thì hỏi hai bước ngay tại chỗ bằng `ConfirmDelete` (nút đổi thành "Xóa hẳn" và "Hủy", `Escape` là hủy). Hủy hoặc xoá lỗi thì con trỏ về nút xoá; xoá xong thì về dòng bên cạnh hoặc form. Bỏ một mã khỏi danh sách theo dõi không cần hỏi.
+- **Lỗi trong form**: báo riêng dưới từng ô sai (`Input invalid`, `FieldError`, nối bằng `aria-describedby`), con trỏ vào ô sai đầu tiên, sửa ô nào thì lỗi ô đó mất. Lỗi từ máy chủ hiện một dòng chung `role="alert"`.
+- **Trang 404 và trang lỗi**: tiêu đề ngắn, một câu, liên kết về Tổng quan (404 thêm bảng giá, trang lỗi thêm Thử lại); không hình minh hoạ. 404 nằm trong khung có thanh bên.
+- **Bỏ qua điều hướng**: phần tử đầu tiên nhận con trỏ bàn phím ở các trang có thanh bên là liên kết "Tới nội dung chính", trỏ tới `<main id="main">`.
+- **Bảng có nút thao tác**: khung bảng đủ rộng để hiện hết các cột thì cột nút dính bên phải; hẹp hơn thì nút nằm trong phần chi tiết mở ra, phần này rộng bằng khung nhìn và không cuộn ngang theo bảng.
 
 ### B13. Checklist hoàn thành
 
@@ -299,9 +329,8 @@ Bảng điện có thể nhận hàng trăm cập nhật mỗi giây. Không ch�
 - [ ] `typecheck`, `test`, `build` đều qua; đã kiểm tra hiệu ứng trên trình duyệt thật
 - [ ] Font tự host, không có CDN font; icon thống nhất một bộ
 
-### B14. Giải thích thuật ngữ
+### B14. Thuật ngữ
 
-- Thuật ngữ và chỉ số tài chính dùng `Term` (`shared/components/ui/term.tsx`): chữ gạch chân chấm, con trỏ `help`; rê chuột, focus bàn phím hoặc chạm thì hiện thẻ định nghĩa (tiêu đề, giải thích, công thức nếu có). Đóng khi rời đi, bấm ra ngoài hoặc `Escape`.
-- Nội dung nằm ở namespace `glossary` trong `vi.json` và `en.json`, mỗi khái niệm một key. Định nghĩa mô tả đúng cách hệ thống tính (đổi công thức ở backend thì sửa theo) và **không** kèm gợi ý mua/bán (BUSINESS.md §4).
-- Thẻ render qua portal với `position: fixed`, nên không bị bảng cuộn ngang cắt; chưa dùng được bên trong `<dialog>` mở bằng `showModal()`. Không lồng `Term` trong nút hay link.
-- Chuyển động: hiện mờ dần 180 ms bằng CSS, tắt khi giảm chuyển động.
+- Trang `/glossary` (`features/glossary/`): mọi khái niệm theo nhóm, có ô tìm bỏ qua dấu; mỗi mục có `id` riêng nên mở được bằng `/glossary#rsi`, mục được mở có viền nổi bật.
+- Trong các trang khác, thuật ngữ dùng `Term` (`shared/components/ui/term.tsx`): chữ gạch chân chấm, là **liên kết** tới mục đó, mở ở một tab riêng dùng lại (`target="glossary"`) để không mất form đang điền hay câu trả lời AI. Không dùng thẻ nổi. Không lồng `Term` trong nút hay link.
+- Nội dung nằm ở namespace `glossary` trong `vi.json` và `en.json`, mỗi khái niệm một key; thêm key thì thêm vào `features/glossary/groups.ts`. Định nghĩa mô tả đúng cách hệ thống tính (đổi công thức ở backend thì sửa theo) và **không** kèm gợi ý mua/bán (BUSINESS.md §4).

@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { SIDE_TEXT } from '@/shared/components/ui';
 import { formatDate, formatNumber } from '@/shared/utils/format';
 import { STATE_CLASS, STATE_GLYPH, priceState } from '../lib/price-state';
 import type { Limits, Trade } from '../types';
@@ -31,6 +32,7 @@ export function RecentTrades({ trades, limits }: { trades: Trade[]; limits: Limi
         <tbody>
           {trades.map((tr, i) => {
             const state = priceState(tr.price, limits);
+            const side = tr.side && (tr.side === 'BUY' ? 'buy' : 'sell');
             return (
               <tr key={`${tr.time}-${i}`} className="border-t border-hairline">
                 <td className="num py-1.5 text-text-muted">
@@ -45,8 +47,8 @@ export function RecentTrades({ trades, limits }: { trades: Trade[]; limits: Limi
                   {formatNumber(locale, tr.price, 2)}
                 </td>
                 <td className="num py-1.5 text-right">{formatNumber(locale, tr.quantity)}</td>
-                <td className="py-1.5 text-right text-xs text-text-muted">
-                  {tr.side ? t(tr.side === 'BUY' ? 'buy' : 'sell') : '—'}
+                <td className={`py-1.5 text-right text-xs ${side ? SIDE_TEXT[side] : 'text-text-muted'}`}>
+                  {side ? t(side) : '—'}
                 </td>
               </tr>
             );

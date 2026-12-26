@@ -31,6 +31,20 @@ describe('OrderBook', () => {
     expect(screen.getByText(/Total bid\s+8,000/)).toBeInTheDocument();
   });
 
+  it('puts price and quantity in separate cells of each row, under both side titles', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <OrderBook quote={quote} limits={limits} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText('Bid')).toBeInTheDocument();
+    expect(screen.getByText('Offer')).toBeInTheDocument();
+    const price = screen.getByText('26.80');
+    const qty = screen.getByText('200');
+    expect(price).not.toBe(qty);
+    expect(price.parentElement).toBe(qty.parentElement);
+  });
+
   it('colours prices by their state against the reference price', () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>

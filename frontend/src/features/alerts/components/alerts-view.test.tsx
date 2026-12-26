@@ -87,6 +87,21 @@ describe('AlertsView', () => {
     expect(await screen.findByText(/Giá hiện tại đã đạt ngưỡng/)).toBeInTheDocument();
   });
 
+  it('marks an active rule with a filled dot in the good tone and a paused one with an empty dot', async () => {
+    api.getAlerts.mockResolvedValue({
+      alerts: [alert, { ...alert, id: 'a2', symbol: 'VNM', active: true }],
+      emailEnabled: false,
+      max: 50,
+    });
+    show();
+    const on = await screen.findByText('●');
+    expect(on).toHaveClass('text-tone-good');
+    expect(on.parentElement).toHaveTextContent('Đang bật');
+    const off = screen.getByText('○');
+    expect(off).not.toHaveClass('text-tone-good');
+    expect(off.parentElement).toHaveTextContent('Đã tắt');
+  });
+
   it('turns a fired alert back on', async () => {
     api.setAlertActive.mockResolvedValue({ ...alert, active: true });
     show();
@@ -101,6 +116,15 @@ describe('AlertsView', () => {
     expect(await screen.findByRole('link', { name: 'Thông báo' })).toBeInTheDocument(); // the bell count is gone
     expect(screen.getByText(/Bài lạ/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Bài lạ' })).not.toBeInTheDocument();
+  });
+
+  it('asks before deleting an alert', async () => {
+    api.deleteAlert.mockResolvedValue(undefined);
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Xóa cảnh báo FPT' }));
+    expect(api.deleteAlert).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Xóa hẳn' }));
+    expect(api.deleteAlert.mock.calls[0][0]).toBe('a1');
   });
 
   it('keeps the inbox on screen when a later poll fails', async () => {

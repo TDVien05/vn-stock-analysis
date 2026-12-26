@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronDown, FileUp, LogIn, LogOut, Settings, UserRound } from 'lucide-react';
+import { Check, ChevronDown, LogIn, LogOut, Settings, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { MenuItem, MenuLabel, MenuSeparator, PopoverMenu } from '@/shared/components/ui';
@@ -33,9 +33,9 @@ function Avatar({ text, className }: { text?: string; className?: string }) {
 
 /**
  * One compact account row (avatar + name) that opens a menu with language and sign in / sign out,
- * like ChatGPT's sidebar footer. `compact` shows only the avatar (mobile top bar).
+ * like ChatGPT's sidebar footer. `compact` shows only the avatar (mobile top bar, folded sidebar with `side="top"`).
  */
-export function AccountMenu({ compact = false }: { compact?: boolean }) {
+export function AccountMenu({ compact = false, side }: { compact?: boolean; side?: 'top' | 'bottom' }) {
   const t = useTranslations('auth.session');
   const tCommon = useTranslations('common');
   const { user, status } = useSession();
@@ -52,8 +52,8 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
   return (
     <PopoverMenu
       label={t('menu')}
-      side={compact ? 'bottom' : 'top'}
-      menuClassName={compact ? 'right-0 w-60' : 'inset-x-0'}
+      side={side ?? (compact ? 'bottom' : 'top')}
+      menuClassName={!compact ? 'inset-x-0' : side === 'top' ? 'left-0 w-60' : 'right-0 w-60'}
       trigger={({ open }) =>
         compact ? (
           <Avatar text={user ? initials(name) : undefined} />
@@ -110,17 +110,6 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
               }}
             >
               {t('account')}
-            </MenuItem>
-          )}
-          {user?.role === 'admin' && (
-            <MenuItem
-              icon={<FileUp aria-hidden className="size-4" />}
-              onSelect={() => {
-                close();
-                router.push('/admin/company');
-              }}
-            >
-              {t('adminCompany')}
             </MenuItem>
           )}
           {user ? (

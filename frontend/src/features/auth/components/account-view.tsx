@@ -5,14 +5,14 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { Link } from '@/i18n/navigation';
-import { Panel, Skeleton } from '@/shared/components/ui';
+import { Panel, Skeleton, Notice } from '@/shared/components/ui';
 import { changePassword, updateProfile } from '../api/auth-api';
 import { useAuthOptions } from '../hooks/use-auth-options';
 import { useSession } from '../hooks/use-session';
 import { passwordFormSchema, profileFormSchema, type PasswordFormValues, type ProfileFormValues } from '../schemas';
 import { useAuthStore } from '../store/auth-store';
 import type { User } from '../types';
-import { Field, FormError, FormNotice, PasswordField, SubmitButton } from './fields';
+import { Field, FormError, PasswordField, SubmitButton } from './fields';
 
 function ProfileForm({ user }: { user: User }) {
   const t = useTranslations('auth.account');
@@ -29,7 +29,7 @@ function ProfileForm({ user }: { user: User }) {
   return (
     <form noValidate className="mt-4 space-y-5" onSubmit={handleSubmit((v) => save.mutate(v))}>
       <FormError error={save.error} />
-      {save.isSuccess && <FormNotice>{t('profileSaved')}</FormNotice>}
+      {save.isSuccess && <Notice kind="success">{t('profileSaved')}</Notice>}
       <Field label={t('email')} value={user.email} readOnly autoComplete="email" hint={t('emailHint')} />
       <Field
         label={t('fullName')}
@@ -66,7 +66,7 @@ function PasswordForm() {
   return (
     <form noValidate className="mt-4 space-y-5" onSubmit={handleSubmit((v) => save.mutate(v))}>
       <FormError error={save.error} />
-      {save.isSuccess && <FormNotice>{t('passwordSaved')}</FormNotice>}
+      {save.isSuccess && <Notice kind="success">{t('passwordSaved')}</Notice>}
       <PasswordField
         label={t('currentPassword')}
         autoComplete="current-password"
@@ -98,7 +98,7 @@ function NoPassword() {
       {canReset ? (
         <>
           {t('noPasswordSet')}{' '}
-          <Link href="/forgot-password" className="text-text underline-offset-4 hover:underline">
+          <Link href="/forgot-password" className="text-text underline underline-offset-4">
             {tf('link')}
           </Link>
         </>

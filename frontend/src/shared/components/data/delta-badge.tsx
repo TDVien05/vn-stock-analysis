@@ -12,7 +12,7 @@ export function DeltaBadge({ percent, className }: { percent: number; className?
   const text = new Intl.NumberFormat(locale, {
     style: 'percent',
     signDisplay: 'exceptZero',
-    minimumFractionDigits: 1,
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(percent / 100);
   const tone =

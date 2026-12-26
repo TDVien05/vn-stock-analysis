@@ -38,6 +38,13 @@ export function formatSigned(locale: string, v: number): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(v);
 }
 
+/** Colour class of a price change by the sign shown (one decimal, so +0.04 counts as unchanged). */
+export function signTone(v: N): string | undefined {
+  if (!ok(v)) return undefined;
+  const shown = Math.round(v * 10);
+  return shown > 0 ? 'text-price-up' : shown < 0 ? 'text-price-down' : 'text-price-ref';
+}
+
 const KNOWN = new Set([
   'no_data',
   'llm_not_configured',

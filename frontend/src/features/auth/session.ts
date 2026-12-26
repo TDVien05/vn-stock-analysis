@@ -1,4 +1,4 @@
-import { registerAuthBridge } from '@/shared/lib/http-client';
+import { ApiError, registerAuthBridge } from '@/shared/lib/http-client';
 import * as authApi from './api/auth-api';
 import { useAuthStore } from './store/auth-store';
 
@@ -15,8 +15,14 @@ export function refreshSession(): Promise<string | null> {
       useAuthStore.getState().setSession(res);
       return res.accessToken;
     })
-    .catch(() => {
-      useAuthStore.getState().clear();
+    .catch((err: unknown) => {
+      const store = useAuthStore.getState();
+      // Only an answer that rejects the session signs the user out; an unreachable or failing API must not.
+      if (err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429) {
+        store.clear();
+      } else if (store.status === 'unknown') {
+        store.setOffline(true);
+      }
       return null;
     })
     .finally(() => {

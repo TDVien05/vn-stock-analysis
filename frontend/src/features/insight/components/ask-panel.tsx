@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { useSession } from '@/features/auth';
 import { AiDisclaimer, AiText } from '@/shared/components/ai';
-import { Button, Label, Panel } from '@/shared/components/ui';
+import { Button, Label, Notice, Panel } from '@/shared/components/ui';
 import { formatDate } from '@/shared/utils/format';
 import { useAsk } from '../hooks/use-insight';
 import { errorKey } from '../lib/format';
@@ -17,7 +17,7 @@ const MAX = 500;
  * Questions about one symbol, answered from the numbers on this page. Each question stands alone (the model
  * does not see the earlier ones) and nothing is stored: the list is gone when the page is left.
  */
-export function AskPanel({ symbol, className }: { symbol: string; className?: string }) {
+export function AskPanel({ symbol }: { symbol: string }) {
   const t = useTranslations('insight');
   const locale = useLocale();
   const { isAuthenticated } = useSession();
@@ -39,7 +39,7 @@ export function AskPanel({ symbol, className }: { symbol: string; className?: st
   };
 
   return (
-    <Panel title={t('ask.title', { symbol })} className={className}>
+    <Panel title={t('ask.title', { symbol })}>
       <p className="mt-2 text-xs text-text-muted">{t('ask.hint')}</p>
       {isAuthenticated ? (
         <form onSubmit={send} className="mt-3 space-y-2">
@@ -101,5 +101,5 @@ export function AskPanel({ symbol, className }: { symbol: string; className?: st
 /** Says that some lines of an AI text were removed because their numbers did not match the data. */
 export function DroppedNotice({ count }: { count: number }) {
   const t = useTranslations('insight.reading');
-  return <p className="text-sm text-text">{t('dropped', { count })}</p>;
+  return <Notice kind="warning">{t('dropped', { count })}</Notice>;
 }

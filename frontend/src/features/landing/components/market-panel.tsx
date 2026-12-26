@@ -6,7 +6,7 @@ import { useIndexSeries, useIndexSnapshot, useMarketStatus } from '@/features/da
 import { Sparkline } from '@/shared/components/charts';
 import { DeltaBadge } from '@/shared/components/data';
 import { cn } from '@/shared/utils/cn';
-import { formatCompact, formatDateTime, formatNumber, formatSigned } from '@/shared/utils/format';
+import { formatDateTime, formatNumber, formatSigned } from '@/shared/utils/format';
 
 const INDEX = 'VNINDEX';
 
@@ -31,10 +31,11 @@ export function MarketPanel() {
         ? 'text-price-down'
         : 'text-price-ref';
 
+  // DNSE gives the index value in billions of VND.
   const stats = [
     { k: t('high'), v: snap ? formatNumber(locale, snap.high, 2) : null },
     { k: t('low'), v: snap ? formatNumber(locale, snap.low, 2) : null },
-    { k: t('value'), v: snap ? formatCompact(locale, snap.totalValue) : null },
+    { k: t('value'), v: snap ? formatNumber(locale, snap.totalValue) : null },
   ];
 
   return (
@@ -49,7 +50,7 @@ export function MarketPanel() {
           <p className="font-mono text-[11px] text-text-muted">
             {status ? (
               <>
-                <span aria-hidden className={cn('mr-1.5', status.open && 'text-accent')}>
+                <span aria-hidden className={cn('mr-1.5', status.open && 'text-tone-good')}>
                   {status.open ? '●' : '○'}
                 </span>
                 {td(`market.${status.phase}`)}

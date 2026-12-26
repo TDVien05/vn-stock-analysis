@@ -23,14 +23,20 @@
   --color-accent-soft: rgb(255 75 31 / 0.1);
   --color-focus: #111111;
   --color-danger: #ca1010;
-  --color-warning: #9a4d00;
+  --color-warning: #875a00;
+
+  /* Intent colours for everything that is not a price: blue is good, rust is bad, violet is AI, warning is
+     "partly" or "with care". Kept apart from the price colours so a reading never looks like a trade signal. */
+  --color-tone-good: #1b5fc1;
+  --color-tone-bad: #b83a06;
+  --color-tone-ai: #6b3fc0;
 
   /* Price colours: price data and P/L only. Never the only signal (add sign or arrow). */
-  --color-price-up: #1e843a;
+  --color-price-up: #197532;
   --color-price-down: #ca1010;
   --color-price-ref: #8a6100;
   --color-price-ceil: #b01abd;
-  --color-price-floor: #0a7596;
+  --color-price-floor: #08698a;
 
   --color-chart-line: #3a519a;
   --color-chart-fill: rgb(58 81 154 / 0.1);
@@ -61,10 +67,14 @@
   --color-accent-soft: rgb(255 255 255 / 0.08);
   --color-focus: #ededed;
   --color-danger: #ff7a70;
-  --color-warning: #ff9f0a;
+  --color-warning: #f5b83d;
+
+  --color-tone-good: #6ea8ff;
+  --color-tone-bad: #ff8a5c;
+  --color-tone-ai: #b79cff;
 
   --color-price-up: #34c85e;
-  --color-price-down: #ff4242;
+  --color-price-down: #ff4a4a;
   --color-price-ref: #ffad0d;
   --color-price-ceil: #f365ff;
   --color-price-floor: #40cbf9;
@@ -108,28 +118,6 @@
 }
 .flash-down {
   animation: flash-down 400ms var(--ease-apple);
-}
-
-/* Definition card of a financial term (shared/components/ui/term.tsx). */
-@keyframes term-in-up {
-  from {
-    opacity: 0;
-    translate: 0 4px;
-    scale: 0.97;
-  }
-}
-@keyframes term-in-down {
-  from {
-    opacity: 0;
-    translate: 0 -4px;
-    scale: 0.97;
-  }
-}
-.term-in-up {
-  animation: term-in-up 180ms var(--ease-apple);
-}
-.term-in-down {
-  animation: term-in-down 180ms var(--ease-apple);
 }
 
 /* CSS transitions (hover, colors, price flash) become instant for reduced motion. */

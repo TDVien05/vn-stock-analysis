@@ -2,8 +2,8 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Input, Label, Panel, Segmented, Select } from '@/shared/components/ui';
-import { formatNumber } from '@/shared/utils/format';
+import { Button, FieldError, Input, Label, Panel, Segmented, Select } from '@/shared/components/ui';
+import { formatVnd } from '@/shared/utils/format';
 import { errorKey } from '../lib/errors';
 import { defaultCharges, parseWhole } from '../lib/money';
 import { EMOTIONS, type Trade, type TradeInput } from '../types';
@@ -16,12 +16,38 @@ const today = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0
 
 const text = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n));
 
-function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) {
+/** The fields that can be wrong, in reading order. */
+const CHECKED = ['symbol', 'date', 'price', 'quantity', 'fee', 'tax', 'stopLoss', 'takeProfit'] as const;
+type Checked = (typeof CHECKED)[number];
+/** Per wrong field, a key under `journal.form.invalid`. */
+type Errors = Partial<Record<Checked, 'symbol' | 'date' | 'price' | 'quantity' | 'whole'>>;
+
+function Field({
+  id,
+  label,
+  hint,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+}) {
   return (
     <div>
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {hint && <p className="num mt-1 text-xs text-text-muted">{hint}</p>}
+      {error ? (
+        <FieldError id={`${id}-note`} message={error} className="mt-1" />
+      ) : (
+        hint && (
+          <p id={`${id}-note`} className="num mt-1 text-xs text-text-muted">
+            {hint}
+          </p>
+        )
+      )}
     </div>
   );
 }
@@ -60,9 +86,11 @@ export function TradeForm({
     reason: trade?.reason ?? '',
     review: trade?.review ?? '',
   });
-  const [invalid, setInvalid] = useState(false);
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
+  const [errors, setErrors] = useState<Errors>({});
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
     setF((s) => ({ ...s, [k]: e.target.value }));
+    setErrors((s) => ({ ...s, [k]: undefined }));
+  };
 
   const price = parseWhole(f.price);
   const quantity = parseWhole(f.quantity);
@@ -77,20 +105,21 @@ export function TradeForm({
     const taxValue = parseWhole(tax || '0');
     const stop = optional(f.stopLoss);
     const take = optional(f.takeProfit);
-    const badPlan = (f.stopLoss.trim() !== '' && stop === null) || (f.takeProfit.trim() !== '' && take === null);
-    if (
-      !f.symbol.trim() ||
-      price === null ||
-      (price > 0 && price < 100) ||
-      !quantity ||
-      feeValue === null ||
-      taxValue === null ||
-      badPlan
-    ) {
-      setInvalid(true);
-      return;
-    }
-    setInvalid(false);
+    const found: Errors = {};
+    if (!f.symbol.trim()) found.symbol = 'symbol';
+    if (!f.date || f.date > today()) found.date = 'date';
+    // Shares received for free (a stock dividend) are a buy at 0.
+    if (price === null || (price < 100 && !(price === 0 && side === 'buy'))) found.price = 'price';
+    if (!quantity) found.quantity = 'quantity';
+    if (feeValue === null) found.fee = 'whole';
+    if (taxValue === null) found.tax = 'whole';
+    if (f.stopLoss.trim() !== '' && (stop === null || stop < 100)) found.stopLoss = 'price';
+    if (f.takeProfit.trim() !== '' && (take === null || take < 100)) found.takeProfit = 'price';
+    setErrors(found);
+    const first = CHECKED.find((k) => found[k]);
+    if (first) document.getElementById(`j-${first}`)?.focus();
+    // The null checks repeat what `found` says, for the compiler.
+    if (first || price === null || !quantity || feeValue === null || taxValue === null) return;
     onSubmit({
       symbol: f.symbol.trim().toUpperCase(),
       side,
@@ -108,8 +137,27 @@ export function TradeForm({
     });
   };
 
-  const input = (k: keyof typeof f, value: string, placeholder?: string) => (
-    <Input id={`j-${k}`} inputMode="numeric" value={value} onChange={set(k)} placeholder={placeholder} className="num mt-1.5" />
+  const hints: Partial<Record<Checked, string>> = {
+    price: price !== null ? formatVnd(locale, price) : t('form.priceHint'),
+    quantity: price && quantity ? `${t('form.value')}: ${formatVnd(locale, price * quantity)}` : undefined,
+  };
+  const field = (k: Checked) => {
+    const error = errors[k];
+    return {
+      id: `j-${k}`,
+      label: t(`form.${k}`),
+      hint: hints[k],
+      error: error && t(`form.invalid.${error}`),
+    };
+  };
+  const control = (k: Checked) => ({
+    id: `j-${k}`,
+    invalid: Boolean(errors[k]),
+    'aria-describedby': errors[k] || hints[k] ? `j-${k}-note` : undefined,
+    onChange: set(k),
+  });
+  const input = (k: Checked, value: string, placeholder?: string) => (
+    <Input {...control(k)} inputMode="numeric" value={value} placeholder={placeholder} className="num mt-1.5" />
   );
 
   return (
@@ -125,33 +173,33 @@ export function TradeForm({
           ]}
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Field id="j-symbol" label={t('form.symbol')}>
-            <Input id="j-symbol" value={f.symbol} onChange={set('symbol')} list="j-symbols" maxLength={12} autoComplete="off" className="mt-1.5 uppercase" />
+          <Field {...field('symbol')}>
+            <Input {...control('symbol')} autoFocus value={f.symbol} list="j-symbols" maxLength={12} autoComplete="off" className="mt-1.5 uppercase" />
             <datalist id="j-symbols">
               {symbols.map((s) => (
                 <option key={s} value={s} />
               ))}
             </datalist>
           </Field>
-          <Field id="j-date" label={t('form.date')}>
-            <Input id="j-date" type="date" value={f.date} max={today()} onChange={set('date')} className="mt-1.5" />
+          <Field {...field('date')}>
+            <Input {...control('date')} type="date" value={f.date} max={today()} className="mt-1.5" />
           </Field>
-          <Field id="j-price" label={t('form.price')} hint={price !== null ? `${formatNumber(locale, price)} ₫` : t('form.priceHint')}>
+          <Field {...field('price')}>
             {input('price', f.price, '47600')}
           </Field>
-          <Field id="j-quantity" label={t('form.quantity')} hint={price && quantity ? `${t('form.value')}: ${formatNumber(locale, price * quantity)} ₫` : undefined}>
+          <Field {...field('quantity')}>
             {input('quantity', f.quantity, '100')}
           </Field>
-          <Field id="j-fee" label={t('form.fee')}>
+          <Field {...field('fee')}>
             {input('fee', fee)}
           </Field>
-          <Field id="j-tax" label={t('form.tax')}>
+          <Field {...field('tax')}>
             {input('tax', tax)}
           </Field>
-          <Field id="j-stopLoss" label={t('form.stopLoss')}>
+          <Field {...field('stopLoss')}>
             {input('stopLoss', f.stopLoss)}
           </Field>
-          <Field id="j-takeProfit" label={t('form.takeProfit')}>
+          <Field {...field('takeProfit')}>
             {input('takeProfit', f.takeProfit)}
           </Field>
         </div>
@@ -176,9 +224,9 @@ export function TradeForm({
             <textarea id="j-review" rows={3} maxLength={2000} value={f.review} onChange={set('review')} className={area} />
           </Field>
         </div>
-        {(invalid || Boolean(error)) && (
+        {Boolean(error) && (
           <p role="alert" className="text-sm text-danger">
-            {invalid ? t('errors.validation_error') : t(`errors.${errorKey(error)}`)}
+            {t(`errors.${errorKey(error)}`)}
           </p>
         )}
         <div className="flex gap-2">

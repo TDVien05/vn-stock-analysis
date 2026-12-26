@@ -3,8 +3,8 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { useStock, useStreamingSymbols } from '@/features/stocks';
-import { Button, Input, Label, Panel, Segmented, Term } from '@/shared/components/ui';
-import { formatDateTime, formatNumber } from '@/shared/utils/format';
+import { Button, Input, Label, Notice, Panel, Segmented, Term } from '@/shared/components/ui';
+import { formatDateTime, formatNumber, formatVnd } from '@/shared/utils/format';
 import { usePaperActions } from '../hooks/use-paper';
 import { errorKey } from '../lib/errors';
 import { estimate, maxBuy } from '../lib/estimate';
@@ -29,7 +29,6 @@ function Ticket({ account, symbol, side }: { account: Account; symbol: string; s
   const lots = quantity > 0 && quantity % account.rules.lot === 0;
   const sellable = account.holdings.find((h) => h.symbol === symbol)?.sellable ?? 0;
   const most = side === 'buy' ? (price ? maxBuy(account.rules, account.cash, price) : 0) : sellable;
-  const money = (v: number) => `${formatNumber(locale, v)} ₫`;
   const cost = price && lots ? estimate(account.rules, side, price, quantity) : null;
 
   const submit = (e: FormEvent) => {
@@ -42,7 +41,7 @@ function Ticket({ account, symbol, side }: { account: Account; symbol: string; s
       <dl className="num grid grid-cols-2 gap-3 text-sm">
         <div>
           <dt className="text-xs text-text-muted">{t('order.price')}</dt>
-          <dd className="font-semibold">{price ? money(price) : '—'}</dd>
+          <dd className="font-semibold">{price ? formatVnd(locale, price) : '—'}</dd>
           {time && <dd className="text-xs text-text-muted">{formatDateTime(locale, time)}</dd>}
         </div>
         <div>
@@ -53,11 +52,11 @@ function Ticket({ account, symbol, side }: { account: Account; symbol: string; s
         </div>
         <div>
           <dt className="text-xs text-text-muted">{t('order.fees')}</dt>
-          <dd className="font-semibold">{cost ? money(cost.fee + cost.tax) : '—'}</dd>
+          <dd className="font-semibold">{cost ? formatVnd(locale, cost.fee + cost.tax) : '—'}</dd>
         </div>
         <div>
           <dt className="text-xs text-text-muted">{t(side === 'buy' ? 'order.pay' : 'order.receive')}</dt>
-          <dd className="font-semibold">{cost ? money(cost.total) : '—'}</dd>
+          <dd className="font-semibold">{cost ? formatVnd(locale, cost.total) : '—'}</dd>
         </div>
       </dl>
       <div className="flex flex-wrap items-end gap-3">
@@ -88,14 +87,14 @@ function Ticket({ account, symbol, side }: { account: Account; symbol: string; s
         </p>
       )}
       {actions.order.data && (
-        <p role="status" className="num text-sm">
+        <Notice kind="success" className="num">
           {t('order.filled', {
             side: t(`side.${actions.order.data.side}`),
             quantity: formatNumber(locale, actions.order.data.quantity),
             symbol: actions.order.data.symbol,
-            price: formatNumber(locale, actions.order.data.price),
+            price: formatVnd(locale, actions.order.data.price),
           })}
-        </p>
+        </Notice>
       )}
     </form>
   );

@@ -15,10 +15,12 @@ import {
   type IndicatorData,
   type RangeKey,
 } from '@/shared/components/charts';
-import { DeltaBadge } from '@/shared/components/data';
-import { Panel, Segmented, Skeleton, Term, ToggleButton } from '@/shared/components/ui';
+import { DeltaBadge, LoadError, useLoadError } from '@/shared/components/data';
+import { Notice, Panel, Segmented, Skeleton, Term, ToggleButton } from '@/shared/components/ui';
+import { ApiError } from '@/shared/lib/http-client';
 import { cn } from '@/shared/utils/cn';
 import { formatDate } from '@/shared/utils/format';
+import { useDrawings } from '../hooks/use-drawings';
 import { useStockSeries } from '../hooks/use-stocks';
 
 type Timeframe = '1D' | '1W' | '1M' | '1Y';
@@ -64,6 +66,8 @@ export function PriceChartPanel({
   className?: string;
 }) {
   const t = useTranslations('stocks');
+  const tDraw = useTranslations('common.chartDraw');
+  const { drawings, setDrawings, saved } = useDrawings(symbol);
   const locale = useLocale();
   const [type, setType] = useState<ChartType>('candle');
   const [tf, setTf] = useState<Timeframe>('1D');
@@ -78,6 +82,8 @@ export function PriceChartPanel({
     ...initial,
   });
   const series = useStockSeries(symbol, tf);
+  const loadError = useLoadError(series);
+  const failed = loadError && !(loadError instanceof ApiError && loadError.code === 'no_data');
 
   // The candle chart gets the whole series so it can zoom out past the chosen range.
   const view = useMemo(() => {
@@ -178,7 +184,7 @@ export function PriceChartPanel({
       )}
 
       <div className="mt-4 flex-1">
-        {series.isLoading ? (
+        {!series.data && !loadError ? (
           <Skeleton className="h-80 w-full" />
         ) : candles.length > 1 ? (
           type === 'candle' ? (
@@ -190,6 +196,8 @@ export function PriceChartPanel({
               dateOptions={dateOptions}
               locale={locale}
               ariaLabel={t('chart.candleAria', { symbol, count: candles.length })}
+              drawings={drawings}
+              onDrawingsChange={setDrawings}
             />
           ) : (
             <AreaChart
@@ -201,18 +209,33 @@ export function PriceChartPanel({
           )
         ) : (
           <div className="grid h-72 place-items-center rounded-lg bg-surface-2 px-4 text-center text-sm text-text-muted">
-            {dateOptions ? t('chart.longPending') : t('noData')}
+            {failed ? (
+              <LoadError onRetry={() => void series.refetch()} retrying={series.isFetching} />
+            ) : dateOptions ? (
+              t('chart.longPending')
+            ) : (
+              t('noData')
+            )}
           </div>
         )}
       </div>
 
       {type === 'candle' && candles.length > 1 && (
         <>
+          {!saved && (
+            <Notice kind="warning" className="mt-3">
+              {tDraw('notSaved')}
+            </Notice>
+          )}
           <p className="mt-3 text-xs text-text-muted">{t('chart.legend')}</p>
-          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
+          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-3 text-xs text-text-muted">
             <span>{t('chart.terms')}</span>
+            <Term id="candle">{t('chart.candle')}</Term>
             <Term id="sma">MA</Term>
             <Term id="bollinger">Bollinger</Term>
+            <Term id="trendline">{t('chart.support')}</Term>
+            <Term id="channel">{tDraw('tools.channel')}</Term>
+            <Term id="fibonacci">{tDraw('tools.fib')}</Term>
             <Term id="rsi">RSI</Term>
             <Term id="macd">MACD</Term>
           </p>

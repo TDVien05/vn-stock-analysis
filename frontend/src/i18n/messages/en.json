@@ -19,9 +19,51 @@
       "out": "Zoom out",
       "reset": "Reset view",
       "hint": "Scroll or pinch to zoom, drag to see history."
-    }
+    },
+    "chartDraw": {
+      "toolbarLabel": "Chart drawing tools",
+      "tools": {
+        "trend": "Trend line",
+        "level": "Price level",
+        "channel": "Parallel channel",
+        "box": "Rectangle",
+        "fib": "Fibonacci"
+      },
+      "instructions": {
+        "twoPoint": "Press the first point, drag to the second (or press twice). Esc cancels; arrow keys move the marker, Enter places a point.",
+        "level": "Press the price to mark. Esc cancels; arrow keys move the marker, Enter places a point.",
+        "channel": "Draw the base line, then press where the parallel line passes. Esc cancels; arrow keys move the marker, Enter places a point."
+      },
+      "listLabel": "Drawings list",
+      "delete": "Delete {name}",
+      "clearAll": "Clear all",
+      "notSaved": "Your browser could not save drawings. They will be lost when you reload the page."
+    },
+    "loadError": {
+      "message": "Could not load the data.",
+      "retry": "Retry"
+    },
+    "confirmDelete": {
+      "confirm": "Delete for good",
+      "cancel": "Cancel"
+    },
+    "skipToContent": "Skip to content",
+    "notFound": {
+      "title": "Page not found",
+      "message": "This address does not exist, or the page has moved.",
+      "stocks": "See the stock board"
+    },
+    "crash": {
+      "title": "This page ran into a problem",
+      "message": "The content could not be shown. Try again, or go back to the dashboard."
+    },
+    "toDashboard": "Go to the dashboard"
   },
   "auth": {
+    "offline": {
+      "message": "Can't reach the server. Retrying…",
+      "retry": "Retry now"
+    },
     "login": {
       "metaTitle": "Sign in",
       "title": "Sign in",
@@ -56,7 +98,7 @@
       "wrong_password": "The current password is wrong.",
       "registration_disabled": "New sign-ups are closed for now.",
       "invalid_reset_token": "This link is wrong, already used or expired. Please send a new one.",
-      "email_not_configured": "No mail server is set up, so passwords cannot be reset yet. Please contact the administrator.",
+      "email_not_configured": "Emails cannot be sent right now, so passwords cannot be reset yet. Please contact the administrator.",
       "google_failed": "Could not sign in with Google. Please try again.",
       "google_denied": "You cancelled the Google sign-in.",
       "google_unavailable": "Sign in with Google is not turned on.",
@@ -68,8 +110,7 @@
       "login": "Sign in",
       "guest": "Guest",
       "menu": "Account and settings",
-      "account": "Account",
-      "adminCompany": "Import company profiles"
+      "account": "Account"
     },
     "register": {
       "title": "Create an account",
@@ -136,22 +177,34 @@
     "searchResults": "Search results",
     "searchEmpty": "No matching symbol.",
     "searchError": "Search failed, try again later.",
-    "searching": "Searching…"
+    "searching": "Searching…",
+    "admin": "Admin",
+    "adminCompany": "Company profiles",
+    "groupMarket": "Market",
+    "groupFollow": "Analysis & tracking",
+    "groupTrading": "My trading",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "glossary": "Glossary",
+    "groupHelp": "Help"
   },
   "dashboard": {
     "metaTitle": "Dashboard",
     "title": "Dashboard",
     "breadthLabel": "Up / Unchanged / Down (symbols)",
     "liquidityLabel": "Volume traded (shares)",
-    "noData": "No data yet. The worker has not fetched data from DNSE.",
+    "noData": "No market data yet. The page updates by itself when it arrives.",
     "chartTitle": "{index} chart",
     "chartAriaIntraday": "{index} area chart of 15-minute bars, {count} bars",
     "volumeMatched": "Matched vol.",
     "watchlistTitle": "Watchlist",
     "watchlistEmpty": "Sign in and add symbols to follow them here.",
+    "watchlistEmptyMine": "You are not following any symbol yet. Choose View all to add some.",
+    "liveSymbolsTitle": "Symbols with live prices",
+    "viewAll": "View all",
     "movers": "Top movers",
     "loading": "Loading…",
-    "loadError": "Could not load data. Try again later.",
+    "loadError": "Could not load the data.",
     "updatedAt": "Updated {time}",
     "source": "Source: DNSE LightSpeed",
     "changeVsPrior": "{change} pts vs reference",
@@ -311,7 +364,7 @@
       "noData": "No data yet",
       "high": "High",
       "low": "Low",
-      "value": "Value (VND)",
+      "value": "Value (VND bn)",
       "breadth": "Breadth",
       "updated": "Updated {time} · Source DNSE",
       "source": "Source: DNSE LightSpeed API"
@@ -340,15 +393,15 @@
     "metaTitle": "Stocks",
     "title": "Stocks",
     "subtitle": "Prices of tracked symbols and of the whole market",
-    "listEmpty": "No symbols are tracked yet. Set MARKET_SYMBOLS in the backend .env and restart the worker.",
+    "listEmpty": "No symbols are tracked yet. Open Whole market and pick a symbol to start.",
     "colSymbol": "Symbol",
     "colPrice": "Price",
     "colChange": "Change",
     "colVolume": "Volume (shares)",
     "back": "All stocks",
-    "notTracked": "This symbol is not tracked. Ask the admin to add it to MARKET_SYMBOLS.",
-    "noData": "No data yet. The worker has not fetched this symbol.",
-    "loadError": "Could not load data. Try again later.",
+    "notTracked": "This symbol is not in the list of stocks and ETFs. Check the symbol, or look for it in the list.",
+    "noData": "No data for this symbol yet.",
+    "loadError": "Could not load the data.",
     "halted": "Trading halted",
     "priceTitle": "Price",
     "vsReference": "vs reference",
@@ -425,7 +478,7 @@
       "stock": "Stocks",
       "count": "{count} symbols",
       "empty": "No matching symbols.",
-      "loadError": "The symbol list is not loaded yet. It is synced from DNSE when the system starts; try again in a few minutes.",
+      "loadError": "Could not load the symbol list.",
       "prev": "Previous",
       "next": "Next",
       "hint": "Tracked symbols show prices from the session. Others show the close of the date in the Day column, against the session before. Opening a symbol asks the system to start tracking it.",
@@ -476,7 +529,8 @@
       "noData": "No company profile yet.",
       "error": "Could not load the company profile."
     },
-    "colCap": "Mkt cap"
+    "colCap": "Mkt cap",
+    "findInList": "Look in the stock list"
   },
   "watchlist": {
     "metaTitle": "Watchlist",
@@ -545,7 +599,7 @@
       "in_progress": "The {date} session is not over, so the numbers below can still change.",
       "unknown": "It is not known whether the price of {date} is the closing price."
     },
-    "trackHint": "The system is fetching prices for {symbol} and the page reloads by itself when they arrive. Open {symbol} to follow it →",
+    "trackHint": "Open {symbol} →",
     "link": "Analysis",
     "styles": {
       "long_term": {
@@ -665,7 +719,7 @@
     "errors": {
       "generic": "Something went wrong, try again later.",
       "no_data": "This symbol has no price history yet. If it is valid, the system is fetching it and the page reloads by itself.",
-      "llm_not_configured": "The AI model is not configured (LLM_MODEL_CHAT).",
+      "llm_not_configured": "The AI feature is not available right now.",
       "llm_failed": "The AI model could not answer, try again later.",
       "advice_blocked": "The AI wrote content that is not allowed (entry/exit prices or recommendations), so the answer was blocked. You can try again.",
       "rate_limited": "Too many requests, try again in a few minutes.",
@@ -781,12 +835,12 @@
       "validation_error": "The symbol is not valid.",
       "unknown_symbol": "This symbol is not in the listing.",
       "catalog_unavailable": "The listing is not ready yet, try again in a few minutes.",
-      "news_not_configured": "News is not configured.",
+      "news_not_configured": "News is not available right now.",
       "news_quota": "Today's news search allowance is used up, try again tomorrow.",
       "news_busy": "News search is busy, try again in a minute.",
       "news_failed": "Could not search the news right now, try again later.",
       "no_news": "There is no news to summarize yet.",
-      "llm_not_configured": "The AI model is not configured.",
+      "llm_not_configured": "The AI feature is not available right now.",
       "llm_failed": "The AI model could not answer, try again later.",
       "rate_limited": "Too many requests, try again in a few minutes."
     },
@@ -830,7 +884,14 @@
       "reason": "Reason",
       "review": "Lesson learned",
       "save": "Save",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "invalid": {
+        "symbol": "Enter a symbol.",
+        "date": "Choose the trade date, not later than today.",
+        "price": "Enter the price in dong, 100 or more, e.g. 47600.",
+        "quantity": "Enter a whole number of shares above 0.",
+        "whole": "Enter a whole amount in dong, e.g. 15000."
+      }
     },
     "emotion": {
       "none": "Not recorded",
@@ -856,7 +917,6 @@
       "details": "Details and images",
       "edit": "Edit",
       "delete": "Delete",
-      "confirmDelete": "Delete for good",
       "empty": "No trades yet.",
       "noMatch": "No trade matches the filters."
     },
@@ -908,7 +968,7 @@
       "image_type": "Only PNG, JPEG or WebP images.",
       "image_too_large": "The image is too large.",
       "nothing_to_review": "At least one sell order is needed for a review.",
-      "llm_not_configured": "No AI model is configured.",
+      "llm_not_configured": "The AI feature is not available right now.",
       "llm_failed": "The AI could not answer. Try again later.",
       "rate_limited": "Too many requests. Wait a moment.",
       "generic": "Something went wrong. Try again.",
@@ -979,7 +1039,7 @@
       "buy": "Buy {symbol}",
       "sell": "Sell {symbol}",
       "lot": "Quantity must be a multiple of {lot}.",
-      "filled": "Filled: {side} {quantity} {symbol} at {price} ₫."
+      "filled": "Filled: {side} {quantity} {symbol} at {price}."
     },
     "holdings": {
       "title": "Virtual holdings",
@@ -1205,6 +1265,197 @@
     "trendline": {
       "title": "Support and resistance lines",
       "body": "Lines through recent lows (support) or highs (resistance) that price has not crossed, valued at the latest session. The same lines as on the daily chart. When no line is valid, none is shown. They describe past prices and are not levels to enter or exit at."
+    },
+    "exchange": {
+      "title": "HOSE, HNX and UPCOM",
+      "body": "The three stock markets in Vietnam. HOSE (Ho Chi Minh City) and HNX (Hanoi) are for listed shares; UPCOM is for public companies that are not listed."
+    },
+    "etf": {
+      "title": "ETF",
+      "body": "A fund that tracks an index basket and trades on the exchange like a share. Its price follows the whole basket, not one company."
+    },
+    "basket": {
+      "title": "Index basket",
+      "body": "The group of shares an index is computed from. VN30, for example, holds 30 large and liquid HOSE shares. The exchange reviews the list from time to time."
+    },
+    "session": {
+      "title": "Trading session",
+      "body": "One trading day. \"20 sessions\" or \"60 sessions\" in this app counts trading days, without weekends and holidays."
+    },
+    "priceBand": {
+      "title": "Daily price band",
+      "body": "The most a price may rise or fall in one session from its reference. On ordinary days it is 7% on HOSE, 10% on HNX and 15% on UPCOM.",
+      "formula": "Ceiling, floor ≈ Reference × (1 ± Band)"
+    },
+    "priceUnit": {
+      "title": "Price unit: thousand VND",
+      "body": "The board and charts show prices in thousand VND: 47.6 means 47,600 VND a share. Only the trading journal takes and shows prices in VND."
+    },
+    "matchedPrice": {
+      "title": "Matched price",
+      "body": "The price of the latest completed trade. It differs from bids and offers still waiting in the order book."
+    },
+    "volume": {
+      "title": "Volume",
+      "body": "The number of shares traded over a period."
+    },
+    "endOfDay": {
+      "title": "Realtime and end-of-day prices",
+      "body": "Tracked symbols update during the session. The others show the closing price of the day given beside them, updated after the market closes."
+    },
+    "sector": {
+      "title": "Sector",
+      "body": "The main line of business of a company, used to filter and compare similar symbols."
+    },
+    "sharesOutstanding": {
+      "title": "Shares outstanding",
+      "body": "The number of shares held by shareholders, without those the company has bought back."
+    },
+    "marketCap": {
+      "title": "Market cap",
+      "body": "The value of all outstanding shares at the current matched price. It shows how large the company is on the market.",
+      "formula": "Shares outstanding × Matched price"
+    },
+    "majorHolder": {
+      "title": "Major shareholder",
+      "body": "A person or organisation holding 5% or more of the voting shares of a company."
+    },
+    "dividend": {
+      "title": "Dividend",
+      "body": "The part of profit a company pays to shareholders, in cash or in shares."
+    },
+    "recordDate": {
+      "title": "Record date",
+      "body": "The day the list of shareholders is drawn up for a dividend, a rights issue or a meeting. Only those on the list have the right."
+    },
+    "exDate": {
+      "title": "Ex-rights date",
+      "body": "From this day a buyer no longer receives the coming right. The reference price is usually lowered to match."
+    },
+    "adjustedPrice": {
+      "title": "Adjusted price",
+      "body": "Past prices recalculated after dividends and splits so the chart has no false gaps. They may differ from the prices traded that day."
+    },
+    "candle": {
+      "title": "Candlestick",
+      "body": "Each candle sums up one day, week, month or year. The body joins the open and close; the wicks reach the high and low. Green closed above its open, red below, yellow equal."
+    },
+    "ohlc": {
+      "title": "O, H, L, C",
+      "body": "The four prices of a candle, shown on hover: Open, High, Low, Close. Vol is the volume."
+    },
+    "timeframe": {
+      "title": "Timeframe",
+      "body": "How much time one candle stands for: a day, week, month or year. The 1M, 3M, 6M and 1Y buttons set how much history is in view instead."
+    },
+    "ema": {
+      "title": "EMA: exponential average",
+      "body": "An average that gives recent sessions more weight, so it turns faster than an SMA of the same length. MACD is built from EMAs.",
+      "formula": "Price × k + Previous EMA × (1 − k), k = 2 ÷ (N + 1)"
+    },
+    "bollingerWidth": {
+      "title": "Bollinger width",
+      "body": "The distance between the upper and lower bands as a percent of the middle line. Narrow means calm prices, wide means large moves; it gives no direction.",
+      "formula": "(Upper − Lower) ÷ MA 20 × 100"
+    },
+    "overbought": {
+      "title": "Overbought and oversold",
+      "body": "Names for an RSI of 70 or more (price has risen fast) or 30 or less (price has fallen fast). The level alone does not tell the next direction."
+    },
+    "rangePosition": {
+      "title": "Position in the range",
+      "body": "Where the close sits between the low and high of N sessions: 0% is at the low, 100% at the high.",
+      "formula": "(Close − Low) ÷ (High − Low) × 100"
+    },
+    "drawnTrend": {
+      "title": "Trend line (drawn by you)",
+      "body": "A straight line you draw through lows or highs to see where price has been heading. It is separate from the support and resistance lines the app finds."
+    },
+    "priceLevel": {
+      "title": "Price level (drawn by you)",
+      "body": "A horizontal line across the chart that marks a price you want to keep an eye on."
+    },
+    "channel": {
+      "title": "Parallel channel",
+      "body": "Two parallel lines around a stretch of prices: draw the base line through lows or highs, then place the second line on the other side."
+    },
+    "zone": {
+      "title": "Rectangle",
+      "body": "A box that marks a price area over a period, such as a time when price moved sideways."
+    },
+    "fibonacci": {
+      "title": "Fibonacci retracement",
+      "body": "Splits the move between two points you pick at 23.6%, 38.2%, 50%, 61.8% and 78.6%. 0% is the second point, 100% the first. It is a common ruler, not a forecast.",
+      "formula": "Level = Point 2 + Ratio × (Point 1 − Point 2)"
+    },
+    "trend": {
+      "title": "Trend",
+      "body": "The general direction of price over many sessions. The app compares price with its moving averages and the ADX strength; when they disagree or ADX is low, the trend is unclear."
+    },
+    "momentum": {
+      "title": "Momentum",
+      "body": "How fast price has been rising or falling lately. The app reads it from RSI and the MACD histogram."
+    },
+    "volatility": {
+      "title": "Volatility",
+      "body": "How widely price swings, whether up or down. The app measures it with ATR and the Bollinger width."
+    },
+    "bias": {
+      "title": "Positive, neutral, negative",
+      "body": "Labels given to each group of numbers by fixed rules on past price and volume. Groups may disagree; they are not forecasts or trading signals."
+    },
+    "percentPoint": {
+      "title": "Percentage point",
+      "body": "The difference between two percentages. If a share is up 8% and the index 5%, the gap is 3 percentage points, not 3%."
+    },
+    "longTerm": {
+      "title": "Long-term style",
+      "body": "Holding for years. The app looks at the long price trend, volatility and liquidity; it cannot judge how the business is doing."
+    },
+    "cyclical": {
+      "title": "Cyclical style",
+      "body": "Holding through one price cycle, from a few months to a few quarters."
+    },
+    "swing": {
+      "title": "Swing style",
+      "body": "Holding for a few days to a few weeks, relying mostly on the short trend and momentum."
+    },
+    "criteria": {
+      "title": "Criteria: met, partly met, not met",
+      "body": "Each style has criteria with fixed thresholds, graded by the app from the numbers and not by AI. If one input is missing the result is \"not enough data\"."
+    },
+    "aiReading": {
+      "title": "AI reading",
+      "body": "An explanation written by AI from the indicators on the page. AI can be wrong; it is for reference only and is not investment advice."
+    },
+    "volumeSpike": {
+      "title": "Volume spike",
+      "body": "An alert that fires when the day's volume is several times the average of the 20 sessions before, by the multiple you set.",
+      "formula": "Volume today ÷ Average of the previous 20 sessions"
+    },
+    "feesTax": {
+      "title": "Trading fee and tax",
+      "body": "The fee paid to the broker on each buy or sell, and the tax on the value sold. The app fills in 0.15% and 0.1%; in the journal you can change them to the real amounts."
+    },
+    "lot": {
+      "title": "Trading lot",
+      "body": "The smallest number of shares in an ordinary order, which is 100. Order quantities must be multiples of it."
+    },
+    "stopLoss": {
+      "title": "Planned stop-loss",
+      "body": "The price at which you decided beforehand to sell to limit a loss. The app only records it and places no order."
+    },
+    "takeProfit": {
+      "title": "Planned take-profit",
+      "body": "The price at which you decided beforehand to sell and take the gain. The app only records it and places no order."
+    },
+    "fomo": {
+      "title": "Fear of missing out (FOMO)",
+      "body": "The urge to buy in a hurry because price is rising. Noting your emotion helps you see your own habits."
+    },
+    "paperTrading": {
+      "title": "Paper trading",
+      "body": "Practising with virtual money at market prices. No real orders and no real money."
     }
   },
   "alerts": {
@@ -1231,7 +1482,7 @@
       "price": "Price",
       "multiple": "Times the average",
       "email": "Also send an email",
-      "emailOff": "The server is not set up to send email.",
+      "emailOff": "Alerts cannot be sent by email right now.",
       "submit": "Add alert",
       "invalid": {
         "symbol": "Enter a symbol.",
@@ -1297,7 +1548,7 @@
       "minCap": "Market cap from (VND bn)",
       "maxCap": "Market cap to (VND bn)"
     },
-    "note": "A symbol with no data for a criterion is left out. Sector and market cap are not available yet because there is no data source for them.",
+    "note": "A symbol with no data for a criterion is left out. A symbol without an imported company profile has no sector or market cap.",
     "saved": {
       "title": "Saved filters",
       "empty": "No saved filters yet.",
@@ -1356,6 +1607,27 @@
       "catalog_unavailable": "Symbol catalog unavailable, try later.",
       "forbidden": "You are not allowed to import.",
       "unknown": "Something went wrong, try again."
+    }
+  },
+  "glossaryPage": {
+    "title": "Glossary",
+    "subtitle": "The terms and ideas used in this app, explained",
+    "search": "Search terms",
+    "searchPlaceholder": "E.g. RSI, market cap, T+2",
+    "count": "{count, plural, one {# term} other {# terms}}",
+    "empty": "No matching term.",
+    "groupsLabel": "Term groups",
+    "formula": "Formula",
+    "note": "Definitions follow how this app computes and shows things. For reference only, not investment advice.",
+    "openTerm": "Open the explanation on the Glossary page",
+    "groups": {
+      "market": "Market and indices",
+      "price": "Prices and order book",
+      "company": "Company and events",
+      "chart": "Charts and drawings",
+      "indicator": "Technical indicators",
+      "analysis": "Analysis and alerts",
+      "trading": "Trades, journal and paper trading"
     }
   }
 }

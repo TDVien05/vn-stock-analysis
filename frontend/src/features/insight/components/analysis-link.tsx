@@ -1,5 +1,6 @@
 'use client';
 
+import { LineChart } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 
@@ -9,8 +10,9 @@ export function AnalysisLink({ symbol }: { symbol: string }) {
   return (
     <Link
       href={`/analysis?symbol=${encodeURIComponent(symbol)}`}
-      className="inline-flex h-7 items-center rounded-lg border border-hairline px-2.5 text-xs font-medium text-text-muted transition-colors duration-150 hover:text-text focus-visible:outline-2 focus-visible:outline-focus"
+      className="inline-flex h-8 items-center gap-2 rounded-lg border border-hairline bg-surface px-3 text-xs font-medium hover:bg-fill focus-visible:outline-2 focus-visible:outline-focus"
     >
+      <LineChart aria-hidden className="size-4" />
       {t('link')}
     </Link>
   );

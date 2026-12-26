@@ -48,7 +48,8 @@
 | M4 | Biểu đồ theo tháng và năm | P2 | xong | `BE/market/application/long_sync.go`, `BE/market/domain/aggregate.go`, `FE/features/stocks/components/price-chart-panel.tsx` |
 | M5 | Tin liên quan và AI tóm tắt | P1 | xong | `BE/news/application/articles.go:90`, `summary.go:35` |
 | M6 | Lịch chia cổ tức, đại hội cổ đông | P1 | xong | `BE/market/adapter/out/dnse/corporate_source.go`, `FE/features/stocks/components/events-panel.tsx`; chưa thử với DNSE thật |
-| M7 | Giải thích thuật ngữ | P1 | xong | `FE/shared/components/ui/term.tsx:23` |
+| M7 | Giải thích thuật ngữ: trang `/glossary`, thuật ngữ trong app là liên kết tới đó (trước là thẻ nổi) | P1 | xong | `FE/features/glossary/`, `FE/shared/components/ui/term.tsx` |
+| V1 | Vẽ trên biểu đồ nến: đường xu hướng, mức giá, kênh song song, vùng chữ nhật, Fibonacci; lưu trong trình duyệt theo tài khoản và mã | P1 | xong | `FE/shared/components/charts/drawings.ts`, `use-drawing-tool.ts`, `drawing-layer.tsx`; `FE/features/stocks/hooks/use-drawings.ts` |
 
 ## §4 Gợi ý từ AI
 
@@ -108,6 +109,97 @@
 |---|---|---|---|---|
 | V1 | Chơi ảo: vốn, khớp lệnh, phí, T+2, chơi lại | P1 | xong | `BE/paper/application/service.go:80` |
 | Q1 | Quản trị: chưa có màn hình riêng (đúng BUSINESS §9) | P3 | xong | `BE/auth/adapter/in/http/middleware.go` (`IsAdmin`) |
+
+## Giao diện và trải nghiệm (UI/UX)
+
+> Kiểm tra bằng trình duyệt thật (Edge) trên stack riêng, ba phiên, bắt đầu 22/12/2026: chụp mọi trang ở máy tính 1366px và điện thoại 375px, sáng và tối, khách và đã đăng nhập; quét axe-core (WCAG 2.2 AA); đo tràn ngang, chữ bị cắt, vùng bấm nhỏ.
+
+### Phiên 1: nhìn tĩnh (tương phản, bố cục, chữ)
+
+| ID | Lỗi | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| U1 | Khung "Danh sách theo dõi" ở Tổng quan hiện các mã hệ thống đang lấy giá realtime, không phải danh sách của người đang đăng nhập | P1 | xong | `FE/features/dashboard/components/dashboard-view.tsx:74` |
+| U2 | Nhãn % tăng giá không đủ tương phản ở bản sáng (4.18, cần 4.5) | P1 | xong | `FE/shared/components/data/delta-badge.tsx:20` |
+| U3 | Sổ lệnh: giá xanh trên thanh đỏ chỉ đạt 3.64 | P1 | xong | `FE/features/stocks/components/order-book.tsx:41` |
+| U4 | Bộ lọc cổ phiếu ghi "Chưa lọc được theo ngành và vốn hóa vì chưa có nguồn dữ liệu" trong khi đã lọc được từ C9 | P1 | xong | `vi.json`, `en.json` khóa `screener.note` |
+| U5 | Nút phóng to, thu nhỏ biểu đồ bị ép còn 18px trên điện thoại | P1 | xong | `FE/shared/components/charts/candle-chart.tsx` |
+| U6 | % thay đổi lúc 1 lúc 2 số thập phân trong cùng một cột (0,0%, +1,5%, +1,33%) | P2 | xong | `FE/shared/components/data/delta-badge.tsx:14` |
+| U7 | Số rút gọn tiếng Việt khó hiểu: `T` (tỷ) dễ nhầm với `Tr` (triệu), `N` (nghìn) | P2 | xong | `FE/shared/utils/format.ts:43` |
+| U8 | Mục "Nhập hồ sơ doanh nghiệp" xuống hai dòng, đè sát tên cụm ở sidebar | P2 | xong | `vi.json` khóa `nav.adminCompany` |
+| U9 | Trang Phân tích: thẻ Hỏi AI bị kéo dài thành khung trắng hơn 2.000px | P2 | xong | `FE/features/insight/components/insight-view.tsx:182` |
+| U10 | Nhật ký: bảng theo chiến lược bị cắt cột Tổng lãi/lỗ ở màn hình 1366px | P2 | xong | `FE/features/trading-journal/components/overview.tsx:124` |
+| U11 | Điện thoại: bảng cuộn ngang không giữ cột mã, cuộn sang phải thì không biết đang xem mã nào (DESIGN B12) | P2 | xong | `overview.tsx`, `trade-table.tsx`, `paper-view.tsx` |
+| U12 | Danh sách định nghĩa ở bảng chỉ báo sai cấu trúc HTML, trình đọc màn hình không ghép được tên với giá trị (74 chỗ) | P2 | xong | `FE/features/insight/components/technical-table.tsx:197` |
+| U13 | Điện thoại: nút khoảng thời gian của biểu đồ VN-Index rớt `1Y` xuống dòng hai | P3 | xong | `dashboard-view.tsx` |
+| U14 | Lối tắt ở Tổng quan bị cắt chữ, thiếu Cảnh báo và Bộ lọc | P3 | xong | `dashboard-view.tsx:100` |
+| U15 | "Tính năng tin tức chưa được cấu hình" hiện màu đỏ như lỗi, trong khi đây là trạng thái | P3 | xong | `FE/features/news/components/news-panel.tsx:44` |
+| U16 | Lịch sử lệnh ảo: cột chữ (Mã, Loại) căn phải như số | P3 | xong | `FE/features/paper-trading/components/paper-view.tsx:29` |
+| U17 | Bộ lọc: cặp từ/đến bị tách ra hai hàng | P3 | xong | `FE/features/screener/components/screener-view.tsx:43` |
+| U18 | Nhật ký: thẻ "Đang nắm giữ" và "AI xem lại" bị kéo cao bằng thẻ bên cạnh, để trắng khoảng 350px | P3 | xong | `FE/features/trading-journal/components/journal-view.tsx` |
+
+Kiểm tra lại: axe-core 0 lỗi ở 8 trang đã sửa (trước đó: lỗi tương phản ở 6 trang, cấu trúc danh sách ở Phân tích), test 205/205.
+
+### Phiên 2: tương tác (bàn phím, form, xoá, trang lỗi, mất kết nối)
+
+| ID | Lỗi | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| U19 | Mất kết nối máy chủ thì hệ thống nói sai sự thật: "Bạn chưa có danh sách nào", "Chưa lưu bộ lọc nào", số mã tăng/giảm là 0, "Chưa có mã nào đang theo dõi", biểu đồ "Worker chưa lấy dữ liệu"; không có nút thử lại | P1 | xong | `FE/features/watchlist`, `screener`, `stocks`, `insight`, `news` |
+| U20 | Nhật ký ở màn hình 1366px: cột nút xem chi tiết, sửa, xoá nằm ngoài khung, không có dấu hiệu phải cuộn ngang | P1 | xong | `trading-journal/components/trade-table.tsx` |
+| U21 | Trang không tồn tại hiện trang tiếng Anh mặc định của Next.js, không có lối về; không có trang báo lỗi khi giao diện hỏng; thiếu biểu tượng tab (favicon 404) | P1 | xong | `app/[locale]` |
+| U22 | Thanh bên thu gọn: Ctrl+K không làm gì; bấm biểu tượng tìm kiếm thì mở rộng nhưng con trỏ không vào ô tìm | P1 | xong | `dashboard/components/sidebar.tsx`, `quick-search.tsx` |
+| U23 | Xoá cảnh báo và xoá bộ lọc đã lưu chạy ngay, không hỏi lại (nhật ký và danh sách theo dõi có hỏi); xoá cảnh báo xong con trỏ bàn phím rơi về đầu trang | P2 | xong | `alerts-view.tsx`, `saved-filters.tsx` |
+| U24 | Form giao dịch: báo lỗi một câu chung cho mọi ô, không chỉ ô nào sai; mở form không đưa con trỏ vào ô đầu | P2 | xong | `trade-form.tsx` |
+| U25 | Mã không có thật: trang mã nhắc người dùng biến cấu hình `MARKET_SYMBOLS`; trang Phân tích nói hai lần rằng đang lấy giá | P2 | xong | `vi.json`, `stock-view.tsx`, `insight-view.tsx` |
+| U26 | Tải lại trang lúc máy chủ mất kết nối: người đã đăng nhập bị hiện là "Khách", Nhật ký, Cảnh báo, Chơi ảo và Tài khoản để trống mãi, không báo lỗi | P1 | xong | `auth/session.ts` |
+| U27 | Điện thoại: phần chi tiết của một giao dịch cuộn ngang theo bảng nên bị cắt chữ | P2 | xong | `trade-table.tsx` |
+| U28 | Dùng bàn phím phải đi qua cả thanh bên mới tới nội dung (không có liên kết "Tới nội dung chính") | P3 | xong | `(main)/layout.tsx` |
+
+Kiểm tra lại trên trình duyệt thật (1366 và 375px): tắt máy chủ thì mọi trang báo "Không tải được dữ liệu" kèm nút Thử lại và tự hồi phục khi máy chủ chạy lại; địa chỉ lạ trả 404 tiếng Việt; bảng giao dịch vừa khung (571/571px). Test 237/237 (thêm 32).
+
+### Phiên 3: các cỡ màn hình, giao diện tối, tiếng Anh, kiểm tra lại phiên 1 và 2
+
+| ID | Lỗi | Ưu tiên | Trạng thái | Bằng chứng |
+|---|---|---|---|---|
+| U29 | Trang mã ở 1024px: trong Sổ lệnh, giá và khối lượng dính vào nhau, đọc thành một số khác ("47,755.400") | P1 | xong | `stocks/components/order-book.tsx` |
+| U30 | Trang chủ ghi "GT khớp (đ): 14,6 nghìn": số của DNSE tính bằng tỷ đồng (đối chiếu: 673,8 triệu cp, 14.559 thì giá trung bình là 21,6 nghìn đồng/cp), nên đang sai một tỷ lần | P1 | xong | `landing/components/market-panel.tsx` |
+| U31 | Nhật ký ở 768 và 1024px: cột lãi/lỗ và khối lượng nằm khuất sau cột nút, số ở bảng chiến lược bị cắt giữa chừng ("-241") | P1 | xong | `trading-journal/components/` |
+| U32 | Phân tích ở 768 và 1024px: cột giải thích chỉ rộng 1 đến 3 chữ mỗi dòng, bảng dài gấp ba | P1 | xong | `insight/components/signal-list.tsx`, `criteria-list.tsx` |
+| U33 | Danh sách theo dõi ở 768 và 1024px: các cột không có khoảng cách, khối lượng dính vào chữ "Realtime" | P2 | xong | `watchlist/components/` |
+| U34 | Bảng bộ lọc: ở 1024px tên công ty chỉ còn "CTCP…", ở 768px bảng tràn ra khỏi lề thẻ | P2 | xong | `stocks/components/board-table.tsx` |
+| U35 | Đăng nhập, đăng ký ở giao diện tối: liên kết nằm trong câu không phân biệt được với chữ quanh (tương phản 2,2:1) | P2 | xong | `auth/components/` |
+| U36 | Chữ còn lẫn từ kỹ thuật ("chưa được cấu hình"); ký hiệu ₫ rơi xuống dòng riêng trên điện thoại | P3 | xong | `vi.json`, `en.json` |
+
+Kiểm tra lại: 13 trang ở 5 cấu hình (375, 768, 1024, 1280, 1366px; sáng và tối; tiếng Việt và tiếng Anh) cùng trang chủ, đăng nhập, đăng ký: axe-core 0 lỗi, không trang nào tràn ngang, các hành vi của phiên 2 vẫn đúng. Test 243/243.
+
+## Màu sắc biểu thị ý đồ
+
+> Yêu cầu của chủ dự án 22/12/2026: dùng màu linh hoạt hơn để thấy được ý đồ, làm trong 2 phiên. Quy tắc: DESIGN.md A3 "Màu ý đồ".
+
+### Phiên 1: bảng màu và trang Phân tích
+
+| ID | Việc | Trạng thái | Bằng chứng |
+|---|---|---|---|
+| M1 | Bảng màu ý đồ tách khỏi màu giá, một chỗ định nghĩa, khung thông báo chung | xong | `globals.css`, `FE/shared/components/ui/tone.ts`, `notice.tsx` |
+| M2 | Nhận định theo nhóm: Tích cực, Trung lập, Tiêu cực có màu riêng | xong | `insight/components/signal-list.tsx` |
+| M3 | Tiêu chí của phong cách: Đạt, Đạt một phần, Chưa đạt và từng dấu ✓ ✕ có màu riêng | xong | `insight/components/criteria-list.tsx` |
+| M4 | Bảng chỉ báo: thay đổi giá và so với VN-Index dùng màu giá theo dấu; RSI tô vùng dưới 30 và trên 70 | xong | `insight/components/technical-table.tsx`, `reading-numbers.tsx` |
+| M5 | Dữ liệu cũ, số liệu đã đổi, ý AI bị bỏ: khung cảnh báo màu hổ phách thay khung xám | xong | `data-notice.tsx`, `insight-view.tsx`, `ask-panel.tsx` |
+| M6 | Bài AI: mục Rủi ro, Ký quỹ và Điều cần theo dõi có dấu riêng; mọi khối AI có dấu ✦ tím | xong | `reading-sections.tsx`, `ai-disclaimer.tsx` |
+| M7 | Lỗi thấy khi kiểm tra: tiêu đề trong bài AI nhảy từ h2 xuống h4 | xong | `reading-sections.tsx` |
+
+### Phiên 2: các trang còn lại
+
+| ID | Việc | Trạng thái | Bằng chứng |
+|---|---|---|---|
+| M8 | Chấm kết nối realtime: xanh dương khi đang chạy, hổ phách khi đang nối, xám khi mất | xong | `FE/shared/components/data/stream-status.tsx` |
+| M9 | Dấu phiên đang mở ở Tổng quan, trang chủ, Chơi ảo có màu | xong | `dashboard-view.tsx`, `market-panel.tsx`, `paper-view.tsx` |
+| M10 | Danh sách theo dõi: mã realtime và mã cập nhật chậm có dấu ● ○ và màu | xong | `watchlist/components/watchlist-row.tsx` |
+| M11 | Cảnh báo đang bật hay tạm dừng, thông báo chưa đọc, số trên chuông | xong | `alerts/components/` |
+| M12 | Lưu xong, nhập xong, khớp lệnh ảo xong: khung thành công; tính năng đang tắt: khung cảnh báo; lỗi nhập tệp: khung lỗi (trước đây cùng một kiểu xám) | xong | `auth/components/`, `csv-import.tsx`, `company-import.tsx`, `order-form.tsx` |
+| M13 | Mua và Bán phân biệt bằng màu ở nhật ký, lịch sử chơi ảo, khối ngoại, khớp lệnh gần nhất | xong | `trade-table.tsx`, `paper-view.tsx`, `foreign-panel.tsx`, `recent-trades.tsx` |
+| M14 | Thanh báo mất kết nối có viền và dấu cảnh báo | xong | `auth/components/auth-bootstrap.tsx` |
+
+Kiểm tra lại trên trình duyệt thật: 12 trang ở 4 cấu hình (375, 768, 1366px; sáng và tối; tiếng Việt và tiếng Anh) cùng trang chủ, đăng nhập, đăng ký, quên mật khẩu, và trang Phân tích khi có bài AI: axe-core 0 lỗi, không tràn ngang. Test 265/265.
 
 ## Câu hỏi cho chủ dự án
 

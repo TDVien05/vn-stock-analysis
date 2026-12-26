@@ -33,7 +33,8 @@ export function WatchButton({ symbol }: { symbol: string }) {
 
   const holding = (lists.data ?? []).filter((l) => l.symbols.some((s) => s.symbol === symbol));
   const watching = holding.length > 0;
-  const busy = lists.isLoading || a.add.isPending || a.create.isPending || a.removeSymbol.isPending;
+  // Without the lists it is not known whether the symbol is watched, nor where to add it.
+  const busy = !lists.data || a.add.isPending || a.create.isPending || a.removeSymbol.isPending;
   const error = a.add.error ?? a.create.error ?? a.removeSymbol.error;
 
   const toggle = async () => {

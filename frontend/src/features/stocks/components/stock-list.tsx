@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
-import { StreamStatusText } from '@/shared/components/data';
+import { LoadError, StreamStatusText, useLoadError } from '@/shared/components/data';
 import { Panel, Segmented, Skeleton } from '@/shared/components/ui';
 import { formatNumber } from '@/shared/utils/format';
 import { useStockListStream } from '../hooks/use-stock-list-stream';
@@ -35,7 +35,10 @@ const CATEGORY_ORDER = ['mkt:STO', 'mkt:STX', 'mkt:UPX', 'grp:EF', 'idx:VN30', '
 export function StockList() {
   const t = useTranslations('stocks');
   const locale = useLocale();
-  const { data: all, isLoading, error } = useStockList();
+  const list = useStockList();
+  const all = list.data;
+  const loadError = useLoadError(list);
+  const isLoading = !all && !loadError;
   const live = useStockListStream();
   const [sort, setSort] = useState<Sort>({ key: 'symbol', desc: false });
   const [tab, setTab] = useState<Tab>('tracked');
@@ -89,8 +92,14 @@ export function StockList() {
           {summary.map(({ key, value, tone, glyph }) => (
             <div key={key} className="surface px-4 py-3">
               <dt className="text-xs text-text-muted">{t(`summary.${key}`)}</dt>
-              <dd className={`num mt-1 text-xl font-semibold tracking-tight ${tone}`}>
-                {isLoading ? <Skeleton className="h-7 w-12" /> : `${glyph}${formatNumber(locale, value)}`}
+              <dd className={`num mt-1 text-xl font-semibold tracking-tight ${all ? tone : 'text-text-muted'}`}>
+                {isLoading ? (
+                  <Skeleton className="h-7 w-12" />
+                ) : all ? (
+                  `${glyph}${formatNumber(locale, value)}`
+                ) : (
+                  '—'
+                )}
               </dd>
             </div>
           ))}
@@ -127,8 +136,8 @@ export function StockList() {
                 <Skeleton key={i} className="h-10 w-full" />
               ))}
             </div>
-          ) : error ? (
-            <p className="mt-4 text-sm text-text-muted">{t('loadError')}</p>
+          ) : loadError ? (
+            <LoadError className="mt-4" onRetry={() => void list.refetch()} retrying={list.isFetching} />
           ) : rows.length > 0 ? (
             <BoardTable rows={rows} sort={sort} onSort={setSort} label={t('trackedTitle')} />
           ) : (

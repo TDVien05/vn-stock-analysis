@@ -1,63 +1,74 @@
 import { CandlestickChart } from 'lucide-react';
+import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import { Suspense, type ReactNode } from 'react';
 import { NotificationBell } from '@/features/alerts';
 import { AccountMenu } from '@/features/auth';
-import { MobileNav, Sidebar } from '@/features/dashboard';
+import { MobileNav, SIDEBAR_COOKIE, SidebarShell } from '@/features/dashboard';
 import { Link } from '@/i18n/navigation';
 import { ThemeToggle } from '@/shared/components/theme-toggle';
 
-/** App shell: fixed sidebar (brand, nav, account) on desktop; a slim top bar on mobile. */
+/** App shell: fixed sidebar (brand, nav, account) on desktop that folds to icons; a slim top bar on mobile. */
 export default async function MainLayout({ children }: { children: ReactNode }) {
   const t = await getTranslations('common');
-  const tNav = await getTranslations('nav');
 
   const brand = (
     <Link href="/dashboard" className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold tracking-[-0.01em]">
       <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-text">
         <CandlestickChart aria-hidden className="size-4" />
       </span>
-      <span className="truncate">{t('appName')}</span>
+      <span className="truncate group-data-[collapsed=true]/sidebar:sr-only">{t('appName')}</span>
     </Link>
   );
 
-  return (
-    <div className="min-h-dvh bg-surface-2 dark:bg-bg md:grid md:grid-cols-[15rem_1fr]">
-      <aside className="hidden border-r border-hairline bg-surface md:sticky md:top-0 md:flex md:h-dvh md:flex-col">
-        <div className="flex h-14 items-center px-6">{brand}</div>
-        <div className="flex-1 overflow-y-auto">
-          <Sidebar />
-        </div>
-        <section
-          aria-label={tNav('account')}
-          className="flex items-center gap-1 border-t border-hairline p-2"
-        >
-          <div className="min-w-0 flex-1">
-            <Suspense>
-              <AccountMenu />
-            </Suspense>
-          </div>
-          <NotificationBell />
-          <ThemeToggle />
-        </section>
-      </aside>
+  const collapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === '1';
+  const tools = (
+    <>
+      <NotificationBell />
+      <ThemeToggle />
+    </>
+  );
 
-      <div className="min-w-0">
-        <header className="glass sticky top-0 z-10 flex h-14 items-center justify-between border-b border-hairline px-4 md:hidden">
-          <div className="flex min-w-0 items-center gap-1">
-            <MobileNav />
-            {brand}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <NotificationBell />
-            <ThemeToggle />
-            <Suspense>
-              <AccountMenu compact />
-            </Suspense>
-          </div>
-        </header>
-        <main className="mx-auto max-w-[1400px] p-4 md:p-6">{children}</main>
-      </div>
-    </div>
+  return (
+    <>
+      <a
+        href="#main"
+        className="fixed left-4 top-4 z-50 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus not-focus:sr-only"
+      >
+        {t('skipToContent')}
+      </a>
+      <SidebarShell
+        initialCollapsed={collapsed}
+        brand={brand}
+        account={
+          <Suspense>
+            <AccountMenu />
+          </Suspense>
+        }
+        accountCompact={
+          <Suspense>
+            <AccountMenu compact side="top" />
+          </Suspense>
+        }
+        tools={tools}
+      >
+        <div className="min-w-0">
+          <header className="glass sticky top-0 z-10 flex h-14 items-center justify-between border-b border-hairline px-4 md:hidden">
+            <div className="flex min-w-0 items-center gap-1">
+              <MobileNav />
+              {brand}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <NotificationBell />
+              <ThemeToggle />
+              <Suspense>
+                <AccountMenu compact />
+              </Suspense>
+            </div>
+          </header>
+          <main id="main" tabIndex={-1} className="mx-auto max-w-[1400px] scroll-mt-14 p-4 outline-none md:p-6">{children}</main>
+        </div>
+      </SidebarShell>
+    </>
   );
 }

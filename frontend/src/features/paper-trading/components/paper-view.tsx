@@ -3,9 +3,9 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState, type ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
-import { Pnl } from '@/shared/components/data';
-import { Button, Panel, Skeleton, Term, type GlossaryId } from '@/shared/components/ui';
-import { formatDate, formatDateTime, formatNumber } from '@/shared/utils/format';
+import { LoadError, Pnl, STICKY_CELL, STICKY_HEAD, ScrollTable, useLoadError } from '@/shared/components/data';
+import { Button, Panel, Skeleton, Term, type GlossaryId, SIDE_TEXT } from '@/shared/components/ui';
+import { formatDate, formatDateTime, formatNumber, formatVnd } from '@/shared/utils/format';
 import { useAccount, usePaperActions } from '../hooks/use-paper';
 import { errorKey } from '../lib/errors';
 import type { Account } from '../types';
@@ -19,14 +19,28 @@ const HOLDING_TERMS: Partial<Record<string, GlossaryId>> = {
   unrealized: 'unrealized',
 };
 
-function Table({ headers, children }: { headers: ReactNode[]; children: ReactNode }) {
+/** The first column (the symbol) stays in view; the first `textColumns` are text, the rest numbers. */
+function Table({
+  label,
+  headers,
+  textColumns,
+  children,
+}: {
+  label: string;
+  headers: ReactNode[];
+  textColumns: number;
+  children: ReactNode;
+}) {
   return (
-    <div className="relative mt-3 overflow-x-auto">
+    <ScrollTable label={label} className="mt-3">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-surface-2 text-xs text-text-muted">
           <tr className="border-b border-hairline">
             {headers.map((h, i) => (
-              <th key={i} className={`${head} ${i === 0 ? 'text-left' : 'text-right'}`}>
+              <th
+                key={i}
+                className={`${head} ${i === 0 ? STICKY_HEAD : ''} ${i < textColumns ? 'text-left' : 'text-right'}`}
+              >
                 {h}
               </th>
             ))}
@@ -34,7 +48,7 @@ function Table({ headers, children }: { headers: ReactNode[]; children: ReactNod
         </thead>
         <tbody>{children}</tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }
 
@@ -49,7 +63,7 @@ function Symbol({ value }: { value: string }) {
 function Summary({ account }: { account: Account }) {
   const t = useTranslations('paper.summary');
   const locale = useLocale();
-  const money = (v: number | null) => (v === null ? '—' : `${formatNumber(locale, v)} ₫`);
+  const money = (v: number | null) => (v === null ? '—' : formatVnd(locale, v));
   const items: [string, ReactNode][] = [
     ['total', money(account.total)],
     ['cash', money(account.cash)],
@@ -58,13 +72,13 @@ function Summary({ account }: { account: Account }) {
   ];
   return (
     <Panel title={t('title', { amount: money(account.initialCash) })}>
-      <dl className="num mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <dl className="num mt-3 grid grid-cols-2 gap-4 xl:grid-cols-4">
         {items.map(([k, v]) => (
           <div key={k}>
             <dt className="text-xs text-text-muted">
               {k === 'realized' ? <Term id="realized">{t(k)}</Term> : t(k)}
             </dt>
-            <dd className="mt-1 text-xl font-semibold tracking-tight">{v}</dd>
+            <dd className="mt-1 text-lg font-semibold sm:text-xl tracking-tight">{v}</dd>
           </div>
         ))}
       </dl>
@@ -84,7 +98,8 @@ export function PaperView() {
     setConfirm(false);
   };
   const a = account.data;
-  const error = account.error ?? reset.error;
+  const loadError = useLoadError(account);
+  const error = (a && account.error) ?? reset.error;
   const n = (v: number | null) => (v === null ? '—' : formatNumber(locale, v));
 
   return (
@@ -97,7 +112,7 @@ export function PaperView() {
         {a && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p role="status" className="text-xs text-text-muted">
-              <span className={a.market.open ? 'mr-1.5 text-text' : 'mr-1.5'} aria-hidden>
+              <span className={a.market.open ? 'mr-1.5 text-tone-good' : 'mr-1.5'} aria-hidden>
                 {a.market.open ? '●' : '○'}
               </span>
               <span className={a.market.open ? 'font-medium text-text' : ''}>
@@ -151,24 +166,28 @@ export function PaperView() {
         </p>
       )}
 
-      {!a ? (
-        !account.isError && <Skeleton className="h-64 w-full" />
+      {loadError ? (
+        <LoadError onRetry={() => void account.refetch()} retrying={account.isFetching} />
+      ) : !a ? (
+        <Skeleton className="h-64 w-full" />
       ) : (
         <>
           <Summary account={a} />
 
-          <div className="grid items-stretch gap-4 lg:grid-cols-12">
-            <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+          <div className="grid items-stretch gap-4 xl:grid-cols-12">
+            <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
               <OrderForm account={a} />
               <p className="surface flex-1 p-5 text-xs text-text-muted">{t('rules')}</p>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
+            <div className="flex min-w-0 flex-col gap-4 xl:col-span-8">
               <Panel title={t('holdings.title')}>
                 {a.holdings.length === 0 ? (
                   <p className="mt-3 text-sm text-text-muted">{t('holdings.empty')}</p>
                 ) : (
                   <Table
+                    label={t('holdings.title')}
+                    textColumns={1}
                     headers={['symbol', 'quantity', 'sellable', 'avgCost', 'last', 'value', 'unrealized'].map(
                       (k) => {
                         const term = HOLDING_TERMS[k];
@@ -178,8 +197,8 @@ export function PaperView() {
                     )}
                   >
                     {a.holdings.map((h) => (
-                      <tr key={h.symbol} className="border-b border-hairline last:border-0 hover:bg-fill/60">
-                        <td className="px-2 py-2">
+                      <tr key={h.symbol} className="group border-b border-hairline last:border-0 hover:bg-fill/60">
+                        <td className={`px-2 py-2 ${STICKY_CELL}`}>
                           <Symbol value={h.symbol} />
                         </td>
                         <td className={cell}>{n(h.quantity)}</td>
@@ -194,7 +213,7 @@ export function PaperView() {
                         <td className={cell}>{n(h.avgCost)}</td>
                         <td className={cell}>{n(h.last)}</td>
                         <td className={cell}>{n(h.value)}</td>
-                        <td className="whitespace-nowrap px-2 py-2 text-right">
+                        <td className="px-2 py-2 text-right">
                           <Pnl value={h.unrealized} percent={h.unrealizedPct} locale={locale} />
                         </td>
                       </tr>
@@ -208,19 +227,21 @@ export function PaperView() {
                   <p className="mt-3 text-sm text-text-muted">{t('history.empty')}</p>
                 ) : (
                   <Table
-                    headers={['time', 'symbol', 'side', 'quantity', 'price', 'fees', 'pnl'].map((k) =>
+                    label={t('history.title', { count: a.fills.length })}
+                    textColumns={3}
+                    headers={['symbol', 'time', 'side', 'quantity', 'price', 'fees', 'pnl'].map((k) =>
                       t(`history.${k}`),
                     )}
                   >
                     {a.fills.map((f) => (
-                      <tr key={f.id} className="border-b border-hairline last:border-0 hover:bg-fill/60">
+                      <tr key={f.id} className="group border-b border-hairline last:border-0 hover:bg-fill/60">
+                        <td className={`px-2 py-2 ${STICKY_CELL}`}>
+                          <Symbol value={f.symbol} />
+                        </td>
                         <td className="num whitespace-nowrap px-2 py-2">
                           {formatDateTime(locale, f.filledAt)}
                         </td>
-                        <td className="px-2 py-2 text-right">
-                          <Symbol value={f.symbol} />
-                        </td>
-                        <td className={cell}>{t(`side.${f.side}`)}</td>
+                        <td className={`px-2 py-2 font-medium ${SIDE_TEXT[f.side]}`}>{t(`side.${f.side}`)}</td>
                         <td className={cell}>{n(f.quantity)}</td>
                         <td className={cell}>{n(f.price)}</td>
                         <td className={cell}>{n(f.fee + f.tax)}</td>

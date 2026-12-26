@@ -53,7 +53,7 @@ it('checks first, writes after the confirm, and says so', async () => {
   await userEvent.click(confirm);
   const done = await screen.findByText('Đã nhập hồ sơ cho 3 mã.');
   expect(fetchMock.mock.calls[1][0]).toContain('dryRun=false');
-  expect(done).toHaveFocus();
+  expect(done.closest('[role="status"]')).toHaveFocus();
 });
 
 it('lists the rejected lines with their messages and offers no import', async () => {

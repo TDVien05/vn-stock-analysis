@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState, type FormEvent } from 'react';
 import { useSession } from '@/features/auth';
 import { Link } from '@/i18n/navigation';
-import { Button, Input, Label, Panel } from '@/shared/components/ui';
+import { LoadError, useLoadError } from '@/shared/components/data';
+import { Button, ConfirmDelete, Input, Label, Panel, Skeleton } from '@/shared/components/ui';
 import { useFilterActions, useFilters } from '../hooks/use-filters';
 import { errorKey } from '../lib/errors';
 import type { Criteria, SavedFilter } from '../types';
@@ -19,7 +20,8 @@ export function SavedFilters({ current, onApply }: { current: Criteria; onApply:
   const [name, setName] = useState('');
   const refocus = useRef<string | null>(null); // the filter whose apply button gets the focus
   const empty = Object.keys(current).length === 0;
-  const error = filters.error ?? save.error ?? remove.error;
+  const loadError = useLoadError(filters);
+  const error = (filters.data && filters.error) ?? save.error ?? remove.error;
 
   if (status === 'unknown') return null;
   if (!isAuthenticated) {
@@ -41,22 +43,26 @@ export function SavedFilters({ current, onApply }: { current: Criteria; onApply:
     save.mutate({ name: name.trim(), criteria: current }, { onSuccess: () => setName('') });
   };
   const list = filters.data?.filters ?? [];
-  // After a delete the row is gone: focus the neighbour's apply button, else the name input. A failed
-  // delete gives the focus back to its own button, which the browser dropped while it was disabled.
+  // After a delete the row is gone: focus the neighbour's apply button, else the name input.
   const del = (id: string, next: string | null) =>
-    remove.mutate(id, {
+    remove.mutateAsync(id, {
       onSuccess: () => {
         if (next) refocus.current = next;
         else document.getElementById('s-name')?.focus();
-      },
-      onError: () => {
-        refocus.current = `x:${id}`;
       },
     });
 
   return (
     <Panel title={t('saved.title')}>
-      {list.length === 0 ? (
+      {loadError ? (
+        <LoadError
+          className="mt-3"
+          onRetry={() => void filters.refetch()}
+          retrying={filters.isFetching}
+        />
+      ) : !filters.data ? (
+        <Skeleton className="mt-3 h-9 w-full" />
+      ) : list.length === 0 ? (
         <p className="mt-3 text-sm text-text-muted">{t('saved.empty')}</p>
       ) : (
         <ul className="mt-3 space-y-1">
@@ -74,20 +80,14 @@ export function SavedFilters({ current, onApply }: { current: Criteria; onApply:
               >
                 {f.name}
               </button>
-              <button
-                type="button"
-                ref={(el) => {
-                  if (!el || el.disabled || refocus.current !== `x:${f.id}`) return;
-                  refocus.current = null;
-                  el.focus();
-                }}
+              <ConfirmDelete
                 aria-label={t('saved.remove', { name: f.name })}
                 disabled={remove.isPending}
-                onClick={() => del(f.id, (list[i + 1] ?? list[i - 1])?.id ?? null)}
+                onConfirm={() => del(f.id, (list[i + 1] ?? list[i - 1])?.id ?? null)}
                 className="grid size-9 place-items-center rounded-lg text-text-muted hover:bg-fill hover:text-text focus-visible:outline-2 focus-visible:outline-focus"
               >
                 <X aria-hidden className="size-4" />
-              </button>
+              </ConfirmDelete>
             </li>
           ))}
         </ul>

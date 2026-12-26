@@ -19,9 +19,51 @@
       "out": "Thu nhỏ",
       "reset": "Đặt lại",
       "hint": "Lăn chuột hoặc chụm hai ngón để phóng to, kéo để xem quá khứ."
-    }
+    },
+    "chartDraw": {
+      "toolbarLabel": "Công cụ vẽ trên biểu đồ",
+      "tools": {
+        "trend": "Đường xu hướng",
+        "level": "Mức giá",
+        "channel": "Kênh song song",
+        "box": "Vùng chữ nhật",
+        "fib": "Fibonacci"
+      },
+      "instructions": {
+        "twoPoint": "Bấm điểm đầu, kéo đến điểm thứ hai (hoặc bấm hai lần). Esc để hủy; phím mũi tên di chuyển điểm đánh dấu, Enter đặt điểm.",
+        "level": "Bấm vào mức giá muốn đánh dấu. Esc để hủy; phím mũi tên di chuyển điểm đánh dấu, Enter đặt điểm.",
+        "channel": "Vẽ đường gốc trước, rồi bấm nơi đường song song đi qua. Esc để hủy; phím mũi tên di chuyển điểm đánh dấu, Enter đặt điểm."
+      },
+      "listLabel": "Danh sách hình vẽ",
+      "delete": "Xóa {name}",
+      "clearAll": "Xóa tất cả",
+      "notSaved": "Trình duyệt không lưu được hình vẽ. Hình sẽ mất khi tải lại trang."
+    },
+    "loadError": {
+      "message": "Không tải được dữ liệu.",
+      "retry": "Thử lại"
+    },
+    "confirmDelete": {
+      "confirm": "Xóa hẳn",
+      "cancel": "Hủy"
+    },
+    "skipToContent": "Tới nội dung chính",
+    "notFound": {
+      "title": "Không tìm thấy trang",
+      "message": "Địa chỉ này không tồn tại hoặc trang đã được chuyển đi.",
+      "stocks": "Xem bảng giá cổ phiếu"
+    },
+    "crash": {
+      "title": "Trang này gặp lỗi",
+      "message": "Không hiển thị được nội dung. Hãy thử lại; nếu vẫn lỗi, quay về Tổng quan."
+    },
+    "toDashboard": "Về Tổng quan"
   },
   "auth": {
+    "offline": {
+      "message": "Không kết nối được máy chủ. Đang thử lại…",
+      "retry": "Thử lại ngay"
+    },
     "login": {
       "metaTitle": "Đăng nhập",
       "title": "Đăng nhập",
@@ -56,7 +98,7 @@
       "wrong_password": "Mật khẩu hiện tại không đúng.",
       "registration_disabled": "Hiện không nhận đăng ký tài khoản mới.",
       "invalid_reset_token": "Liên kết không đúng, đã dùng hoặc đã hết hạn. Hãy gửi lại liên kết.",
-      "email_not_configured": "Chưa cài đặt máy chủ gửi email nên chưa đặt lại mật khẩu được. Hãy liên hệ quản trị viên.",
+      "email_not_configured": "Hiện chưa gửi được email nên chưa đặt lại mật khẩu được. Hãy liên hệ quản trị viên.",
       "google_failed": "Không đăng nhập được bằng Google. Vui lòng thử lại.",
       "google_denied": "Bạn đã huỷ đăng nhập bằng Google.",
       "google_unavailable": "Đăng nhập bằng Google chưa được bật.",
@@ -68,8 +110,7 @@
       "login": "Đăng nhập",
       "guest": "Khách",
       "menu": "Tài khoản và cài đặt",
-      "account": "Tài khoản",
-      "adminCompany": "Nhập hồ sơ doanh nghiệp"
+      "account": "Tài khoản"
     },
     "register": {
       "title": "Tạo tài khoản",
@@ -136,22 +177,34 @@
     "searchResults": "Kết quả tìm",
     "searchEmpty": "Không có mã phù hợp.",
     "searchError": "Chưa tìm được, thử lại sau.",
-    "searching": "Đang tìm…"
+    "searching": "Đang tìm…",
+    "admin": "Quản trị",
+    "adminCompany": "Hồ sơ doanh nghiệp",
+    "groupMarket": "Thị trường",
+    "groupFollow": "Phân tích & theo dõi",
+    "groupTrading": "Giao dịch của tôi",
+    "collapse": "Thu gọn thanh bên",
+    "expand": "Mở rộng thanh bên",
+    "glossary": "Thuật ngữ",
+    "groupHelp": "Trợ giúp"
   },
   "dashboard": {
     "metaTitle": "Tổng quan",
     "title": "Tổng quan",
     "breadthLabel": "Tăng / Đứng / Giảm (mã)",
     "liquidityLabel": "Khối lượng giao dịch (cp)",
-    "noData": "Chưa có dữ liệu. Worker chưa lấy được dữ liệu từ DNSE.",
+    "noData": "Chưa có dữ liệu thị trường. Trang sẽ tự cập nhật khi có.",
     "chartTitle": "Biểu đồ {index}",
     "chartAriaIntraday": "Biểu đồ vùng {index} theo nến 15 phút, {count} nến",
     "volumeMatched": "KL khớp",
     "watchlistTitle": "Danh sách theo dõi",
     "watchlistEmpty": "Đăng nhập và thêm mã để theo dõi tại đây.",
+    "watchlistEmptyMine": "Bạn chưa theo dõi mã nào. Bấm Xem tất cả để thêm mã.",
+    "liveSymbolsTitle": "Mã đang có giá realtime",
+    "viewAll": "Xem tất cả",
     "movers": "Biến động mạnh",
     "loading": "Đang tải…",
-    "loadError": "Không tải được dữ liệu. Thử lại sau.",
+    "loadError": "Không tải được dữ liệu.",
     "updatedAt": "Cập nhật {time}",
     "source": "Nguồn: DNSE LightSpeed",
     "changeVsPrior": "{change} điểm so với tham chiếu",
@@ -311,7 +364,7 @@
       "noData": "Chưa có dữ liệu",
       "high": "Cao",
       "low": "Thấp",
-      "value": "GT khớp (đ)",
+      "value": "GT khớp (tỷ đồng)",
       "breadth": "Độ rộng",
       "updated": "Cập nhật {time} · Nguồn DNSE",
       "source": "Nguồn: DNSE LightSpeed API"
@@ -340,15 +393,15 @@
     "metaTitle": "Cổ phiếu",
     "title": "Cổ phiếu",
     "subtitle": "Bảng giá các mã đang theo dõi và toàn thị trường",
-    "listEmpty": "Chưa có mã nào được theo dõi. Đặt MARKET_SYMBOLS trong .env của backend rồi khởi động lại worker.",
+    "listEmpty": "Chưa có mã nào được theo dõi. Mở mục Toàn thị trường và chọn một mã để bắt đầu.",
     "colSymbol": "Mã",
     "colPrice": "Giá",
     "colChange": "Thay đổi",
     "colVolume": "KL (cp)",
     "back": "Tất cả cổ phiếu",
-    "notTracked": "Mã này chưa được theo dõi. Nhờ quản trị viên thêm vào MARKET_SYMBOLS.",
-    "noData": "Chưa có dữ liệu. Worker chưa lấy dữ liệu của mã này.",
-    "loadError": "Không tải được dữ liệu. Vui lòng thử lại sau.",
+    "notTracked": "Không tìm thấy mã này trong danh mục cổ phiếu và ETF. Kiểm tra lại mã hoặc tìm trong danh sách.",
+    "noData": "Chưa có dữ liệu cho mã này.",
+    "loadError": "Không tải được dữ liệu.",
     "halted": "Tạm ngừng giao dịch",
     "priceTitle": "Giá",
     "vsReference": "so với tham chiếu",
@@ -425,7 +478,7 @@
       "stock": "Cổ phiếu",
       "count": "{count} mã",
       "empty": "Không có mã phù hợp.",
-      "loadError": "Chưa tải được danh sách mã. Danh sách được đồng bộ từ DNSE khi hệ thống khởi động, hãy thử lại sau ít phút.",
+      "loadError": "Không tải được danh sách mã.",
       "prev": "Trước",
       "next": "Sau",
       "hint": "Mã đang theo dõi có giá trong phiên. Mã khác là giá đóng cửa của ngày ghi ở cột Ngày, so với phiên liền trước. Mở một mã sẽ yêu cầu hệ thống bắt đầu theo dõi mã đó.",
@@ -476,7 +529,8 @@
       "noData": "Chưa có dữ liệu hồ sơ doanh nghiệp.",
       "error": "Không tải được hồ sơ doanh nghiệp."
     },
-    "colCap": "Vốn hóa"
+    "colCap": "Vốn hóa",
+    "findInList": "Tìm trong danh sách cổ phiếu"
   },
   "watchlist": {
     "metaTitle": "Danh sách theo dõi",
@@ -545,7 +599,7 @@
       "in_progress": "Phiên {date} chưa kết thúc, các số liệu bên dưới còn thay đổi.",
       "unknown": "Chưa xác định được giá ngày {date} đã là giá đóng cửa hay chưa."
     },
-    "trackHint": "Hệ thống đang lấy giá của {symbol}, trang sẽ tự tải lại khi có. Mở trang {symbol} để theo dõi thêm →",
+    "trackHint": "Mở trang {symbol} →",
     "link": "Phân tích",
     "styles": {
       "long_term": {
@@ -665,7 +719,7 @@
     "errors": {
       "generic": "Có lỗi xảy ra, thử lại sau.",
       "no_data": "Mã này chưa có dữ liệu giá. Nếu mã hợp lệ, hệ thống đang lấy giá và trang sẽ tự tải lại.",
-      "llm_not_configured": "Chưa cấu hình mô hình AI (LLM_MODEL_CHAT).",
+      "llm_not_configured": "Tính năng AI hiện chưa dùng được.",
       "llm_failed": "Mô hình AI chưa trả lời được, thử lại sau.",
       "advice_blocked": "AI viết nội dung không được phép (giá vào/ra lệnh hoặc khuyến nghị) nên câu trả lời đã bị chặn. Bạn có thể thử lại.",
       "rate_limited": "Thao tác quá nhanh, thử lại sau ít phút.",
@@ -781,12 +835,12 @@
       "validation_error": "Mã không hợp lệ.",
       "unknown_symbol": "Mã này không có trong danh mục.",
       "catalog_unavailable": "Danh mục mã chưa sẵn sàng, thử lại sau vài phút.",
-      "news_not_configured": "Tính năng tin tức chưa được cấu hình.",
+      "news_not_configured": "Tính năng tin tức hiện chưa dùng được.",
       "news_quota": "Đã hết lượt tìm tin trong hôm nay, thử lại vào ngày mai.",
       "news_busy": "Hệ thống tìm tin đang bận, thử lại sau một phút.",
       "news_failed": "Không tìm được tin lúc này, thử lại sau.",
       "no_news": "Chưa có tin nào để tóm tắt.",
-      "llm_not_configured": "Mô hình AI chưa được cấu hình.",
+      "llm_not_configured": "Tính năng AI hiện chưa dùng được.",
       "llm_failed": "Mô hình AI không trả lời được, thử lại sau.",
       "rate_limited": "Bạn thao tác quá nhanh, thử lại sau ít phút."
     },
@@ -830,7 +884,14 @@
       "reason": "Lý do",
       "review": "Bài học sau giao dịch",
       "save": "Lưu",
-      "cancel": "Hủy"
+      "cancel": "Hủy",
+      "invalid": {
+        "symbol": "Nhập mã cổ phiếu.",
+        "date": "Chọn ngày giao dịch, không sau hôm nay.",
+        "price": "Nhập giá theo đồng, từ 100 trở lên, ví dụ 47600.",
+        "quantity": "Nhập số cổ phiếu là số nguyên lớn hơn 0.",
+        "whole": "Nhập số nguyên theo đồng, ví dụ 15000."
+      }
     },
     "emotion": {
       "none": "Không ghi",
@@ -856,7 +917,6 @@
       "details": "Chi tiết và ảnh",
       "edit": "Sửa",
       "delete": "Xóa",
-      "confirmDelete": "Xóa hẳn",
       "empty": "Chưa có giao dịch nào.",
       "noMatch": "Không có giao dịch khớp bộ lọc."
     },
@@ -908,7 +968,7 @@
       "image_type": "Chỉ nhận ảnh PNG, JPEG hoặc WebP.",
       "image_too_large": "Ảnh quá lớn.",
       "nothing_to_review": "Cần có ít nhất một lệnh bán để AI xem lại.",
-      "llm_not_configured": "Chưa cấu hình mô hình AI.",
+      "llm_not_configured": "Tính năng AI hiện chưa dùng được.",
       "llm_failed": "AI không trả lời được. Thử lại sau.",
       "rate_limited": "Bạn thao tác quá nhanh. Đợi một lát.",
       "generic": "Có lỗi xảy ra. Thử lại.",
@@ -979,7 +1039,7 @@
       "buy": "Mua {symbol}",
       "sell": "Bán {symbol}",
       "lot": "Khối lượng phải là bội số của {lot}.",
-      "filled": "Đã khớp: {side} {quantity} {symbol} giá {price} ₫."
+      "filled": "Đã khớp: {side} {quantity} {symbol} giá {price}."
     },
     "holdings": {
       "title": "Danh mục ảo",
@@ -1205,6 +1265,197 @@
     "trendline": {
       "title": "Đường hỗ trợ, kháng cự",
       "body": "Đường nối các đáy (hỗ trợ) hoặc các đỉnh (kháng cự) gần đây mà giá chưa cắt qua, lấy giá trị tại phiên cuối. Giống đường vẽ trên biểu đồ ngày. Không có đường nào hợp lệ thì ghi là không có. Đây là mô tả giá đã qua, không phải mức để vào hay ra lệnh."
+    },
+    "exchange": {
+      "title": "Sàn HOSE, HNX, UPCOM",
+      "body": "Ba thị trường giao dịch cổ phiếu ở Việt Nam. HOSE (TP.HCM) và HNX (Hà Nội) dành cho cổ phiếu niêm yết; UPCOM dành cho công ty đại chúng chưa niêm yết."
+    },
+    "etf": {
+      "title": "Chứng chỉ quỹ ETF",
+      "body": "Quỹ mô phỏng một rổ chỉ số và được mua bán trên sàn như cổ phiếu. Giá đi theo cả rổ, không theo một doanh nghiệp."
+    },
+    "basket": {
+      "title": "Rổ chỉ số",
+      "body": "Nhóm cổ phiếu dùng để tính một chỉ số, ví dụ VN30 gồm 30 mã lớn và thanh khoản cao trên HOSE. Danh sách được sàn xem lại định kỳ."
+    },
+    "session": {
+      "title": "Phiên giao dịch",
+      "body": "Một ngày giao dịch của thị trường. Số \"20 phiên\", \"60 phiên\" trong hệ thống là số ngày có giao dịch, không tính cuối tuần và ngày nghỉ."
+    },
+    "priceBand": {
+      "title": "Biên độ dao động giá",
+      "body": "Mức tối đa giá được tăng hoặc giảm trong một phiên so với tham chiếu. Ngày thường là 7% ở HOSE, 10% ở HNX và 15% ở UPCOM.",
+      "formula": "Trần, sàn ≈ Tham chiếu × (1 ± Biên độ)"
+    },
+    "priceUnit": {
+      "title": "Đơn vị giá: nghìn đồng",
+      "body": "Bảng giá và biểu đồ ghi giá theo nghìn đồng: 47,6 là 47.600 đồng một cổ phiếu. Riêng nhật ký giao dịch nhập và hiện giá theo đồng."
+    },
+    "matchedPrice": {
+      "title": "Giá khớp",
+      "body": "Giá của lần mua bán vừa thực hiện gần nhất. Khác với giá đặt mua hoặc chào bán còn đang chờ trong sổ lệnh."
+    },
+    "volume": {
+      "title": "Khối lượng giao dịch (KL)",
+      "body": "Số cổ phiếu đã khớp trong một khoảng thời gian. \"cp\" là viết tắt của cổ phiếu."
+    },
+    "endOfDay": {
+      "title": "Giá realtime và giá cuối ngày",
+      "body": "Mã đang theo dõi có giá cập nhật trong phiên. Các mã khác dùng giá đóng cửa của ngày ghi kèm, cập nhật sau khi thị trường đóng cửa."
+    },
+    "sector": {
+      "title": "Ngành",
+      "body": "Lĩnh vực kinh doanh chính của doanh nghiệp, dùng để lọc và so các mã cùng nhóm."
+    },
+    "sharesOutstanding": {
+      "title": "Cổ phiếu lưu hành",
+      "body": "Số cổ phiếu do các cổ đông đang nắm giữ, không tính số cổ phiếu công ty đã mua lại."
+    },
+    "marketCap": {
+      "title": "Vốn hóa",
+      "body": "Giá trị của toàn bộ cổ phiếu lưu hành theo giá khớp hiện tại. Cho biết quy mô của doanh nghiệp trên thị trường.",
+      "formula": "Cổ phiếu lưu hành × Giá khớp"
+    },
+    "majorHolder": {
+      "title": "Cổ đông lớn",
+      "body": "Người hoặc tổ chức nắm từ 5% số cổ phiếu có quyền biểu quyết của công ty."
+    },
+    "dividend": {
+      "title": "Cổ tức",
+      "body": "Phần lợi nhuận công ty chia cho cổ đông, bằng tiền hoặc bằng cổ phiếu."
+    },
+    "recordDate": {
+      "title": "Ngày chốt danh sách",
+      "body": "Ngày lập danh sách cổ đông được nhận cổ tức, quyền mua hoặc dự đại hội. Phải có tên trong danh sách ngày này mới có quyền."
+    },
+    "exDate": {
+      "title": "Ngày không hưởng quyền",
+      "body": "Từ ngày này, người mua cổ phiếu không còn được nhận quyền sắp chia. Giá tham chiếu thường được điều chỉnh giảm tương ứng."
+    },
+    "adjustedPrice": {
+      "title": "Giá điều chỉnh",
+      "body": "Giá quá khứ được tính lại sau cổ tức, chia tách để biểu đồ không bị gãy. Vì vậy có thể khác giá khớp thật của ngày đó."
+    },
+    "candle": {
+      "title": "Nến (candlestick)",
+      "body": "Mỗi nến tóm tắt giá của một ngày, tuần, tháng hoặc năm. Thân nến nối giá mở cửa và đóng cửa; hai râu chạm giá cao nhất và thấp nhất. Xanh là đóng cửa cao hơn mở cửa, đỏ là thấp hơn, vàng là bằng nhau."
+    },
+    "ohlc": {
+      "title": "O, H, L, C",
+      "body": "Bốn mức giá của một nến, hiện khi rê chuột: O mở cửa, H cao nhất, L thấp nhất, C đóng cửa. Vol là khối lượng."
+    },
+    "timeframe": {
+      "title": "Khung thời gian",
+      "body": "Khoảng thời gian mỗi nến đại diện: ngày, tuần, tháng hoặc năm. Khác với các nút 1M, 3M, 6M, 1Y là độ dài đoạn đang xem."
+    },
+    "ema": {
+      "title": "EMA: trung bình lũy thừa",
+      "body": "Đường trung bình đặt trọng số lớn hơn cho các phiên gần đây, nên đổi hướng nhanh hơn SMA cùng số phiên. MACD được tính từ EMA.",
+      "formula": "Giá × k + EMA phiên trước × (1 − k), k = 2 ÷ (N + 1)"
+    },
+    "bollingerWidth": {
+      "title": "Độ rộng Bollinger",
+      "body": "Khoảng cách giữa dải trên và dải dưới, tính theo phần trăm đường giữa. Hẹp là giá ít biến động, rộng là biến động mạnh; không cho biết hướng.",
+      "formula": "(Dải trên − Dải dưới) ÷ MA 20 × 100"
+    },
+    "overbought": {
+      "title": "Quá mua, quá bán",
+      "body": "Cách gọi khi RSI từ 70 trở lên (giá đã tăng nhanh) hoặc từ 30 trở xuống (giá đã giảm nhanh). Riêng mức này không cho biết hướng tiếp theo."
+    },
+    "rangePosition": {
+      "title": "Vị trí trong vùng giá",
+      "body": "Giá đóng cửa đang ở đâu giữa đáy và đỉnh của N phiên: 0% là ở đáy, 100% là ở đỉnh.",
+      "formula": "(Giá đóng cửa − Đáy) ÷ (Đỉnh − Đáy) × 100"
+    },
+    "drawnTrend": {
+      "title": "Đường xu hướng (tự vẽ)",
+      "body": "Đường thẳng bạn vẽ qua các đáy hoặc các đỉnh để nhìn hướng đi của giá. Khác với đường hỗ trợ, kháng cự do hệ thống tự tìm."
+    },
+    "priceLevel": {
+      "title": "Mức giá (tự vẽ)",
+      "body": "Đường ngang đánh dấu một mức giá bạn muốn để ý, chạy hết chiều rộng biểu đồ."
+    },
+    "channel": {
+      "title": "Kênh song song",
+      "body": "Hai đường thẳng song song bao quanh một đoạn giá: vẽ đường gốc qua các đáy hoặc đỉnh, rồi đặt đường thứ hai ở phía đối diện."
+    },
+    "zone": {
+      "title": "Vùng chữ nhật",
+      "body": "Khung đánh dấu một vùng giá trong một khoảng thời gian, ví dụ giai đoạn giá đi ngang."
+    },
+    "fibonacci": {
+      "title": "Fibonacci thoái lui",
+      "body": "Chia quãng đường giá giữa hai điểm bạn chọn theo các tỷ lệ 23,6%, 38,2%, 50%, 61,8% và 78,6%. 0% là điểm thứ hai, 100% là điểm đầu. Đây là thước đo quen dùng, không phải dự báo.",
+      "formula": "Mức = Điểm 2 + Tỷ lệ × (Điểm 1 − Điểm 2)"
+    },
+    "trend": {
+      "title": "Xu hướng",
+      "body": "Hướng đi chung của giá qua nhiều phiên. Hệ thống xét giá so với các đường trung bình và độ mạnh ADX; không cùng chiều hoặc ADX thấp thì xem là chưa rõ."
+    },
+    "momentum": {
+      "title": "Động lượng",
+      "body": "Tốc độ tăng hoặc giảm của giá gần đây. Hệ thống đọc bằng RSI và histogram MACD."
+    },
+    "volatility": {
+      "title": "Độ biến động",
+      "body": "Giá dao động mạnh hay nhẹ, bất kể tăng hay giảm. Hệ thống đo bằng ATR và độ rộng Bollinger."
+    },
+    "bias": {
+      "title": "Tích cực, trung lập, tiêu cực",
+      "body": "Nhãn cho từng nhóm số liệu theo quy tắc cố định từ giá và khối lượng đã qua. Các nhóm có thể trái chiều nhau; đây không phải dự báo hay tín hiệu giao dịch."
+    },
+    "percentPoint": {
+      "title": "Điểm phần trăm",
+      "body": "Hiệu của hai tỷ lệ phần trăm. Mã tăng 8%, chỉ số tăng 5% thì chênh nhau 3 điểm phần trăm, không phải 3%."
+    },
+    "longTerm": {
+      "title": "Phong cách dài hạn",
+      "body": "Nắm giữ nhiều năm. Hệ thống xét xu hướng giá dài hạn, biến động và thanh khoản; không xét được tình hình kinh doanh của doanh nghiệp."
+    },
+    "cyclical": {
+      "title": "Phong cách theo chu kỳ",
+      "body": "Nắm giữ qua một chu kỳ giá, từ vài tháng đến vài quý."
+    },
+    "swing": {
+      "title": "Phong cách lướt sóng",
+      "body": "Nắm giữ vài ngày đến vài tuần, dựa nhiều vào xu hướng ngắn và động lượng."
+    },
+    "criteria": {
+      "title": "Tiêu chí: đạt, đạt một phần, chưa đạt",
+      "body": "Mỗi phong cách có các tiêu chí với ngưỡng cố định, do hệ thống chấm từ số liệu, không phải AI chấm. Thiếu một số đầu vào thì ghi là chưa đủ dữ liệu."
+    },
+    "aiReading": {
+      "title": "Nhận định AI",
+      "body": "Đoạn diễn giải do AI viết từ các chỉ báo trên trang. AI có thể sai; thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư."
+    },
+    "volumeSpike": {
+      "title": "Khối lượng tăng đột biến",
+      "body": "Loại cảnh báo báo khi khối lượng trong ngày gấp nhiều lần trung bình 20 phiên trước, theo số lần bạn đặt.",
+      "formula": "KL trong ngày ÷ KL TB 20 phiên trước"
+    },
+    "feesTax": {
+      "title": "Phí và thuế giao dịch",
+      "body": "Phí trả công ty chứng khoán cho mỗi lệnh mua hoặc bán, và thuế trên giá trị bán. Hệ thống điền sẵn phí 0,15% và thuế bán 0,1%; ở nhật ký bạn sửa được theo thực tế."
+    },
+    "lot": {
+      "title": "Lô giao dịch",
+      "body": "Số cổ phiếu tối thiểu cho mỗi lệnh thông thường, là 100. Khối lượng lệnh phải là bội số của lô."
+    },
+    "stopLoss": {
+      "title": "Giá cắt lỗ dự kiến",
+      "body": "Mức giá mà bạn tự định trước sẽ bán để giới hạn khoản lỗ. Hệ thống chỉ ghi lại, không tự đặt lệnh."
+    },
+    "takeProfit": {
+      "title": "Giá chốt lời dự kiến",
+      "body": "Mức giá mà bạn tự định trước sẽ bán để nhận lãi. Hệ thống chỉ ghi lại, không tự đặt lệnh."
+    },
+    "fomo": {
+      "title": "Sợ lỡ cơ hội (FOMO)",
+      "body": "Cảm giác vội mua vì thấy giá đang tăng và sợ bỏ lỡ. Ghi lại cảm xúc giúp bạn nhìn ra thói quen của mình."
+    },
+    "paperTrading": {
+      "title": "Chơi ảo",
+      "body": "Tập mua bán bằng tiền ảo theo giá thị trường. Không có lệnh thật và không có tiền thật."
     }
   },
   "alerts": {
@@ -1231,7 +1482,7 @@
       "price": "Giá",
       "multiple": "Số lần trung bình",
       "email": "Gửi thêm qua email",
-      "emailOff": "Máy chủ chưa cấu hình gửi email.",
+      "emailOff": "Hiện chưa gửi được cảnh báo qua email.",
       "submit": "Thêm cảnh báo",
       "invalid": {
         "symbol": "Nhập mã cổ phiếu.",
@@ -1297,7 +1548,7 @@
       "minCap": "Vốn hóa từ (tỷ đồng)",
       "maxCap": "Vốn hóa đến (tỷ đồng)"
     },
-    "note": "Mã chưa có dữ liệu ở một tiêu chí thì không nằm trong kết quả. Chưa lọc được theo ngành và vốn hóa vì chưa có nguồn dữ liệu.",
+    "note": "Mã chưa có dữ liệu ở một tiêu chí thì không nằm trong kết quả. Mã chưa được nhập hồ sơ doanh nghiệp thì không có ngành và vốn hóa.",
     "saved": {
       "title": "Bộ lọc đã lưu",
       "empty": "Chưa lưu bộ lọc nào.",
@@ -1356,6 +1607,27 @@
       "catalog_unavailable": "Chưa có danh mục mã, thử lại sau.",
       "forbidden": "Bạn không có quyền nhập.",
       "unknown": "Có lỗi, thử lại sau."
+    }
+  },
+  "glossaryPage": {
+    "title": "Thuật ngữ",
+    "subtitle": "Giải thích các thuật ngữ và khái niệm dùng trong hệ thống",
+    "search": "Tìm thuật ngữ",
+    "searchPlaceholder": "VD: RSI, vốn hóa, T+2",
+    "count": "{count} thuật ngữ",
+    "empty": "Không có thuật ngữ phù hợp.",
+    "groupsLabel": "Nhóm thuật ngữ",
+    "formula": "Cách tính",
+    "note": "Định nghĩa theo đúng cách hệ thống tính và hiển thị, chỉ để tham khảo, không phải khuyến nghị đầu tư.",
+    "openTerm": "Mở giải thích trong trang Thuật ngữ",
+    "groups": {
+      "market": "Thị trường và chỉ số",
+      "price": "Giá và sổ lệnh",
+      "company": "Doanh nghiệp và sự kiện",
+      "chart": "Biểu đồ và hình vẽ",
+      "indicator": "Chỉ báo kỹ thuật",
+      "analysis": "Phân tích và cảnh báo",
+      "trading": "Giao dịch, nhật ký và chơi ảo"
     }
   }
 }

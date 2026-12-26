@@ -8,13 +8,13 @@ import { reviewJournal } from '../api/journal-api';
 import { errorKey } from '../lib/errors';
 
 /** AI reading of the trading habits. It runs only on click and says first what is sent where. */
-export function ReviewPanel({ className }: { className?: string }) {
+export function ReviewPanel() {
   const t = useTranslations('journal');
   const locale = useLocale();
   const review = useMutation({ mutationFn: () => reviewJournal(locale) });
 
   return (
-    <Panel title={t('review.title')} className={className}>
+    <Panel title={t('review.title')}>
       <p className="mt-2 text-xs text-text-muted">{t('review.privacy')}</p>
       <Button
         size="sm"

@@ -11,6 +11,27 @@ import { nextSort } from '../lib/board';
 import { STATE_CLASS, STATE_GLYPH, priceState } from '../lib/price-state';
 import type { BoardRow, Sort, SortKey } from '../types';
 
+/**
+ * Columns by the width of the table's own frame, so the company name keeps about 10rem: first beside the
+ * symbol, narrower under it, then gone. Ceiling, reference and floor go first, then market cap, then value.
+ */
+const SHOW = {
+  live: {
+    levels: '@min-[42rem]:table-cell',
+    volume: '@min-[24rem]:table-cell',
+    name: '@min-[27rem]:block',
+    beside: '@min-[42rem]:flex-row @min-[42rem]:gap-2',
+  },
+  endOfDay: {
+    levels: '@min-[58rem]:table-cell',
+    volume: '@min-[26rem]:table-cell',
+    name: '@min-[38rem]:block',
+    beside: '@min-[58rem]:flex-row @min-[58rem]:gap-2',
+  },
+};
+const SHOW_CAP = '@min-[43rem]:table-cell';
+const SHOW_VALUE = '@min-[32rem]:table-cell';
+
 /** The match price; its background flashes when it changes (CSS only, DESIGN.md B5). */
 function PriceCell({
   value,
@@ -39,6 +60,7 @@ function PriceCell({
 const Row = memo(
   function Row({ row: r, endOfDay }: { row: BoardRow; endOfDay: boolean }) {
     const locale = useLocale();
+    const show = SHOW[endOfDay ? 'endOfDay' : 'live'];
     const state =
       r.price !== null && r.reference !== null
         ? priceState(r.price, {
@@ -53,7 +75,8 @@ const Row = memo(
     const level = (v: number | null, color: string) => (
       <td
         className={cn(
-          'num hidden px-2 py-2 text-right lg:table-cell',
+          'num hidden px-2 py-2 text-right',
+          show.levels,
           v === null ? 'text-text-muted' : color,
         )}
       >
@@ -65,10 +88,13 @@ const Row = memo(
         <td className="max-w-0 py-2 pl-3 pr-2">
           <Link
             href={`/stocks/${r.symbol}`}
-            className="flex items-baseline gap-2 focus-visible:outline-2 focus-visible:outline-focus"
+            className={cn(
+              'flex flex-col items-baseline focus-visible:outline-2 focus-visible:outline-focus',
+              show.beside,
+            )}
           >
             <span className={cn('font-bold', tone)}>{r.symbol}</span>
-            <span className="hidden truncate text-xs text-text-muted md:block">{r.name}</span>
+            <span className={cn('hidden max-w-full truncate text-xs text-text-muted', show.name)}>{r.name}</span>
           </Link>
         </td>
         {level(r.ceiling, 'text-price-ceil')}
@@ -95,18 +121,23 @@ const Row = memo(
             <DeltaBadge percent={r.changePct} />
           )}
         </td>
-        <td className="num hidden px-2 py-2 text-right text-text-muted sm:table-cell">
+        <td className={cn('num hidden px-2 py-2 text-right text-text-muted', show.volume)}>
           {r.volume === null ? '—' : formatNumber(locale, r.volume)}
         </td>
         {endOfDay && (
           <>
-            <td className="num hidden px-2 py-2 text-right text-text-muted md:table-cell">
+            <td className={cn('num hidden px-2 py-2 text-right text-text-muted', SHOW_VALUE)}>
               {r.avgValue20 === null ? '—' : formatCompact(locale, r.avgValue20)}
             </td>
-            <td className="num hidden px-2 py-2 text-right text-text-muted md:table-cell">
+            <td className={cn('num hidden px-2 py-2 text-right text-text-muted', SHOW_CAP)}>
               {r.marketCap === null ? '—' : formatCompact(locale, r.marketCap)}
             </td>
-            <td className="num hidden whitespace-nowrap py-2 pl-2 pr-3 text-right text-xs text-text-muted sm:table-cell">
+            <td
+              className={cn(
+                'num hidden whitespace-nowrap py-2 pl-2 pr-3 text-right text-xs text-text-muted',
+                show.volume,
+              )}
+            >
               {r.day ? formatDate(locale, `${r.day}T05:00:00Z`, { day: '2-digit', month: '2-digit' }) : '—'}
             </td>
           </>
@@ -135,6 +166,7 @@ export function BoardTable({
 }) {
   const t = useTranslations('stocks');
   const head = 'px-2 py-2 font-medium';
+  const show = SHOW[endOfDay ? 'endOfDay' : 'live'];
   const sortable = (key: SortKey, text: string, className: string) => {
     const on = sort?.key === key;
     return (
@@ -160,39 +192,41 @@ export function BoardTable({
     );
   };
   return (
-    <table className="mt-3 w-full text-sm">
-      <caption className="sr-only">{label}</caption>
-      <thead className="bg-surface-2 text-xs text-text-muted">
-        <tr>
-          {sortable('symbol', t('colSymbol'), 'w-2/5 pl-3 text-left')}
-          <th scope="col" className={cn(head, 'hidden text-right lg:table-cell')}>
-            <Term id="ceiling">{t('ceiling')}</Term>
-          </th>
-          <th scope="col" className={cn(head, 'hidden text-right lg:table-cell')}>
-            <Term id="reference">{t('colReference')}</Term>
-          </th>
-          <th scope="col" className={cn(head, 'hidden text-right lg:table-cell')}>
-            <Term id="floor">{t('floor')}</Term>
-          </th>
-          {sortable('price', t('colPrice'), 'text-right')}
-          {sortable('change', t('colChange'), 'text-right')}
-          {sortable('volume', t('colVolume'), 'hidden text-right sm:table-cell')}
-          {endOfDay && (
-            <>
-              {sortable('value', t('colValue'), 'hidden text-right md:table-cell')}
-              {sortable('cap', t('colCap'), 'hidden text-right md:table-cell')}
-              <th scope="col" className={cn(head, 'hidden pr-3 text-right sm:table-cell')}>
-                {t('colDay')}
-              </th>
-            </>
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <Row key={r.symbol} row={r} endOfDay={endOfDay} />
-        ))}
-      </tbody>
-    </table>
+    <div className="@container mt-3">
+      <table className="w-full text-sm">
+        <caption className="sr-only">{label}</caption>
+        <thead className="bg-surface-2 text-xs text-text-muted">
+          <tr>
+            {sortable('symbol', t('colSymbol'), 'w-2/5 pl-3 text-left')}
+            <th scope="col" className={cn(head, 'hidden text-right', show.levels)}>
+              <Term id="ceiling">{t('ceiling')}</Term>
+            </th>
+            <th scope="col" className={cn(head, 'hidden text-right', show.levels)}>
+              <Term id="reference">{t('colReference')}</Term>
+            </th>
+            <th scope="col" className={cn(head, 'hidden text-right', show.levels)}>
+              <Term id="floor">{t('floor')}</Term>
+            </th>
+            {sortable('price', t('colPrice'), 'text-right')}
+            {sortable('change', t('colChange'), 'text-right')}
+            {sortable('volume', t('colVolume'), cn('hidden text-right', show.volume))}
+            {endOfDay && (
+              <>
+                {sortable('value', t('colValue'), cn('hidden text-right', SHOW_VALUE))}
+                {sortable('cap', t('colCap'), cn('hidden text-right', SHOW_CAP))}
+                <th scope="col" className={cn(head, 'hidden pr-3 text-right', show.volume)}>
+                  {t('colDay')}
+                </th>
+              </>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <Row key={r.symbol} row={r} endOfDay={endOfDay} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

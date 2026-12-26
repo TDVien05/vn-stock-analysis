@@ -20,8 +20,9 @@
 Khi bấm vào một mã, người dùng xem được:
 - **Tổng quan doanh nghiệp**: tên, ngành, vốn hóa, ban lãnh đạo, cổ đông lớn. *(DNSE chỉ có tên, sàn, rổ chỉ số, ngày niêm yết. Ngành, số cổ phiếu lưu hành, ban lãnh đạo, cổ đông lớn do admin nhập từ file CSV theo mẫu ở `/admin/company` (quyết định C9, 21/12/2026); vốn hóa = số cổ phiếu lưu hành × giá khớp hiện tại.)*
 - **Biểu đồ giá**: nến, đường, theo ngày/tuần/tháng/năm, có các chỉ báo kỹ thuật cơ bản (MA, RSI, MACD, Bollinger).
+- **Vẽ trên biểu đồ nến** (chủ dự án yêu cầu 26/12/2026): ở trang mã và tab Phân tích, người dùng tự vẽ đường xu hướng, mức giá, kênh song song, vùng chữ nhật và Fibonacci thoái lui; chọn, kéo, sửa điểm và xoá được. Hình là ghi chú của riêng người dùng, hệ thống không diễn giải và không đưa cho AI. Hình lưu trong trình duyệt theo tài khoản và mã, chưa đồng bộ giữa các máy. Ảnh biểu đồ kèm nhận định đã lưu chụp cả hình vẽ đang hiện.
 - **Tin tức & sự kiện**: tin liên quan, lịch chia cổ tức, đại hội cổ đông (các sự kiện sắp tới do DNSE công bố, không có sự kiện đã qua). Tin liên quan lấy từ tìm kiếm trên các trang tin tài chính và trang tin của DNSE trong 30 ngày gần nhất, ưu tiên tin có thể tác động đến giá cổ phiếu của mã (kết quả kinh doanh, cổ tức, tăng vốn, giao dịch cổ đông lớn, nhân sự, hợp đồng, pháp lý; sau đó là dòng tiền khối ngoại, thanh khoản), chỉ hiện tiêu đề, đoạn trích và link tới bài gốc; cần đăng nhập để xem (mỗi lần tìm mới tốn lượt của dịch vụ tìm kiếm). Có thể bấm để AI tóm tắt các bài chính, kèm trích dẫn nguồn (đã chốt ngày 13/12/2026).
-- **Giải thích thuật ngữ**: rê chuột (hoặc chạm, hoặc focus bằng bàn phím) vào thuật ngữ, chỉ số có gạch chân chấm để xem định nghĩa và công thức. Áp dụng ở tổng quan, trang mã, phân tích, nhật ký và chơi ảo.
+- **Thuật ngữ**: trang `/glossary` (mục *Thuật ngữ* ở thanh bên, không cần đăng nhập) giải thích mọi thuật ngữ, khái niệm dùng trong hệ thống, chia theo nhóm, có ô tìm, kèm công thức nếu có. Thuật ngữ gạch chân chấm ở các trang là liên kết tới đúng mục đó, không hiện thẻ nổi (chủ dự án đổi ngày 26/12/2026).
 
 ## 4. Gợi ý từ AI
 - Chỉ ra điểm mạnh, điểm yếu, rủi ro đáng chú ý.

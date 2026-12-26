@@ -9,7 +9,8 @@ import { forgotPassword, resetPassword } from '../api/auth-api';
 import { useAuthOptions } from '../hooks/use-auth-options';
 import { forgotFormSchema, resetFormSchema, type ForgotFormValues, type ResetFormValues } from '../schemas';
 import { useAuthStore } from '../store/auth-store';
-import { Field, FormError, FormNotice, PasswordField, SubmitButton } from './fields';
+import { Notice } from '@/shared/components/ui';
+import { Field, FormError, PasswordField, SubmitButton } from './fields';
 
 const linkClass = 'inline-block text-sm text-text underline-offset-4 hover:underline';
 
@@ -28,10 +29,10 @@ export function ForgotPasswordForm() {
     <form noValidate className="space-y-5" onSubmit={handleSubmit((v) => send.mutate(v))}>
       <FormError error={send.error} />
       {off ? (
-        <FormNotice>{t('errors.email_not_configured')}</FormNotice>
+        <Notice kind="warning">{t('errors.email_not_configured')}</Notice>
       ) : send.isSuccess ? (
         // Never says whether the address has an account.
-        <FormNotice>{t('forgot.sent')}</FormNotice>
+        <Notice kind="success">{t('forgot.sent')}</Notice>
       ) : (
         <>
           <Field

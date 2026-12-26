@@ -33,7 +33,7 @@ function ChartPicture({ saved }: { saved: SavedReading }) {
 
   return (
     <section aria-label={t('title')}>
-      <h4 className="text-sm font-medium">{t('title')}</h4>
+      <h3 className="text-sm font-medium">{t('title')}</h3>
       {!saved.hasChart ? (
         <p className="mt-1 text-xs text-text-muted">{t('none')}</p>
       ) : blob.data ? (

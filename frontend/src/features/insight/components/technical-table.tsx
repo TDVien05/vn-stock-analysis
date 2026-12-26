@@ -2,30 +2,44 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { Term, type GlossaryId } from '@/shared/components/ui';
+import { cn } from '@/shared/utils/cn';
 import { formatDate } from '@/shared/utils/format';
-import { formatNumber, formatPct, formatPrice, formatSigned, formatSignedPct } from '../lib/format';
+import { formatNumber, formatPct, formatPrice, formatSigned, formatSignedPct, signTone } from '../lib/format';
 import type { Technical } from '../types';
 
-/** Where a value sits on a 0 to 100 scale, with tick marks (for example RSI 30 and 70). */
-type Meter = { pct: number | null; marks?: number[] };
-type Row = { key: string; value: string; note?: string; meter?: Meter };
+/** Where a value sits on a 0 to 100 scale. `extremes` tints both ends (for example RSI below 30, above 70). */
+type Meter = { pct: number | null; extremes?: [number, number] };
+type Row = { key: string; value: string; tone?: string; note?: string; meter?: Meter };
 
 /** Position of the close between a low and a high, in percent; null when the range is flat or unknown. */
 function position(close: number, low: number | null, high: number | null): number | null {
   return low !== null && high !== null && high > low ? ((close - low) / (high - low)) * 100 : null;
 }
 
-/** A thin track with a marker. Decoration only: the numbers stay in the text beside it. */
-function MeterBar({ pct, marks = [] }: Meter) {
+/** A thin track with a marker, along the bottom of its (relative) row. Decoration only: the numbers stay in the text beside it. */
+function MeterBar({ pct, extremes }: Meter) {
   if (pct === null) return null;
   const at = (p: number) => `${Math.min(100, Math.max(0, p))}%`;
+  const extreme = extremes && (pct < extremes[0] || pct > extremes[1]);
   return (
-    <div aria-hidden className="relative mt-1.5 h-1.5 rounded-full bg-fill">
-      {marks.map((m) => (
-        <span key={m} className="absolute inset-y-0 w-px bg-text-muted" style={{ left: at(m) }} />
-      ))}
+    <div aria-hidden className="absolute inset-x-0 bottom-0 h-1.5 rounded-full bg-fill">
+      {extremes && (
+        <>
+          <span
+            className="absolute inset-y-0 left-0 rounded-l-full border-r border-warning bg-warning/35"
+            style={{ width: at(extremes[0]) }}
+          />
+          <span
+            className="absolute inset-y-0 right-0 rounded-r-full border-l border-warning bg-warning/35"
+            style={{ width: at(100 - extremes[1]) }}
+          />
+        </>
+      )}
       <span
-        className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-text"
+        className={cn(
+          'absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full',
+          extreme ? 'bg-warning' : 'bg-text',
+        )}
         style={{ left: at(pct) }}
       />
     </div>
@@ -72,7 +86,8 @@ const TERMS: Record<string, GlossaryId> = {
 
 /**
  * The indicators the AI reading is built from, computed by the backend. Showing them lets the user check
- * every number the text cites. Colour stays neutral: these are indicators, not a price change to flash.
+ * every number the text cites. Price changes take the price colours; an indicator stays neutral, except RSI
+ * at an extreme.
  */
 export function TechnicalTable({ t: x }: { t: Technical }) {
   const t = useTranslations('insight.technical');
@@ -102,7 +117,11 @@ export function TechnicalTable({ t: x }: { t: Technical }) {
     {
       title: t('momentum'),
       rows: [
-        { key: 'rsi14', value: formatNumber(locale, x.rsi14, 1), meter: { pct: x.rsi14, marks: [30, 70] } },
+        {
+          key: 'rsi14',
+          value: formatNumber(locale, x.rsi14, 1),
+          meter: { pct: x.rsi14, extremes: [30, 70] },
+        },
         { key: 'macd', value: formatNumber(locale, x.macd, 3) },
         { key: 'macdSignal', value: formatNumber(locale, x.macdSignal, 3) },
         { key: 'macdHistogram', value: formatNumber(locale, x.macdHistogram, 3) },
@@ -167,48 +186,49 @@ export function TechnicalTable({ t: x }: { t: Technical }) {
     {
       title: t('change'),
       rows: [
-        { key: 'change20', value: vs(x.change20) },
-        { key: 'change60', value: vs(x.change60) },
-        { key: 'change120', value: vs(x.change120) },
-        { key: 'change250', value: vs(x.change250) },
-        { key: 'drawdownMax', value: vs(x.drawdownMaxPct) },
-        { key: 'drawdownNow', value: vs(x.drawdownNowPct) },
+        { key: 'change20', value: vs(x.change20), tone: signTone(x.change20) },
+        { key: 'change60', value: vs(x.change60), tone: signTone(x.change60) },
+        { key: 'change120', value: vs(x.change120), tone: signTone(x.change120) },
+        { key: 'change250', value: vs(x.change250), tone: signTone(x.change250) },
+        { key: 'drawdownMax', value: vs(x.drawdownMaxPct), tone: signTone(x.drawdownMaxPct) },
+        { key: 'drawdownNow', value: vs(x.drawdownNowPct), tone: signTone(x.drawdownNowPct) },
       ],
     },
     {
       title: t('vsIndex'),
       rows: [
-        { key: 'vsIndex20', value: points(x.vsIndex20) },
-        { key: 'vsIndex60', value: points(x.vsIndex60) },
-        { key: 'vsIndex120', value: points(x.vsIndex120) },
-        { key: 'vsIndex250', value: points(x.vsIndex250) },
+        { key: 'vsIndex20', value: points(x.vsIndex20), tone: signTone(x.vsIndex20) },
+        { key: 'vsIndex60', value: points(x.vsIndex60), tone: signTone(x.vsIndex60) },
+        { key: 'vsIndex120', value: points(x.vsIndex120), tone: signTone(x.vsIndex120) },
+        { key: 'vsIndex250', value: points(x.vsIndex250), tone: signTone(x.vsIndex250) },
       ],
     },
   ];
 
   return (
-    <div>
-      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+    <div className="@container">
+      <div className="grid gap-4 @min-[32rem]:grid-cols-2 @min-[44rem]:grid-cols-3">
         {groups.map((g) => (
           <div key={g.title} className="rounded-lg border border-hairline p-4">
             <h4 className="text-sm font-medium">{g.title}</h4>
             <dl className="num mt-3 space-y-2.5 text-sm">
               {g.rows.map((r) => (
-                <div key={r.key}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <dt className="text-text-muted">
-                      {TERMS[r.key] ? (
-                        <Term id={TERMS[r.key]}>{t(`rows.${r.key}`)}</Term>
-                      ) : (
-                        t(`rows.${r.key}`)
-                      )}
-                    </dt>
-                    <dd className="text-right">
-                      <span className="whitespace-nowrap text-base font-semibold">{r.value}</span>
-                      {r.note && <span className="ml-2 text-xs text-text-muted">{r.note}</span>}
-                    </dd>
-                  </div>
-                  {r.meter && <MeterBar {...r.meter} />}
+                <div
+                  key={r.key}
+                  className={cn(
+                    'relative flex items-baseline justify-between gap-3',
+                    typeof r.meter?.pct === 'number' && 'pb-3',
+                  )}
+                >
+                  <dt className="text-text-muted">
+                    {TERMS[r.key] ? <Term id={TERMS[r.key]}>{t(`rows.${r.key}`)}</Term> : t(`rows.${r.key}`)}
+                  </dt>
+                  {/* The meter is inside the dd: a dl group may hold only dt and dd. */}
+                  <dd className="text-right">
+                    <span className={cn('whitespace-nowrap text-base font-semibold', r.tone)}>{r.value}</span>
+                    {r.note && <span className="ml-2 text-xs text-text-muted">{r.note}</span>}
+                    {r.meter && <MeterBar {...r.meter} />}
+                  </dd>
                 </div>
               ))}
             </dl>

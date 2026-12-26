@@ -7,6 +7,9 @@ import { DeltaBadge } from '@/shared/components/data';
 import { STATE_CLASS, STATE_GLYPH, basisOf, changeOf, priceState, useStock } from '@/features/stocks';
 import { formatNumber } from '@/shared/utils/format';
 
+/** Side padding of every cell but the action one; the first is flush with the card's text. */
+export const cellX = 'px-1 first:pl-0 @min-[24rem]:px-2';
+
 /** One watched symbol: price from the shared stock cache (kept fresh by the realtime stream). */
 export function WatchlistRow({
   symbol,
@@ -29,7 +32,7 @@ export function WatchlistRow({
 
   return (
     <tr className="border-t border-hairline hover:bg-fill">
-      <td className="py-2.5">
+      <td className={`${cellX} py-2.5`}>
         <Link
           href={`/stocks/${symbol}`}
           className="font-semibold focus-visible:outline-2 focus-visible:outline-focus"
@@ -37,10 +40,12 @@ export function WatchlistRow({
           {symbol}
         </Link>
         {s?.instrument?.shortName && (
-          <span className="ml-2 hidden font-normal text-text-muted md:inline">{s.instrument.shortName}</span>
+          <span className="ml-2 hidden max-w-[calc(100cqw-30rem)] truncate align-bottom font-normal text-text-muted @min-[36rem]:inline-block">
+            {s.instrument.shortName}
+          </span>
         )}
       </td>
-      <td className={`num py-2.5 text-right font-medium ${state ? STATE_CLASS[state] : ''}`}>
+      <td className={`num ${cellX} py-2.5 text-right font-medium ${state ? STATE_CLASS[state] : ''}`}>
         {s?.price ? (
           <>
             {state && <span className="mr-1 text-[0.7em]">{STATE_GLYPH[state]}</span>}
@@ -50,16 +55,23 @@ export function WatchlistRow({
           <span className="text-text-muted">—</span>
         )}
       </td>
-      <td className="py-2.5 text-right">
+      <td className={`${cellX} py-2.5 text-right`}>
         {change ? <DeltaBadge percent={change.pct} /> : <span className="text-text-muted">—</span>}
       </td>
-      <td className="num hidden py-2.5 text-right text-text-muted sm:table-cell">
+      <td className={`num ${cellX} hidden py-2.5 text-right text-text-muted @min-[26rem]:table-cell`}>
         {s?.price ? formatNumber(locale, s.price.volume) : '—'}
       </td>
-      <td className="py-2.5 text-right text-xs">
+      <td className={`${cellX} whitespace-nowrap py-2.5 text-right text-xs`}>
         {/* Text, not colour alone: realtime vs REST-only (the realtime budget is shared). */}
         <span className="text-text-muted">
-          {realtime === undefined ? '' : realtime ? t('realtime') : t('delayed')}
+          {realtime !== undefined && (
+            <>
+              <span aria-hidden className={`mr-1.5 ${realtime ? 'text-tone-good' : ''}`}>
+                {realtime ? '●' : '○'}
+              </span>
+              {realtime ? t('realtime') : t('delayed')}
+            </>
+          )}
         </span>
       </td>
       <td className="w-10 py-2.5 text-right">

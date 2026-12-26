@@ -24,20 +24,19 @@ export default async function StockPage({ params }: Props) {
   // The features do not import each other: the page puts the news panel under the stock
   // view and links to the analysis tab.
   return (
-    <div className="space-y-5">
-      <StockView
-        symbol={upper}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <AnalysisLink symbol={upper} />
-            <AlertLink symbol={upper} />
-            <WatchButton symbol={upper} />
-          </div>
-        }
-      />
+    <StockView
+      symbol={upper}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <AnalysisLink symbol={upper} />
+          <AlertLink symbol={upper} />
+          <WatchButton symbol={upper} />
+        </div>
+      }
+    >
       <CompanyPanel symbol={upper} />
       <EventsPanel symbol={upper} />
       <NewsPanel symbol={upper} />
-    </div>
+    </StockView>
   );
 }
